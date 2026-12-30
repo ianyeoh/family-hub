@@ -1,0 +1,37 @@
+import { Stack, type StackProps } from 'aws-cdk-lib'
+import { CfnBudget } from 'aws-cdk-lib/aws-budgets'
+import type { Construct } from 'constructs'
+import type { StageConfig, StageName } from '../config/stages'
+
+export interface BudgetStackProps extends StackProps {
+  stage: StageName
+  config: StageConfig
+}
+
+const ALERT_THRESHOLD_PERCENTAGES = [50, 80, 100]
+
+export class BudgetStack extends Stack {
+  constructor(scope: Construct, id: string, props: BudgetStackProps) {
+    const { stage, config, ...stackProps } = props
+    super(scope, id, stackProps)
+
+    new CfnBudget(this, 'MonthlyBudget', {
+      budget: {
+        budgetName: `family-hub-${stage}-monthly`,
+        budgetType: 'COST',
+        timeUnit: 'MONTHLY',
+        budgetLimit: { amount: config.monthlyCapUsd, unit: 'USD' },
+        costFilters: { TagKeyValue: ['user:project$family-hub'] },
+      },
+      notificationsWithSubscribers: ALERT_THRESHOLD_PERCENTAGES.map((threshold) => ({
+        notification: {
+          notificationType: 'ACTUAL',
+          comparisonOperator: 'GREATER_THAN',
+          thresholdType: 'PERCENTAGE',
+          threshold,
+        },
+        subscribers: [{ subscriptionType: 'EMAIL', address: config.alertEmail }],
+      })),
+    })
+  }
+}
