@@ -22,7 +22,7 @@ function readCallerAccount() {
 }
 
 async function main() {
-  const { getStageConfig } = await import('../infra/config/stages.ts')
+  const { getStageConfig } = await import('../config/stages.ts')
   const expected = getStageConfig(readStageArgument(process.argv.slice(2))).account
   const actual = readCallerAccount()
   console.log(`expected=${expected} actual=${actual}`)
