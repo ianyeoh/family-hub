@@ -14,6 +14,7 @@ packages/core/        domain rules and types, no I/O
 packages/db/          DynamoDB keys and typed queries
 packages/connectors/  google, caldav, ics, each behind one connector interface
 packages/ui/          shared UI components and design tokens
+packages/api-client/ typed fetch client built from the core schemas
 infra/                CDK app
 e2e/                  Playwright tests
 tools/                repo scripts (CI checks, screenshot renderer)
@@ -23,7 +24,7 @@ docs/                 all documentation, ADRs, UI drafts, manual test cases
 ## Dependency direction
 
 ```
-apps/*  ->  packages/connectors, packages/db, packages/ui  ->  packages/core
+apps/*  ->  packages/connectors, packages/db, packages/ui, packages/api-client  ->  packages/core
 infra   ->  nothing in apps/ or packages/ at runtime
 ```
 

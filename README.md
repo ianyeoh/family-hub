@@ -39,4 +39,4 @@ Everything lives in `docs/`. The index is `docs/README.md`.
 
 Full rules: `docs/steering/git-and-prs.md` and `docs/steering/agent-workflow.md`.
 
-Node version: see `.nvmrc`.
+Node version: see `.nvmrc`. Package manager: install pnpm with `npm install -g pnpm@12.31.0`, then run `pnpm install`.

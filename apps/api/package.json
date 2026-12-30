@@ -1,0 +1,11 @@
+{
+  "name": "@family-hub/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@family-hub/db": "workspace:*",
+    "@family-hub/connectors": "workspace:*",
+    "@family-hub/core": "workspace:*"
+  }
+}
