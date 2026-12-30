@@ -1,7 +1,7 @@
 name: Tech ticket
 description: Work an agent can execute with no guessing
-title: "<verb phrase>"
-labels: ["type:tech"]
+title: '<verb phrase>'
+labels: ['type:tech']
 body:
   - type: textarea
     id: why
@@ -22,7 +22,7 @@ body:
     attributes:
       label: Steps
       description: Numbered, one action each, with exact paths and commands. Never "as needed" or "appropriately".
-      value: "1. "
+      value: '1. '
     validations:
       required: true
   - type: textarea
