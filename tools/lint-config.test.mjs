@@ -1,3 +1,5 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { ESLint } from 'eslint'
@@ -72,4 +74,24 @@ test('flags an any type', async () => {
 test('flags console.log', async () => {
   const messages = await lint('console.log(1)\nexport {}\n', 'packages/core/src/x.ts')
   assert.ok(ruleIds(messages).includes('no-console'))
+})
+
+test('flags an import cycle between two ts files in packages/core', async () => {
+  const sourceDirectory = join(process.cwd(), 'packages/core/src')
+  await mkdir(sourceDirectory, { recursive: true })
+  const directory = await mkdtemp(join(sourceDirectory, 'cycle-'))
+  try {
+    await writeFile(
+      join(directory, 'first.ts'),
+      "import { second } from './second.ts'\nexport const first = second\n",
+    )
+    await writeFile(
+      join(directory, 'second.ts'),
+      "import { first } from './first.ts'\nexport const second = first\n",
+    )
+    const [result] = await new ESLint().lintFiles([join(directory, 'first.ts')])
+    assert.ok(ruleIds(result.messages).includes('import-x/no-cycle'))
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
 })
