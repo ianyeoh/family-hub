@@ -48,3 +48,15 @@ test('scans extensionless husky hooks and listed dotfiles', () => {
   assert.equal(result.status, 1)
   assert.equal(result.stdout, '.gitignore:1: comment found\n.husky/pre-commit:2: comment found\n')
 })
+
+test('scans a file whose name has non-ascii characters', () => {
+  const result = runInRepo({ 'café.yml': '# x\n' })
+  assert.equal(result.status, 1)
+  assert.equal(result.stdout, 'café.yml:1: comment found\n')
+})
+
+test('scans shell scripts and husky hooks with shell rules', () => {
+  const result = runInRepo({ 'a.sh': 'ls;# c\n' })
+  assert.equal(result.status, 1)
+  assert.equal(result.stdout, 'a.sh:1: comment found\n')
+})

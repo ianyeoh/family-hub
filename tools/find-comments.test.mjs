@@ -63,3 +63,19 @@ test('reports a multi-line block comment once at its first line', () => {
   const css = 'a {}\n/* one\ntwo */\nb {}\n'
   assert.deepEqual(findComments(css, 'css'), [{ line: 2, text: '/* one\ntwo */' }])
 })
+
+test('finds a shell comment right after a semicolon', () => {
+  assert.deepEqual(findComments('ls;# c\n', 'shell'), [{ line: 1, text: '# c' }])
+})
+
+test('finds a shell comment right after an opening parenthesis', () => {
+  assert.deepEqual(findComments('(# c\n)\n', 'shell'), [{ line: 1, text: '# c' }])
+})
+
+test('ignores a hash after a semicolon in yaml', () => {
+  assert.deepEqual(findComments('a: b;#c\n', 'hash'), [])
+})
+
+test('ignores a shebang after a byte order mark', () => {
+  assert.deepEqual(findComments('\uFEFF#!/bin/sh\necho ok\n', 'shell'), [])
+})
