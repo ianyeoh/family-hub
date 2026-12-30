@@ -10,7 +10,7 @@ Workflow: `.github/workflows/ci.yml`, named `ci`. It runs on every pull request 
 | `integration` | `pnpm test:integration` | #8 | live |
 | `e2e` | `pnpm e2e` | #8 | live |
 | `build` | `pnpm build` | #8 | live |
-| `no-comment` | none yet | #9 | planned |
+| `no-comment` | `pnpm check:no-comments` | #9 | live |
 | `depcruise` | none yet | #10 | planned |
 | `secrets` | `pnpm test:secrets` and gitleaks scan | #11 | live |
 | `audit` | none yet | #12 | planned |
@@ -22,3 +22,16 @@ Workflow: `.github/workflows/ci.yml`, named `ci`. It runs on every pull request 
 Each later issue adds its job to `ci.yml` and changes its row to `live`.
 
 The job names are the required checks the repository owner reads on a pull request.
+
+## no-comment check: known false positives
+
+`pnpm check:no-comments` reads each file line by line and has no ignore syntax. These constructs are reported as comments even though they are not. Rewrite the file to avoid them.
+
+| Construct | Why it is flagged | Workaround |
+|---|---|---|
+| YAML block scalar (`key: \|`) containing ` #` | Block text is not tracked | Move the text to a file, or write it without ` #` |
+| TOML multi-line string (`"""`) containing ` #` | Strings end at the end of the line | Use a single-line string with `\n` |
+| Shell heredoc body containing ` #` | Heredoc bodies are not tracked | Build the text with `printf` or read it from a file |
+| SQL dollar-quoted string (`$$`) containing `--` or `/*` | Dollar quotes are not tracked | Use a normal quoted string, or move the body to a function file |
+
+A byte order mark before a shebang is handled and not flagged.
