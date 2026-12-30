@@ -4,3 +4,5 @@ packages:
   - 'infra'
   - 'e2e'
   - 'tools'
+allowBuilds:
+  esbuild: true
