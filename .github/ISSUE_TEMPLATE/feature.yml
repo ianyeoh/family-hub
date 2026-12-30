@@ -14,44 +14,63 @@ body:
     id: want
     attributes:
       label: I want
-      description: One capability. If "and" joins two goals, split it.
+      description: 'One capability. When "and" joins two goals, the story is split.'
     validations:
       required: true
   - type: textarea
     id: outcome
     attributes:
       label: So that
-      description: The outcome that matters to them.
+      description: 'The outcome that matters to the person.'
     validations:
       required: true
   - type: textarea
     id: criteria
     attributes:
       label: Acceptance criteria
-      description: 'Given <state>, when <action>, then <observable result>. One per line. No fast, easy, intuitive, properly, etc. Cover empty, error, offline, wrong role, another household. Name the device: phone, tablet landscape, desktop.'
+      description: 'Given <state>, when <action>, then <observable result>. One per line. Each result has an observable outcome or a number. Cover empty, error, offline, wrong role and another household. Name the device: phone, tablet landscape or desktop.'
       value: '- Given , when , then .'
     validations:
       required: true
   - type: textarea
+    id: design
+    attributes:
+      label: Design
+      description: 'Screen IDs, devices and draft links, or "No UI."'
+    validations:
+      required: true
+  - type: textarea
+    id: test-plan
+    attributes:
+      label: Test plan
+      description: 'Unit, integration and end-to-end tests, by level.'
+    validations:
+      required: true
+  - type: textarea
+    id: implementation
+    attributes:
+      label: Implementation notes
+      description: 'Files, contracts and decisions the developer needs.'
+    validations:
+      required: false
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints
+      description: 'What the change leaves untouched, stated as facts.'
+    validations:
+      required: false
+  - type: textarea
     id: out-of-scope
     attributes:
       label: Out of scope
-      description: What this will not do.
-    validations:
-      required: true
-  - type: dropdown
-    id: ui
-    attributes:
-      label: 'UI: needs drafts'
-      description: Yes means the screenshot gate applies.
-      options: ['yes', 'no']
+      description: 'What this story does not cover.'
     validations:
       required: true
   - type: dropdown
     id: size
     attributes:
       label: Size
-      description: An L is split first.
-      options: [S, M, L]
+      options: [S, M]
     validations:
       required: true
