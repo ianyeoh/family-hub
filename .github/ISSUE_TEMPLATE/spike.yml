@@ -1,0 +1,39 @@
+name: Spike
+description: Time-boxed experiment with throwaway code
+title: "Spike: <question>"
+labels: ["type:spike"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question to answer
+    validations:
+      required: true
+  - type: input
+    id: timebox
+    attributes:
+      label: Time box
+      description: For example 2 to 3 days.
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Pass criteria
+      description: Measurable. Link the plan section.
+    validations:
+      required: true
+  - type: textarea
+    id: deliverable
+    attributes:
+      label: Result note
+      description: What is written for Ian, and where, before the next slice starts.
+    validations:
+      required: true
+  - type: textarea
+    id: do-not
+    attributes:
+      label: Do not
+      description: The spike code is throwaway. It is not merged into app code.
+    validations:
+      required: false

@@ -14,7 +14,7 @@ Any new or changed UI is drafted as screenshots and approved by Ian before it is
 
 1. Write a static HTML and CSS mock with fake data, the real tokens and the real theme.
 2. Render it with a headless browser after fonts and the main heading are ready. Never shoot early.
-3. Sizes: desktop 1440x900, phone 390x844, tablet landscape 1280x800. Check the tablet at 1024x768 too.
+3. Sizes: desktop 1280x800, phone 390x844, tablet landscape 1180x820. Check the tablet at 1024x768 too.
 4. Save to `docs/ui-drafts/<change>/` as `desktop.png`, `phone.png`, `tablet.png`. For a change to an existing screen, add `before-*.png`.
 5. Draft every state: empty, loading, error, offline or stale. Draft dark and light when colour changes.
 6. Show Ian the images with one line per screen. Build only after Ian says agreed. Record `UI agreed: Ian, <date>` in the issue.
