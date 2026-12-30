@@ -11,3 +11,4 @@ All documentation lives here. Add every new document to this list in the same ch
 | `testing/runs/<date>-<commit>/` | Evidence screenshots and summary of a manual run |
 | `testing/quarantine.md` | Quarantined flaky tests, each with issue, owner and date |
 | `operations/teardown.md` | How to remove the stacks and what data is retained |
+| `operations/commit-signing.md` | How a developer sets up SSH commit signing |

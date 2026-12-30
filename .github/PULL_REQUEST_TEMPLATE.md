@@ -28,6 +28,7 @@ Closes #
 - [ ] Tests written first and seen failing
 - [ ] Lint, typecheck, tests and coverage floor pass
 - [ ] No comments added
+- [ ] Commits are signed
 - [ ] Docs and `docs/README.md` updated, ADR added if a decision was made
 - [ ] No secrets or real personal data
 - [ ] Reviewed and adversarially reviewed by sessions other than the author
