@@ -1,3 +1,7 @@
 function handler(event) {
-  return event.request
+  var request = event.request
+  if (request.uri.startsWith('/api/')) return request
+  var lastSegment = request.uri.split('/').pop()
+  if (lastSegment.indexOf('.') === -1) request.uri = '/index.html'
+  return request
 }

@@ -75,7 +75,7 @@ describe('F21 web stack', () => {
     })
   })
 
-  it('serves the distribution over https with origin access control and no custom domain', () => {
+  it('serves the distribution over https with origin access control on the default domain', () => {
     const { template } = buildWebApp()
 
     template.resourceCountIs('AWS::CloudFront::OriginAccessControl', 1)
@@ -85,11 +85,13 @@ describe('F21 web stack', () => {
         HttpVersion: 'http2and3',
         PriceClass: 'PriceClass_100',
         DefaultCacheBehavior: Match.objectLike({ ViewerProtocolPolicy: 'redirect-to-https' }),
-        ViewerCertificate: Match.objectLike({ MinimumProtocolVersion: 'TLSv1.2_2021' }),
       }),
     })
     template.hasResourceProperties('AWS::CloudFront::Distribution', {
-      DistributionConfig: Match.objectLike({ Aliases: Match.absent() }),
+      DistributionConfig: Match.objectLike({
+        Aliases: Match.absent(),
+        ViewerCertificate: Match.absent(),
+      }),
     })
   })
 

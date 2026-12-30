@@ -28,3 +28,4 @@ ADRs are English, short, and link the issue that raised them.
 | Number | Title | Status | Date |
 |---|---|---|---|
 | [0001](0001-add-api-client-package.md) | Add an api-client package | proposed | 2026-12-30 |
+| [0002](0002-cdk-nag-suppressions-web.md) | cdk-nag suppressions for the web stack | proposed | 2026-12-30 |
