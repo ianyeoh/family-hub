@@ -13,7 +13,7 @@ This app holds a family's schedule and children's details. Treat every household
 - Secrets live in SSM Parameter Store as SecureString. Lambdas read them at cold start.
 - `.env.example` has placeholder values only. `.env` is git-ignored.
 - CI authenticates to AWS with GitHub OIDC. No long-lived access keys anywhere.
-- If a secret leaks, stop, tell Ian, and rotate it. Deleting the commit is not enough.
+- If a secret leaks, stop, tell the repository owner, and rotate it. Deleting the commit is not enough.
 - Secret scanning (`gitleaks`) runs in a pre-commit hook and in CI.
 
 ## Input
@@ -37,7 +37,7 @@ This app holds a family's schedule and children's details. Treat every household
 - Least privilege. Each Lambda role lists the exact actions and resource ARNs it needs. No `*` action, no `*` resource without a written reason in an ADR.
 - Block public access on every S3 bucket. The web bucket is reached only through CloudFront with origin access control. HTTPS only.
 - Encrypt data at rest. Stateful resources use `RemovalPolicy.RETAIN`, point-in-time recovery and deletion protection.
-- Anything new that bills by the hour (NAT gateway, WAF, provisioned capacity) needs Ian's yes first.
+- Anything new that bills by the hour (NAT gateway, WAF, provisioned capacity) needs the repository owner's yes first.
 - Never touch AWS resources outside `FamilyHub-*`.
 
 ## Web

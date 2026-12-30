@@ -24,5 +24,5 @@ family-hub is a family planner: a shared calendar and shared lists, shown on a w
 
 ## Rules for using this context
 
-- A decision here changes only through an ADR that Ian approves.
-- Never assume a household is Ian's. No real names, events or addresses in code, tests, drafts or logs.
+- A decision here changes only through an ADR that the repository owner approves.
+- Never assume a household belongs to the repository owner. No real names, events or addresses in code, tests, drafts or logs.

@@ -1,70 +1,77 @@
 name: Tech ticket
-description: Work an agent can execute with no guessing
+description: Technical work with an exact scope
 title: '<verb phrase>'
 labels: ['type:tech']
 body:
   - type: textarea
-    id: why
+    id: context
     attributes:
-      label: Why
-      description: One line. Link the story or ADR.
+      label: Context
+      description: 'Why the work exists. Link the story or ADR.'
     validations:
       required: true
   - type: textarea
-    id: start
+    id: prerequisites
     attributes:
-      label: Starting point
-      description: Branch base, files, packages.
+      label: Prerequisites
+      description: 'Branch base, files, packages, completed dependencies.'
     validations:
       required: true
   - type: textarea
-    id: steps
+    id: implementation
     attributes:
-      label: Steps
-      description: Numbered, one action each, with exact paths and commands. Never "as needed" or "appropriately".
+      label: Implementation notes
+      description: 'Numbered, one action each, with exact paths and commands. No "as needed" or "appropriately".'
       value: '1. '
     validations:
       required: true
   - type: textarea
-    id: tests
+    id: test-plan
     attributes:
-      label: Tests to write first
-      description: Each as a behaviour.
+      label: Test plan
+      description: 'Tests written first, each as a behaviour. Then the verification commands and the output that means success.'
     validations:
       required: true
   - type: textarea
-    id: commands
+    id: acceptance
     attributes:
-      label: Commands
-      description: The exact command and the output that means success.
+      label: Acceptance criteria
+      description: 'Checkable conditions.'
     validations:
       required: true
   - type: textarea
-    id: done
+    id: constraints
     attributes:
-      label: Done when
-      description: Checkable conditions.
+      label: Constraints
+      description: 'What the change leaves untouched, stated as facts.'
     validations:
       required: true
   - type: textarea
-    id: do-not
+    id: out-of-scope
     attributes:
-      label: Do not
-      description: The tempting wrong move. What the agent must not touch.
+      label: Out of scope
+      description: 'Work this ticket does not cover.'
     validations:
       required: true
   - type: textarea
-    id: report
+    id: design
     attributes:
-      label: Report back
-      description: Hand-off format from agent-workflow.md.
-      value: Hand-off format from docs/steering/agent-workflow.md.
+      label: Design
+      description: 'Screen IDs and drafts. Leave out when there is no UI.'
+    validations:
+      required: false
+  - type: textarea
+    id: handoff
+    attributes:
+      label: Handoff
+      description: 'Report format from docs/steering/agent-workflow.md.'
+      value: 'Report format from docs/steering/agent-workflow.md.'
     validations:
       required: true
   - type: dropdown
     id: size
     attributes:
       label: Size
-      options: [S, M, L]
+      options: [S, M]
     validations:
       required: true

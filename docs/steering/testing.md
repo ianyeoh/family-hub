@@ -34,7 +34,7 @@ description: TDD, test pyramid, mocks, flaky tests, coverage
 | Integration | Vitest + DynamoDB Local + fake Google server + Radicale | Handler to real table, connectors against fakes | some | seconds |
 | Infra | CDK `assertions` | Stack properties (no public bucket, log retention, no NAT) | few | seconds |
 | End-to-end | Playwright (Chromium and WebKit) | A user path in a real browser | fewest | tens of seconds |
-| Manual | Subagent tester, then Ian on real devices | What automation cannot judge | per release | minutes |
+| Manual | Subagent tester, then the repository owner on real devices | What automation cannot judge | per release | minutes |
 
 - Test at the lowest layer that can catch the bug. Push logic down into `packages/core`.
 - Do not duplicate: an end-to-end test covers the path, not every branch.

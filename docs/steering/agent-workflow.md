@@ -28,7 +28,7 @@ description: Agent roles, review cycle, when to ask, definition of done, hand-of
 6. Adversarial round: a fresh adversarial reviewer reports findings.
 7. Fix, then repeat from step 5 with fresh sessions, until a round returns no blocker and no major.
 8. Manual test: a fresh tester runs the cases (`manual-testing.md`).
-9. Hand off to Ian (format below). Ian approves. Only then does the branch go to a pull request.
+9. Hand off to the repository owner (format below). The owner approves. Only then does the branch go to a pull request.
 
 ## Review findings
 
@@ -36,10 +36,10 @@ description: Agent roles, review cycle, when to ask, definition of done, hand-of
 - Severity: blocker (data loss, security, wrong behaviour, missing test), major (breaks a rule here or an acceptance criterion), minor (maintainability), nit (taste).
 - The adversarial reviewer must attempt at least: another household's data, a wrong role, malformed input, simultaneous edits, offline then reconnect, a clock change or time zone, and every UI state.
 - A finding without evidence is a question. Ask it as a question.
-- The author answers every finding: fixed with commit, or disagree with reason. Disagreement on a blocker or major goes to Ian.
+- The author answers every finding: fixed with commit, or disagree with reason. Disagreement on a blocker or major goes to the repository owner.
 - Maximum three review rounds per change. A fourth means the plan is wrong. Stop and ask.
 
-## When to stop and ask Ian
+## When to stop and ask the repository owner
 
 - The issue is ambiguous, or two acceptance criteria conflict.
 - The same step fails twice.
@@ -75,17 +75,17 @@ TDD evidence: red <test name, failure line> / green <summary line>
 Checks: lint pass, typecheck pass, tests <n> pass, coverage <core %>/<other %>
 Reviews: round <n> reviewer <session>, adversarial <session>: <open findings or none>
 Manual cases: <ids> run by <session>, evidence <path>
-UI: drafts <path>, built screenshots <path>, agreed by Ian <date>
+UI: drafts <path>, built screenshots <path>, agreed by the repository owner <date>
 Risks and not checked: <one line each>
-Needs from Ian: <decision or approval, or none>
+Needs from the repository owner: <decision or approval, or none>
 ```
 
-- Write it so Ian can decide in two minutes without opening the code.
+- Write it so the owner can decide in two minutes without opening the code.
 - State what you did not check. Silence reads as "checked".
 
 ## Agent boundaries
 
-- Never push to `main`, merge, or deploy. Never run `cdk deploy`, or any command that changes AWS, unless the issue says so and Ian has signed the deploy.
+- Never push to `main`, merge, or deploy. Never run `cdk deploy`, or any command that changes AWS, unless the issue says so and the owner has signed the deploy.
 - Never change something in an issue assigned to someone else.
 - Never mark your own work done, reviewed or tested.
 - Read-only AWS calls are fine. Run `cdk diff`, show it, and wait before any deploy.

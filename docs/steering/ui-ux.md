@@ -6,19 +6,19 @@ description: Screenshot gate, layout, type, touch, colour, motion, states
 
 # UI and UX
 
-First users: a wall tablet read from about 2 m, phones, and desktop. Add a rule here each time Ian finds a UI problem that could come back.
+First users: a wall tablet read from about 2 m, phones, and desktop. Add a rule here each time the repository owner finds a UI problem that could come back.
 
 ## Screenshot gate
 
-Any new or changed UI is drafted as screenshots and approved by Ian before it is built.
+Any new or changed UI is drafted as screenshots and approved by the repository owner before it is built.
 
 1. Write a static HTML and CSS mock with fake data, the real tokens and the real theme.
 2. Render it with a headless browser after fonts and the main heading are ready. Never shoot early.
 3. Sizes: desktop 1280x800, phone 390x844, tablet landscape 1180x820. Check the tablet at 1024x768 too.
 4. Save to `docs/ui-drafts/<change>/` as `desktop.png`, `phone.png`, `tablet.png`. For a change to an existing screen, add `before-*.png`.
 5. Draft every state: empty, loading, error, offline or stale. Draft dark and light when colour changes.
-6. Show Ian the images with one line per screen. Build only after Ian says agreed. Record `UI agreed: Ian, <date>` in the issue.
-7. After building, screenshot the real app at the same sizes and compare with the drafts. A visible difference is fixed or explained to Ian.
+6. Show the repository owner the images with one line per screen. Build only after the owner says agreed. Record `UI agreed: <date>` in the issue.
+7. After building, screenshot the real app at the same sizes and compare with the drafts. A visible difference is fixed or explained to the repository owner.
 8. Draft data is fake. Never use a real family's names or events.
 
 ## Principles

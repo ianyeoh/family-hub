@@ -6,7 +6,7 @@ description: AI slop signals versus human-crafted signals
 
 # AI slop checklist
 
-Run this on every draft and every built screen, as author and as reviewer. One hit is a finding. Fix it, or tell Ian why it stays.
+Run this on every draft and every built screen, as author and as reviewer. One hit is a finding. Fix it, or tell the repository owner why it stays.
 
 ## Slop signals
 
@@ -33,7 +33,7 @@ Run this on every draft and every built screen, as author and as reviewer. One h
 - Hierarchy is made with size and weight first, colour second.
 - Spacing, radius, type and colour come from tokens and repeat exactly.
 - Every control has a label, a focus ring, a pressed state and a disabled state.
-- Copy names the thing: "Add Mia's swimming lesson", not "Create new item".
+- Copy names the thing: "Add a swimming lesson", not "Create new item".
 - Empty, loading, error and offline are designed, not defaults.
 - Whitespace is used to group. Lines and boxes are used rarely.
 - The design is still clear in greyscale.
