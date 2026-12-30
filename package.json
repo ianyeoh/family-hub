@@ -13,7 +13,9 @@
     "build": "pnpm -r --if-present build",
     "e2e": "pnpm --filter @family-hub/e2e test",
     "e2e:install": "pnpm --filter @family-hub/e2e exec playwright install --with-deps chromium webkit",
-    "prepare": "husky"
+    "prepare": "husky",
+    "cdk:synth": "pnpm --filter @family-hub/infra exec cdk synth -c stage=dev",
+    "cdk:diff": "pnpm --filter @family-hub/infra exec cdk diff -c stage=dev"
   },
   "packageManager": "pnpm@12.31.0",
   "engines": {

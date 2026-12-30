@@ -1,7 +1,7 @@
 import { App, Stack } from 'aws-cdk-lib'
 import { describe, expect, it } from 'vitest'
-import { applyAppTags } from '../lib/app-tags.ts'
-import { buildStackName } from '../lib/stack-name.ts'
+import { applyAppTags } from '../lib/app-tags'
+import { buildStackName } from '../lib/stack-name'
 
 describe('F15 app tags', () => {
   it('tags a stack with the five app tags when the app tags are applied', () => {
