@@ -4,7 +4,14 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@family-hub/core": "workspace:*",
-    "@family-hub/api-client": "workspace:*"
+    "@family-hub/api-client": "workspace:*",
+    "@family-hub/core": "workspace:*"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
   }
 }
