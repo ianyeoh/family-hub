@@ -13,3 +13,4 @@ docs
 *.md
 *.mdc
 .aider.conf.yml
+packages/ui/src/tokens/tokens.css
