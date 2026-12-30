@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { t, type MessageKey } from './translate'
+import { t } from './translate'
+
+function translateUnchecked(key: string): unknown {
+  return Reflect.apply(t, undefined, [key])
+}
 
 describe('FH-130 message catalogue', () => {
   it('returns the app name when the key is app.name', () => {
@@ -7,10 +11,10 @@ describe('FH-130 message catalogue', () => {
   })
 
   it('throws unknown message key when the path does not exist', () => {
-    expect(() => t('app.missing' as MessageKey)).toThrow('Unknown message key: app.missing')
+    expect(() => translateUnchecked('app.missing')).toThrow('Unknown message key: app.missing')
   })
 
   it('throws unknown message key when the path ends in an object', () => {
-    expect(() => t('app' as MessageKey)).toThrow('Unknown message key: app')
+    expect(() => translateUnchecked('app')).toThrow('Unknown message key: app')
   })
 })
