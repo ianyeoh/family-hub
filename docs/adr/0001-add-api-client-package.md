@@ -2,7 +2,7 @@
 
 Status: proposed
 Date: 2026-12-30
-Decided by: Ian
+Decided by: the repository owner
 
 ## Context
 
