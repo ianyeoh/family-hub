@@ -13,3 +13,4 @@ All documentation lives here. Add every new document to this list in the same ch
 | `operations/teardown.md` | How to remove the stacks and what data is retained |
 | `operations/commit-signing.md` | How a developer sets up SSH commit signing |
 | `operations/ci.md` | The CI jobs, their commands and which issue adds each |
+| `operations/secret-scanning.md` | How to install gitleaks, the pinned version and what to do after a leak |
