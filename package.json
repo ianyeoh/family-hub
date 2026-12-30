@@ -1,0 +1,9 @@
+{
+  "name": "family-hub",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check:steering": "node tools/check-steering-pointers.mjs",
+    "test:tools": "node --test tools/"
+  }
+}

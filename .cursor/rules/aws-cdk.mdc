@@ -1,0 +1,7 @@
+---
+description: AWS account rules and CDK safety
+globs: infra/**
+alwaysApply: false
+---
+
+Read and follow @docs/steering/aws-cdk.md

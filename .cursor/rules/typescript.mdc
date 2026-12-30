@@ -1,0 +1,7 @@
+---
+description: TypeScript compiler, types, time, async
+globs: **/*.ts, **/*.tsx
+alwaysApply: false
+---
+
+Read and follow @docs/steering/typescript.md

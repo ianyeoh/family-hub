@@ -1,0 +1,33 @@
+## Issue
+
+Closes #
+
+## What changed and why
+
+## Acceptance criteria
+
+| Criterion | Test or manual case | Result |
+|---|---|---|
+
+## UI (delete this section if no UI changed)
+
+- Approved drafts: `docs/ui-drafts/<change>/`
+- Built screenshots at desktop, phone and tablet landscape: attached below
+- Agreed by Ian on:
+
+## How it was tested
+
+- Red output:
+- Green output:
+- Manual cases and evidence:
+
+## Risks and not checked
+
+## Checklist
+
+- [ ] Tests written first and seen failing
+- [ ] Lint, typecheck, tests and coverage floor pass
+- [ ] No comments added
+- [ ] Docs and `docs/README.md` updated, ADR added if a decision was made
+- [ ] No secrets or real personal data
+- [ ] Reviewed and adversarially reviewed by sessions other than the author
