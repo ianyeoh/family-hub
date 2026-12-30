@@ -10,7 +10,7 @@ Workflow: `.github/workflows/ci.yml`, named `ci`. It runs on every pull request 
 | `integration` | `pnpm test:integration` | #8 | live |
 | `e2e` | `pnpm e2e` | #8 | live |
 | `build` | `pnpm build` | #8 | live |
-| `no-comment` | none yet | #9 | planned |
+| `no-comment` | `pnpm check:no-comments` | #9 | live |
 | `depcruise` | none yet | #10 | planned |
 | `secrets` | `pnpm test:secrets` and gitleaks scan | #11 | live |
 | `audit` | none yet | #12 | planned |

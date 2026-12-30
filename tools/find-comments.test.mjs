@@ -23,7 +23,7 @@ test('finds a hash comment in yaml', () => {
 })
 
 test('ignores a hash inside a quoted yaml value', () => {
-  const yaml = "color: '#fff'\nlabel: \"a # b\"\nurl: http://x/#anchor\n"
+  const yaml = 'color: \'#fff\'\nlabel: "a # b"\nurl: http://x/#anchor\n'
   assert.deepEqual(findComments(yaml, 'hash'), [])
 })
 
