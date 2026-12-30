@@ -43,6 +43,7 @@ const unitProject = {
 }
 
 const domProject = {
+  resolve: { conditions: ['module-sync', 'module', 'browser', 'development|production'] },
   test: {
     name: 'dom',
     environment: 'jsdom',
