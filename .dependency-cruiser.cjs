@@ -62,6 +62,13 @@ const NO_CIRCULAR = {
   to: { circular: true },
 }
 
+const NOT_RESOLVABLE = {
+  name: 'not-resolvable',
+  severity: 'error',
+  from: {},
+  to: { couldNotResolve: true },
+}
+
 module.exports = {
   forbidden: [
     ...WORKSPACE_FOLDERS.map(allowedImportsRule),
@@ -69,11 +76,16 @@ module.exports = {
     CRDT_ONLY_IN_CORE_DOCUMENTS,
     CORE_NO_AWS_SDK,
     NO_CIRCULAR,
+    NOT_RESOLVABLE,
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
     exclude: { path: '(^|/)(dist|build|coverage|cdk\\.out)/' },
     tsPreCompilationDeps: true,
+    enhancedResolveOptions: {
+      exportsFields: ['exports'],
+      conditionNames: ['import', 'require', 'node', 'default', 'types'],
+    },
     tsConfig: { fileName: 'tsconfig.base.json' },
   },
 }
