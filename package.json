@@ -4,11 +4,29 @@
   "type": "module",
   "scripts": {
     "check:steering": "node tools/check-steering-pointers.mjs",
-    "test:tools": "node --test tools/"
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "tsc --noEmit && pnpm -r --if-present typecheck",
+    "test": "vitest run --project unit && pnpm test:tools",
+    "test:tools": "node --test tools/",
+    "test:integration": "vitest run --project integration --passWithNoTests",
+    "build": "pnpm -r --if-present build"
   },
   "packageManager": "pnpm@12.31.0",
   "engines": {
     "node": ">=26 <27",
     "pnpm": ">=12"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
+    "eslint-plugin-import-x": "4.20.5",
+    "globals": "17.15.1",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.79.0",
+    "vitest": "5.1.2"
   }
 }

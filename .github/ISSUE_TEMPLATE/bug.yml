@@ -1,7 +1,7 @@
 name: Bug
 description: Something is wrong
-title: "<what is wrong, where>"
-labels: ["bug"]
+title: '<what is wrong, where>'
+labels: ['bug']
 body:
   - type: textarea
     id: expected
@@ -22,7 +22,7 @@ body:
     attributes:
       label: Steps to reproduce
       description: Numbered, with device, browser and commit.
-      value: "1. "
+      value: '1. '
     validations:
       required: true
   - type: textarea

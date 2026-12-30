@@ -1,0 +1,15 @@
+pnpm-lock.yaml
+coverage
+dist
+cdk.out
+docs
+.cursor
+.clinerules
+.continue
+.windsurf
+.kiro
+.roo
+.github/instructions
+*.md
+*.mdc
+.aider.conf.yml

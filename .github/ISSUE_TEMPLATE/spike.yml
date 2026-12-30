@@ -1,7 +1,7 @@
 name: Spike
 description: Time-boxed experiment with throwaway code
-title: "Spike: <question>"
-labels: ["type:spike"]
+title: 'Spike: <question>'
+labels: ['type:spike']
 body:
   - type: textarea
     id: question

@@ -1,7 +1,7 @@
 name: Feature (story)
 description: User value, written as a story
-title: "<verb phrase, what the person can do>"
-labels: ["type:feature", "needs-planning"]
+title: '<verb phrase, what the person can do>'
+labels: ['type:feature', 'needs-planning']
 body:
   - type: dropdown
     id: role
@@ -28,8 +28,8 @@ body:
     id: criteria
     attributes:
       label: Acceptance criteria
-      description: "Given <state>, when <action>, then <observable result>. One per line. No fast, easy, intuitive, properly, etc. Cover empty, error, offline, wrong role, another household. Name the device: phone, tablet landscape, desktop."
-      value: "- Given , when , then ."
+      description: 'Given <state>, when <action>, then <observable result>. One per line. No fast, easy, intuitive, properly, etc. Cover empty, error, offline, wrong role, another household. Name the device: phone, tablet landscape, desktop.'
+      value: '- Given , when , then .'
     validations:
       required: true
   - type: textarea
@@ -42,9 +42,9 @@ body:
   - type: dropdown
     id: ui
     attributes:
-      label: "UI: needs drafts"
+      label: 'UI: needs drafts'
       description: Yes means the screenshot gate applies.
-      options: ["yes", "no"]
+      options: ['yes', 'no']
     validations:
       required: true
   - type: dropdown

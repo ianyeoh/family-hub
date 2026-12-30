@@ -8,5 +8,8 @@
   },
   "dependencies": {
     "@family-hub/core": "workspace:*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
   }
 }
