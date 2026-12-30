@@ -1,9 +1,16 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: /
+    directories:
+      - /
+      - /apps/*
+      - /packages/*
+      - /infra
+      - /e2e
+      - /tools
     schedule:
       interval: weekly
+      day: monday
     open-pull-requests-limit: 5
     commit-message:
       prefix: chore(deps)
@@ -16,6 +23,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+      day: monday
     open-pull-requests-limit: 5
     commit-message:
       prefix: chore(deps)
