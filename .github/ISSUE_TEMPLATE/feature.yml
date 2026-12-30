@@ -1,0 +1,57 @@
+name: Feature (story)
+description: User value, written as a story
+title: "<verb phrase, what the person can do>"
+labels: ["type:feature", "needs-planning"]
+body:
+  - type: dropdown
+    id: role
+    attributes:
+      label: As a
+      options: [adult, child, guest, tablet viewer]
+    validations:
+      required: true
+  - type: textarea
+    id: want
+    attributes:
+      label: I want
+      description: One capability. If "and" joins two goals, split it.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: So that
+      description: The outcome that matters to them.
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: "Given <state>, when <action>, then <observable result>. One per line. No fast, easy, intuitive, properly, etc. Cover empty, error, offline, wrong role, another household. Name the device: phone, tablet landscape, desktop."
+      value: "- Given , when , then ."
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: What this will not do.
+    validations:
+      required: true
+  - type: dropdown
+    id: ui
+    attributes:
+      label: "UI: needs drafts"
+      description: Yes means the screenshot gate applies.
+      options: ["yes", "no"]
+    validations:
+      required: true
+  - type: dropdown
+    id: size
+    attributes:
+      label: Size
+      description: An L is split first.
+      options: [S, M, L]
+    validations:
+      required: true

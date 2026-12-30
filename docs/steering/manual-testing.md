@@ -25,7 +25,7 @@ Manual cases cover what automation cannot judge: legibility from 3 metres, touch
 id: MT-F11-003
 story: F11
 title: Checking an item moves it below unchecked items
-device: tablet landscape 1280x800, Chromium
+device: tablet landscape 1180x820, Chromium
 preconditions:
   - Household "Test home" with list "Groceries" holding 3 unchecked items
 steps:
@@ -45,7 +45,7 @@ commit: <sha tested>
 - Steps are numbered, one action each, written so a person who has never seen the app can follow them.
 - Every expected result is observable and specific. No "works", "looks fine", "as expected".
 - Each case ends with at least one screenshot. A pass without evidence is a fail.
-- State the viewport and browser. Cases for tablet UI run at 1280x800 and 1024x768.
+- State the viewport and browser. Cases for tablet UI run at 1180x820 and 1024x768.
 
 ## Execution
 

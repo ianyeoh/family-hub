@@ -65,7 +65,7 @@ description: TDD, test pyramid, mocks, flaky tests, coverage
 
 - Locate by role and accessible name first (`getByRole`). It proves the control is accessible. Use `data-testid` only where no accessible name exists, such as a calendar cell.
 - Take screenshots with animations off, the clock frozen and fixed seed data.
-- Run at 390x844, 1280x800 (tablet landscape) and 1440x900.
+- Run at 390x844 (phone), 1180x820 (tablet landscape) and 1280x800 (desktop).
 
 ## Flaky tests
 
