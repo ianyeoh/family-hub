@@ -2,5 +2,18 @@
   "name": "@family-hub/infra",
   "version": "0.0.0",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "aws-cdk-lib": "2.279.0",
+    "cdk-nag": "2.38.2",
+    "constructs": "10.8.1"
+  },
+  "devDependencies": {
+    "aws-cdk": "2.1153.0",
+    "tsx": "4.23.18"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "check-account": "tsx ../tools/check-aws-account.mjs --stage dev"
+  }
 }
