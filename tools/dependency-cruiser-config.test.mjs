@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -27,8 +28,34 @@ function writeTree(files) {
   return root
 }
 
+function packageManifest(name, dependencies = {}) {
+  return JSON.stringify({
+    name,
+    version: '0.0.0',
+    private: true,
+    type: 'module',
+    exports: { '.': './src/index.ts' },
+    dependencies,
+  })
+}
+
+function linkWorkspace(root) {
+  writeFileSync(join(root, 'pnpm-workspace.yaml'), "packages:\n  - 'apps/*'\n  - 'packages/*'\n")
+  writeFileSync(join(root, 'package.json'), '{"name":"root","private":true}')
+  execFileSync('pnpm', ['install', '--offline', '--ignore-scripts'], { cwd: root, stdio: 'pipe' })
+}
+
 async function violationsFor(files) {
+  return violationsIn(writeTree(files))
+}
+
+async function violationsInLinkedWorkspace(files) {
   const root = writeTree(files)
+  linkWorkspace(root)
+  return violationsIn(root)
+}
+
+async function violationsIn(root) {
   const options = await extractDepcruiseOptions(CONFIG_PATH)
   const result = await cruise(['.'], { ...options, validate: true, baseDir: root }, {})
   return result.output.summary.violations.map((violation) => violation.rule.name)
@@ -113,6 +140,46 @@ describe('FH-10 dependency-cruiser architecture rules', () => {
     })
 
     assert.ok(names.includes('no-circular'))
+  })
+
+  it('rejects core importing db by package name through a pnpm workspace link', async () => {
+    const names = await violationsInLinkedWorkspace({
+      'packages/core/package.json': packageManifest('@family-hub/core', {
+        '@family-hub/db': 'workspace:*',
+      }),
+      'packages/core/src/index.ts': "import '@family-hub/db'\n",
+      'packages/db/package.json': packageManifest('@family-hub/db'),
+      'packages/db/src/index.ts': stub,
+    })
+
+    assert.deepEqual(names, ['packages-core-allowed-imports'])
+  })
+
+  it('allows web importing core by package name through a pnpm workspace link', async () => {
+    const names = await violationsInLinkedWorkspace({
+      'apps/web/package.json': packageManifest('@family-hub/app-web', {
+        '@family-hub/core': 'workspace:*',
+      }),
+      'apps/web/src/main.ts': "import '@family-hub/core'\n",
+      'packages/core/package.json': packageManifest('@family-hub/core'),
+      'packages/core/src/index.ts': stub,
+    })
+
+    assert.deepEqual(names, [])
+  })
+
+  it('rejects an import of a relative file that does not exist', async () => {
+    const names = await violationsFor({ 'packages/core/src/index.ts': "import './missing'\n" })
+
+    assert.deepEqual(names, ['not-resolvable'])
+  })
+
+  it('rejects an import of a package that is not installed', async () => {
+    const names = await violationsFor({
+      'packages/core/src/index.ts': "import '@family-hub/typo'\n",
+    })
+
+    assert.deepEqual(names, ['not-resolvable'])
   })
 
   it('allows web importing the public entry of core', async () => {
