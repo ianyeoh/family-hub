@@ -13,7 +13,7 @@ Closes #
 
 - Approved drafts: `docs/ui-drafts/<change>/`
 - Built screenshots at desktop, phone and tablet landscape: attached below
-- Agreed by Ian on:
+- Agreed by the repository owner on:
 
 ## How it was tested
 

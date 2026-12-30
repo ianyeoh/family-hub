@@ -5,28 +5,35 @@ description: Writing stories, tech tickets, spikes, manual test passes and bugs
 
 # Writing issues
 
-Issues are written as a product owner or tech lead hands work to developers in an agile team. Five kinds exist: a story (user value), a tech ticket (technical work with an exact scope), a spike (time-boxed question), a test pass (manual run on real devices) and a bug.
+Issues read like a note from an engineering lead to the developer who picks them up. Five kinds exist: a story (user value), a tech ticket (technical work with an exact scope), a spike (time-boxed question), a test pass (manual run on real devices) and a bug.
 
 ## Voice
 
-- Neutral, precise, declarative. State what the system does or what the developer changes.
-- Short sentences, one idea each. Concrete nouns. Numbers, file paths, commands and test names are exact.
-- Implementation and procedure steps are imperative and numbered ("Add the script"). Everything else is declarative ("The job fails when coverage drops").
-- A restriction is a constraint stated as a fact: "No per-file threshold is set." It is not a command and not a warning.
-- Acceptance criteria are testable statements, in Given / When / Then form where it helps. Each has an observable result or a number.
-- No first or second person, no questions, no emojis, no em dashes, no bold-label bullets.
+- Plain and direct. Say what is wrong or what to build, then the reason, then the limit. Mechanism first.
+- Mix sentence length. Contractions are fine. Say what is unknown.
+- Numbers, file paths, commands and test names are exact.
+- Implementation and procedure steps are imperative and numbered, one action each ("Add the script"). A step gets a reason only where a developer would otherwise get it wrong.
+- A restriction is a fact: "No per-file threshold is set." It is not a command and not a warning.
+- Acceptance criteria are a plain checklist. One observable result per line, under about 25 words, with a number where one exists. Given / When / Then is not used line by line.
+- Parentheses hold a path, a number or a key, not asides.
+- No first or second person, no questions, no emojis, no em dashes, no bold-label bullets, no internal planning references.
+- No person is named. A decision or approval belongs to a role ("the repository owner"). Personal values such as an email address or an AWS profile name are placeholders (`<owner-email>`, `<admin-profile>`).
 - Banned words and phrases: simply, just, ensure, robust, leverage, seamless, comprehensive, straightforward, basically, obviously, easy, intuitive, properly, nice, tricky, stuff, things, quick, make sure, keep in mind, note that, "Do not" and "Don't". Fenced code, code spans and double-quoted product copy are exempt, because they are quoted verbatim.
+
+## Steps only a person can do
+
+An approval, an account setting, a console click or a physical device is a plain imperative step. The issue gets the `needs-human` label and a `Prerequisites` section that names the role and what must exist first.
 
 ## Headers
 
-Each kind has one fixed header set, in this order. A section with nothing to say reads `None.` The `Depends on:` line above the first header and the `Key` footer are added by tooling.
+Each kind has one header set, in this order. A section with nothing to say is left out. Required sections are marked with an asterisk. The `Depends on:` line above the first header and the `Key` footer are added by tooling.
 
 | Kind | Headers |
 |---|---|
-| Story | Story, Acceptance criteria, Design, Test plan, Implementation notes, Constraints, Out of scope |
-| Tech ticket | Context, Prerequisites, Implementation notes, Test plan, Acceptance criteria, Constraints, Out of scope, Design, Handoff |
-| Spike | Context, Question, Time box, Prerequisites, Procedure, Pass and fail criteria, Data to record, Decision, Deliverable, Acceptance criteria, Constraints, Out of scope |
-| Test pass | Context, Prerequisites, Procedure, Expected results, Acceptance criteria, Constraints, Out of scope, Design, Handoff |
+| Story | Story*, Acceptance criteria*, Design, Test plan, Implementation notes, Constraints, Out of scope |
+| Tech ticket | Context*, Prerequisites (required with `needs-human`), Implementation notes*, Test plan*, Acceptance criteria*, Constraints, Out of scope, Design, Handoff |
+| Spike | Context*, Question*, Time box*, Prerequisites (required with `needs-human`), Procedure*, Pass and fail criteria*, Data to record, Decision, Deliverable*, Acceptance criteria*, Constraints, Out of scope |
+| Test pass | Context*, Prerequisites (required with `needs-human`), Procedure*, Expected results*, Acceptance criteria*, Constraints, Out of scope, Design, Handoff |
 | Bug | Expected, Actual, Steps to reproduce, Evidence, Impact |
 
 A story may end with a `Design notes` section that tooling appends from design review.
@@ -37,15 +44,13 @@ A story may end with a `Design notes` section that tooling appends from design r
 Title: <verb phrase, what the person can do>
 
 ## Story
-As a <adult | child | guest | tablet viewer>,
-I want <capability>,
-so that <outcome that matters to them>.
+As a <adult | child | guest | tablet viewer>, I want <capability>, so that <outcome that matters to them>.
 
 ## Acceptance criteria
-- Given <state>, when <action>, then <observable result>.
+- [ ] <observable result, with the precondition as a short leading clause>
 
 ## Design
-<screen IDs, devices, draft links, or "No UI.">
+<screen IDs, devices, draft links; left out when there is no UI>
 
 ## Test plan
 <unit, integration and end-to-end tests, by level>
@@ -69,7 +74,7 @@ so that <outcome that matters to them>.
 
 ## Definition of ready
 
-- The story format is complete and the criteria are written in Given, When, Then.
+- The story format is complete and each criterion is one checkable line.
 - Roles, devices and states are named.
 - Out of scope is written.
 - Dependencies are linked and done, or the slice is reordered.
@@ -98,7 +103,7 @@ Title: <verb phrase>
 <tests written first, each as a behaviour; then the exact command and the output that means success>
 
 ## Acceptance criteria
-- <checkable condition>
+- [ ] <checkable condition>
 
 ## Constraints
 - <what the change leaves untouched>
@@ -107,7 +112,7 @@ Title: <verb phrase>
 <work this ticket does not cover>
 
 ## Design
-<screen IDs and drafts, or "No UI.">
+<screen IDs and drafts; left out when there is no UI>
 
 ## Handoff
 <report format from agent-workflow.md>

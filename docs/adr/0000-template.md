@@ -2,7 +2,7 @@
 
 Status: proposed | accepted | superseded by NNNN
 Date: YYYY-MM-DD
-Decided by: Ian
+Decided by: the repository owner
 
 ## Context
 

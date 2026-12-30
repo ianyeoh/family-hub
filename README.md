@@ -34,7 +34,7 @@ Everything lives in `docs/`. The index is `docs/README.md`.
 3. Write the test first and see it fail. Then make it pass.
 4. Commit signed, with a Conventional Commit message.
 5. Open a small PR with the template. Link the issue.
-6. A session other than the author reviews it. Ian approves UI drafts before UI is built.
+6. A session other than the author reviews it. The repository owner approves UI drafts before UI is built.
 7. Squash merge. The branch is deleted on merge.
 
 Full rules: `docs/steering/git-and-prs.md` and `docs/steering/agent-workflow.md`.

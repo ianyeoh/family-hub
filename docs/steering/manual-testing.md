@@ -11,7 +11,7 @@ Manual cases cover what automation cannot judge: legibility from 3 metres, touch
 
 - A subagent that did not write or review the code runs them, in a real rendered browser (Playwright, headed or headless with screenshots). It starts from the case file and the build only, not the author's notes.
 - The tester never fixes what it finds. It records the failure and stops that case.
-- Real-device cases (iPad, Android tablet, iPhone, Android phone) are listed in the release checklist and run by Ian.
+- Real-device cases (iPad, Android tablet, iPhone, Android phone) are listed in the release checklist and run by the repository owner.
 - The author never marks a manual case as passed.
 
 ## Where cases live

@@ -57,9 +57,9 @@ body:
     id: design
     attributes:
       label: Design
-      description: 'Screen IDs and drafts, or "No UI."'
+      description: 'Screen IDs and drafts. Leave out when there is no UI.'
     validations:
-      required: true
+      required: false
   - type: textarea
     id: handoff
     attributes:

@@ -32,4 +32,4 @@ description: Branches, commits, pull requests
 - CI must pass: lint, typecheck, unit, integration, e2e, coverage floor, dependency cruise, secret scan, audit.
 - At least one review from someone other than the author. See `agent-workflow.md`.
 - Rebase on `main` before opening and before merge. Squash-merge so history reads one commit per change.
-- Ian merges. Agents never merge.
+- The repository owner merges. Agents never merge.

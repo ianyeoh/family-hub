@@ -28,17 +28,17 @@ body:
     id: criteria
     attributes:
       label: Acceptance criteria
-      description: 'Given <state>, when <action>, then <observable result>. One per line. Each result has an observable outcome or a number. Cover empty, error, offline, wrong role and another household. Name the device: phone, tablet landscape or desktop.'
-      value: '- Given , when , then .'
+      description: 'One checkable result per line, with a number or an observable outcome. Cover empty, error, offline, wrong role and another household. Name the device: phone, tablet landscape or desktop.'
+      value: '- [ ] '
     validations:
       required: true
   - type: textarea
     id: design
     attributes:
       label: Design
-      description: 'Screen IDs, devices and draft links, or "No UI."'
+      description: 'Screen IDs, devices and draft links. Leave out when there is no UI.'
     validations:
-      required: true
+      required: false
   - type: textarea
     id: test-plan
     attributes:
