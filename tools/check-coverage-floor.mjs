@@ -19,20 +19,22 @@ export function findLoweredFloors(base, current) {
   )
 }
 
+const BASE_REF = 'origin/main'
+const FLOOR_FILE = 'coverage-floor.json'
+
+function runGit(args) {
+  return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+}
+
 function readBaseFloor() {
-  try {
-    const raw = execFileSync('git', ['show', 'origin/main:coverage-floor.json'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    })
-    return JSON.parse(raw)
-  } catch {
-    return undefined
-  }
+  runGit(['rev-parse', '--verify', '--quiet', `${BASE_REF}^{commit}`])
+  const listed = runGit(['ls-tree', '--name-only', BASE_REF, '--', FLOOR_FILE])
+  if (listed.trim() === '') return undefined
+  return JSON.parse(runGit(['show', `${BASE_REF}:${FLOOR_FILE}`]))
 }
 
 function main() {
-  const current = JSON.parse(readFileSync('coverage-floor.json', 'utf8'))
+  const current = JSON.parse(readFileSync(FLOOR_FILE, 'utf8'))
   const base = readBaseFloor()
   if (!base) console.log('origin/main has no coverage-floor.json: skipping the comparison')
   const lowered = findLoweredFloors(base, current)
