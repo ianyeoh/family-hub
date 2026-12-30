@@ -1,9 +1,18 @@
 import eslint from '@eslint/js'
 import prettier from 'eslint-config-prettier'
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript'
 import { importX } from 'eslint-plugin-import-x'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 import { noComments } from './tools/eslint/no-comments.mjs'
+
+const WORKSPACE_TSCONFIGS = [
+  './tsconfig.json',
+  './{apps,packages}/*/tsconfig.json',
+  './{infra,e2e,tools}/tsconfig.json',
+]
+
+const IMPORT_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']
 
 const USER_TEXT_MESSAGE = "User-visible text must come from t('<key>')"
 
@@ -23,6 +32,15 @@ export default tseslint.config(
   {
     languageOptions: { parserOptions: { projectService: true } },
     linterOptions: { noInlineConfig: true },
+    settings: {
+      'import-x/extensions': IMPORT_EXTENSIONS,
+      'import-x/resolver-next': [
+        createTypeScriptImportResolver({
+          project: WORKSPACE_TSCONFIGS,
+          noWarnOnMultipleProjects: true,
+        }),
+      ],
+    },
     plugins: {
       'import-x': importX,
       'family-hub': { rules: { 'no-comments': noComments } },
