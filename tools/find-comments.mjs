@@ -17,6 +17,14 @@ export const SYNTAXES = {
     markerAt: 'boundary',
     shebang: true,
   },
+  shell: {
+    lines: ['#'],
+    blocks: [],
+    quotes: ALL_QUOTES,
+    escapes: true,
+    markerAt: 'shell',
+    shebang: true,
+  },
   ini: { lines: ['#', ';'], blocks: [], quotes: '', escapes: false, markerAt: 'start' },
   sql: {
     lines: ['--'],
@@ -36,6 +44,7 @@ const isLineStart = (text, index) =>
 const isMarkerAllowed = (text, index, markerAt) => {
   if (markerAt === 'start') return isLineStart(text, index)
   if (markerAt === 'boundary') return index === 0 || /\s/.test(text[index - 1])
+  if (markerAt === 'shell') return index === 0 || /[\s;(]/.test(text[index - 1])
   return true
 }
 
@@ -68,8 +77,12 @@ const stringEnd = (text, index, syntax) => {
   return cursor
 }
 
-const startIndex = (text, syntax) =>
-  syntax.shebang && text.startsWith('#!') ? endOfLine(text, 0) : 0
+const BYTE_ORDER_MARK = '\uFEFF'
+
+const startIndex = (text, syntax) => {
+  const start = text.startsWith(BYTE_ORDER_MARK) ? 1 : 0
+  return syntax.shebang && text.startsWith('#!', start) ? endOfLine(text, start) : start
+}
 
 const lineOf = (text, index) => text.slice(0, index).split('\n').length
 

@@ -13,7 +13,7 @@ const SYNTAX_BY_EXTENSION = {
   '.yml': 'hash',
   '.yaml': 'hash',
   '.toml': 'hash',
-  '.sh': 'hash',
+  '.sh': 'shell',
   '.sql': 'sql',
   '.html': 'html',
 }
@@ -31,17 +31,17 @@ const HUSKY_DIRECTORY = '.husky/'
 export const syntaxFor = (path) => {
   if (SKIPPED_FILES.has(path)) return undefined
   if (path.startsWith(HUSKY_DIRECTORY) && !path.slice(HUSKY_DIRECTORY.length).includes('/')) {
-    return 'hash'
+    return 'shell'
   }
   return SYNTAX_BY_NAME[basename(path)] ?? SYNTAX_BY_EXTENSION[extname(path)]
 }
 
 const listFiles = () =>
-  execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
+  execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
   })
-    .split('\n')
+    .split('\0')
     .filter((path) => path !== '' && existsSync(path))
 
 const scan = (path, syntax) =>
