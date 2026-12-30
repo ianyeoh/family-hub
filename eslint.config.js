@@ -84,7 +84,7 @@ export default tseslint.config(
     rules: { 'no-console': 'off' },
   },
   {
-    files: ['*.config.{js,ts}', 'e2e/playwright.config.ts'],
+    files: ['*.config.{js,ts}', 'apps/web/*.config.ts', 'e2e/playwright.config.ts'],
     rules: { 'no-restricted-exports': 'off' },
   },
 )

@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { appRoutes } from './routes'
 
 async function renderAt(path: string): Promise<void> {
@@ -10,6 +10,8 @@ async function renderAt(path: string): Promise<void> {
 }
 
 describe('F1 app shell', () => {
+  afterEach(cleanup)
+
   it('shows one h1 with the app name when the root route renders', async () => {
     await renderAt('/')
 

@@ -1,0 +1,71 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  background: #f5f0e6;
+  color: #1c1b18;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column-reverse;
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+.app-shell > main {
+  flex: 1;
+  padding: 16px;
+}
+
+.app-nav {
+  display: flex;
+  gap: 8px;
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+  border-top: 1px solid #cfc7b6;
+}
+
+.app-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  color: inherit;
+  border-radius: 8px;
+}
+
+.app-nav a[aria-current='page'] {
+  background: #1f5c4f;
+  color: #fffcf7;
+}
+
+.app-nav a:focus-visible {
+  outline: 2px solid #1f5c4f;
+  outline-offset: 2px;
+}
+
+@media (min-width: 768px) {
+  .app-shell {
+    flex-direction: column;
+  }
+
+  .app-shell > main {
+    padding: 24px;
+  }
+
+  .app-nav {
+    padding: 8px 24px;
+    border-top: 0;
+    border-bottom: 1px solid #cfc7b6;
+  }
+
+  .app-nav a {
+    min-height: 56px;
+  }
+}
