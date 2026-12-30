@@ -6,7 +6,16 @@ export default defineConfig({
   retries: 0,
   forbidOnly: true,
   reporter: [['list'], ['html', { open: 'never' }]],
-  use: { trace: 'retain-on-failure', reducedMotion: 'reduce' },
+  use: {
+    baseURL: 'http://127.0.0.1:4173',
+    trace: 'retain-on-failure',
+    reducedMotion: 'reduce',
+  },
+  webServer: {
+    command: 'pnpm --filter @family-hub/web build && pnpm --filter @family-hub/web preview',
+    url: 'http://127.0.0.1:4173',
+    reuseExistingServer: false,
+  },
   projects: [
     {
       name: 'desktop',
@@ -14,10 +23,12 @@ export default defineConfig({
     },
     {
       name: 'phone',
+      testIgnore: '**/*-offline.spec.ts',
       use: { ...devices['iPhone 13'], viewport: { width: 390, height: 844 } },
     },
     {
       name: 'tablet-landscape',
+      testIgnore: '**/*-offline.spec.ts',
       use: {
         ...devices['Desktop Safari'],
         viewport: { width: 1180, height: 820 },
