@@ -5,7 +5,7 @@ All documentation lives here. Add every new document to this list in the same ch
 | Path | Holds |
 |---|---|
 | `steering/` | The agent ground rules. The single source of truth. Index in `steering/README.md` |
-| `adr/` | One short record per decision. Start from `adr/0000-template.md` |
+| `adr/` | One short record per decision. Rules and index in `adr/README.md` |
 | `ui-drafts/<change>/` | Approved draft screenshots per UI change |
 | `testing/manual/` | Manual test cases. Start from `testing/manual/0000-template.md` |
 | `testing/runs/<date>-<commit>/` | Evidence screenshots and summary of a manual run |
