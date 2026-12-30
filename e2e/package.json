@@ -1,0 +1,10 @@
+{
+  "name": "@family-hub/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@family-hub/core": "workspace:*",
+    "@family-hub/api-client": "workspace:*"
+  }
+}
