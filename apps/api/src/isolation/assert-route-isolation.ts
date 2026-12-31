@@ -57,6 +57,19 @@ function invalidTokenCheck(harness: IsolationHarness, routeCase: RouteCase): Iso
   }
 }
 
+function leakCheck(harness: IsolationHarness, routeCase: RouteCase): IsolationCheck {
+  return {
+    name: 'does not return an id of another household',
+    run: async (): Promise<void> => {
+      const { world } = harness
+      const response = await send(harness, routeCase, routeCase.path, world.b.tokens.adult)
+      const body = await response.text()
+      const leaked = world.householdAIds.filter((id) => body.includes(id))
+      expect(leaked).toEqual([])
+    },
+  }
+}
+
 function permissionChecks(
   harness: IsolationHarness,
   routeCase: RouteCase,
@@ -89,15 +102,7 @@ function permissionChecks(
         await expectError(response, 403, 'FORBIDDEN')
       },
     },
-    {
-      name: 'does not return an id of another household',
-      run: async (): Promise<void> => {
-        const response = await send(harness, routeCase, routeCase.path, world.b.tokens.adult)
-        const body = await response.text()
-        const leaked = world.householdAIds.filter((id) => body.includes(id))
-        expect(leaked).toEqual([])
-      },
-    },
+    leakCheck(harness, routeCase),
   ]
   if (routeCase.foreignPath !== undefined) {
     const foreignPath = routeCase.foreignPath
@@ -128,7 +133,11 @@ export function routeIsolationChecks(
     ]
   }
   if (routeCase.access === 'user')
-    return [noTokenCheck(harness, routeCase), invalidTokenCheck(harness, routeCase)]
+    return [
+      noTokenCheck(harness, routeCase),
+      invalidTokenCheck(harness, routeCase),
+      leakCheck(harness, routeCase),
+    ]
   return permissionChecks(harness, routeCase, routeCase.access.permission)
 }
 

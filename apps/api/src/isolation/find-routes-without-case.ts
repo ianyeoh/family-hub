@@ -1,17 +1,9 @@
 import type { RouteCase } from './route-case'
+import { samePath } from './same-path'
 
 export interface RegisteredRoute {
   method: string
   path: string
-}
-
-function samePath(registered: string, requested: string): boolean {
-  const left = registered.split('/')
-  const right = requested.split('/')
-  return (
-    left.length === right.length &&
-    left.every((segment, index) => segment.startsWith(':') || segment === right[index])
-  )
 }
 
 export function findRoutesWithoutCase(

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createTestApp } from '../testing/test-app'
 import { findRoutesWithoutCase } from './find-routes-without-case'
+import { findRoutesWithoutForeignPath } from './find-routes-without-foreign-path'
 import { ROUTE_CASES } from './route-cases'
 
 describe('route registry', () => {
@@ -36,5 +37,11 @@ describe('route registry', () => {
     const { app } = createTestApp()
 
     expect(findRoutesWithoutCase(app.routes, ROUTE_CASES)).toEqual([])
+  })
+
+  it('passes when every route with a path parameter has a foreignPath', () => {
+    const { app } = createTestApp()
+
+    expect(findRoutesWithoutForeignPath(app.routes, ROUTE_CASES)).toEqual([])
   })
 })

@@ -15,7 +15,10 @@ function readQuerySources(): { file: string; source: string }[] {
     .map((file) => ({ file, source: readFileSync(join(DB_SOURCE_DIRECTORY, file), 'utf8') }))
 }
 
-const bypass = (name: string, source: string): { name: string; source: string } => ({ name, source })
+const bypass = (name: string, source: string): { name: string; source: string } => ({
+  name,
+  source,
+})
 
 const SCOPED = `export async function getThing(ctx: DbContext, householdId: string): Promise<Thing | null> {}`
 const UNSCOPED = `export async function listEverything(ctx: DbContext): Promise<Thing[]> {}`
@@ -43,7 +46,10 @@ describe('cross household queries', () => {
 
   it.each([
     bypass('an exported arrow const', `export const listAllMembers = async (ctx: DbContext) => []`),
-    bypass('a function expression const', `export const scanAll = async function (ctx: DbContext) { return [] }`),
+    bypass(
+      'a function expression const',
+      `export const scanAll = async function (ctx: DbContext) { return [] }`,
+    ),
     bypass(
       'a householdId only inside a callback type',
       `export async function scanAll(ctx: DbContext, filter: (householdId: string) => boolean) {}`,

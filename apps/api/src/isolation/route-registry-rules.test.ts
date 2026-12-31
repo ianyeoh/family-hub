@@ -42,7 +42,9 @@ describe('route registry rules', () => {
   it('fails when a route handler is registered with app.all', () => {
     const source = `const app = new Hono()\napp.all('/api/tmp', (c) => c.json({}))`
 
-    expect(findAllRouteRegistrations([{ file: 'app.ts', source }])).toEqual(['app.ts: all /api/tmp'])
+    expect(findAllRouteRegistrations([{ file: 'app.ts', source }])).toEqual([
+      'app.ts: all /api/tmp',
+    ])
   })
 
   it('does not fail for Promise.all or app.use', () => {
