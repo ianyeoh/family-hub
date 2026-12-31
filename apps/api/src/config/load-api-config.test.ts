@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest'
+import { loadApiConfig, loadAuthorizerConfig } from './load-api-config'
+
+const VALID_ENV = {
+  FH_STAGE: 'dev',
+  FH_REGION: 'us-east-1',
+  FH_TABLE_NAME: 'family-hub-dev-main',
+  FH_DOCUMENTS_BUCKET: 'documents',
+  FH_USER_POOL_ID: 'us-east-1_abc',
+  FH_USER_POOL_CLIENT_ID: 'client',
+  FH_WEB_ORIGIN: 'https://example.cloudfront.net',
+  FH_LOG_LEVEL: 'info',
+}
+
+describe('loadApiConfig', () => {
+  it('returns the typed config', () => {
+    expect(loadApiConfig(VALID_ENV)).toEqual({
+      stage: 'dev',
+      region: 'us-east-1',
+      tableName: 'family-hub-dev-main',
+      documentsBucket: 'documents',
+      userPoolId: 'us-east-1_abc',
+      userPoolClientId: 'client',
+      webOrigin: 'https://example.cloudfront.net',
+      logLevel: 'info',
+    })
+  })
+
+  it('names every missing variable in one error', () => {
+    expect(() => loadApiConfig({ FH_STAGE: 'dev', FH_REGION: '' })).toThrow(
+      /FH_REGION, FH_TABLE_NAME, FH_DOCUMENTS_BUCKET, FH_USER_POOL_ID, FH_USER_POOL_CLIENT_ID, FH_WEB_ORIGIN, FH_LOG_LEVEL/,
+    )
+  })
+
+  it('accepts an empty FH_WEB_ORIGIN', () => {
+    expect(loadApiConfig({ ...VALID_ENV, FH_WEB_ORIGIN: '' }).webOrigin).toBe('')
+  })
+
+  it('rejects an empty required variable', () => {
+    expect(() => loadApiConfig({ ...VALID_ENV, FH_TABLE_NAME: '' })).toThrow('FH_TABLE_NAME')
+  })
+})
+
+describe('loadAuthorizerConfig', () => {
+  it('reads only the pool variables', () => {
+    expect(
+      loadAuthorizerConfig({ FH_USER_POOL_ID: 'pool', FH_USER_POOL_CLIENT_ID: 'client' }),
+    ).toEqual({ userPoolId: 'pool', userPoolClientId: 'client' })
+  })
+
+  it('names the missing pool variables', () => {
+    expect(() => loadAuthorizerConfig({})).toThrow('FH_USER_POOL_ID, FH_USER_POOL_CLIENT_ID')
+  })
+})

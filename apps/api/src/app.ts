@@ -1,0 +1,32 @@
+import type { Clock } from '@family-hub/core'
+import type { DbContext } from '@family-hub/db'
+import { Hono } from 'hono'
+import type { AppEnv } from './app-env'
+import type { TokenVerifier } from './auth/token-verifier'
+import type { ApiConfig } from './config/load-api-config'
+import { authenticate } from './middleware/authenticate'
+import { errorResponse, onError } from './middleware/error-handler'
+import { requestContext, type LogWriter } from './middleware/request-context'
+import { requireClientId } from './middleware/require-client-id'
+import { healthRoutes } from './routes/health'
+import { sessionRoutes } from './routes/session'
+
+export interface AppDependencies {
+  config: ApiConfig
+  tokenVerifier: TokenVerifier
+  dbContext: DbContext
+  clock: Clock
+  writeLog: LogWriter
+}
+
+export function createApp(dependencies: AppDependencies): Hono<AppEnv> {
+  const app = new Hono<AppEnv>()
+  app.use('*', requestContext(dependencies.writeLog, dependencies.config.logLevel))
+  app.use('*', authenticate(dependencies))
+  app.use('*', requireClientId())
+  app.route('/api', healthRoutes(dependencies.config))
+  app.route('/api', sessionRoutes)
+  app.notFound((c) => errorResponse(c.get('requestId'), { code: 'NOT_FOUND', details: undefined }))
+  app.onError(onError)
+  return app
+}

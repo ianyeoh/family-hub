@@ -6,6 +6,8 @@ Remove everything except retained data:
 cdk destroy 'FamilyHub-Dev-*'
 ```
 
+Destroy `FamilyHub-Dev-Web` before `FamilyHub-Dev-Api`, because the distribution has the API as an origin.
+
 Run it from `infra/` with `AWS_PROFILE=<admin-profile>` and `-c stage=dev`. Retained resources stay in the account after the command.
 
 ## Retained data

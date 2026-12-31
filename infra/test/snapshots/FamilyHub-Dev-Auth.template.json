@@ -146,6 +146,22 @@
           "Arn"
         ]
       }
+    },
+    "ExportsOutputRefUserPool6BA7E5F296FD7236": {
+      "Value": {
+        "Ref": "UserPool6BA7E5F2"
+      },
+      "Export": {
+        "Name": "FamilyHub-Dev-Auth:ExportsOutputRefUserPool6BA7E5F296FD7236"
+      }
+    },
+    "ExportsOutputRefUserPoolWebClient4C9370B02E2C9FF9": {
+      "Value": {
+        "Ref": "UserPoolWebClient4C9370B0"
+      },
+      "Export": {
+        "Name": "FamilyHub-Dev-Auth:ExportsOutputRefUserPoolWebClient4C9370B02E2C9FF9"
+      }
     }
   },
   "Parameters": {

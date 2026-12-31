@@ -2,13 +2,22 @@ import { type App, Validations } from 'aws-cdk-lib'
 import { AwsSolutionsChecks } from 'cdk-nag'
 import { getStageConfig, type StageName } from '../config/stages'
 import { applyAppTags } from './app-tags'
+import { ApiStack } from './api-stack'
 import { AuthStack } from './auth-stack'
 import { BudgetStack } from './budget-stack'
 import { DataStack } from './data-stack'
 import { buildStackName } from './stack-name'
 import { WebStack } from './web-stack'
 
-export function composeFamilyHubApp(app: App, stage: StageName): void {
+export interface ComposeOptions {
+  lambdaDistPath?: string
+}
+
+export function composeFamilyHubApp(
+  app: App,
+  stage: StageName,
+  options: ComposeOptions = {},
+): void {
   const config = getStageConfig(stage)
   const env = { account: config.account, region: config.region }
   applyAppTags(app, stage)
@@ -22,6 +31,18 @@ export function composeFamilyHubApp(app: App, stage: StageName): void {
   new WebStack(app, buildStackName(stage, 'Web'), { stage, config, env })
   const authStack = new AuthStack(app, buildStackName(stage, 'Auth'), { stage, env })
   authStack.addStackDependency(budgetStack)
+  const apiStack = new ApiStack(app, buildStackName(stage, 'Api'), {
+    stage,
+    config,
+    env,
+    table: dataStack.table,
+    documentsBucket: dataStack.documentsBucket,
+    userPool: authStack.userPool,
+    userPoolClient: authStack.webClient,
+    ...options,
+  })
+  apiStack.addStackDependency(dataStack)
+  apiStack.addStackDependency(authStack)
   Validations.of(app).addPlugins(
     new AwsSolutionsChecks(app, { verbose: true, writeSuppressionsToCloudFormation: true }),
   )
