@@ -669,6 +669,7 @@ Invites
 | POST | `/api/invites` | member:`member:invite` | `CreateInviteRequest` (`expiresInHours?`, default 72) | `InviteResponse` (`inviteId`, `url`, `expiresAt`) |
 | DELETE | `/api/invites/{inviteId}` | member:`member:invite` | none | 204 |
 | GET | `/api/invites/{token}` | public | none | `InvitePreviewResponse` (`householdName`, `status`, `expiresAt`) |
+| POST | `/api/invites/{token}/join` | public | `JoinInviteRequest` (`username`) | `JoinInviteResponse` (`temporaryPassword`, `Cache-Control: no-store`) |
 | POST | `/api/invites/{token}/accept` | user | `AcceptInviteRequest` (`profile`: `displayName`, `colour`) | `SessionResponse` |
 
 Invite link: `<webOrigin>/join/<token>`. An invite makes one new adult member. Used, expired or revoked: `INVITE_USED`, `INVITE_EXPIRED`, `INVITE_NOT_FOUND`.

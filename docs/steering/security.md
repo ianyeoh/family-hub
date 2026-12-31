@@ -12,7 +12,7 @@ This app holds a family's schedule and children's details. Treat every household
 - No secret in code, tests, fixtures, docs, logs, screenshots, commit messages or PR text.
 - Secrets live in SSM Parameter Store as SecureString. Lambdas read them at cold start.
 - `.env.example` has placeholder values only. `.env` is git-ignored.
-- CI authenticates to AWS with GitHub OIDC. No long-lived access keys anywhere.
+- No long-lived access keys anywhere. A deploy pipeline, if the owner adds one, authenticates with GitHub OIDC.
 - If a secret leaks, stop, tell the repository owner, and rotate it. Deleting the commit is not enough.
 - Secret scanning (`gitleaks`) runs in a pre-commit hook and in CI.
 
