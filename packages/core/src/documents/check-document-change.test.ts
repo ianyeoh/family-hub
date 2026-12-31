@@ -61,10 +61,16 @@ async function create(
   return result.newRanges
 }
 
+function copyOf(doc: SharedDocument): SharedDocument {
+  const copy = openCopy(doc.docId, 'cli_copy', MEMBER_A)
+  deliver(copy, [doc.encodeState()])
+  return copy
+}
+
 function rawChange(doc: SharedDocument, run: (raw: Y.Doc) => void): Uint8Array {
   const raw = new Y.Doc()
   Y.applyUpdate(raw, doc.encodeState())
-  let captured = new Uint8Array(0)
+  let captured: Uint8Array = new Uint8Array(0)
   raw.on('update', (update: Uint8Array) => {
     captured = update
   })
@@ -169,8 +175,12 @@ describe('checkDocumentChange', () => {
         kind: 'event.create',
         event: buildCalendarEvent(),
       }),
-      calendar.applyLocalChange({ kind: 'event.edit', eventId, fields: { title: 'x' } }),
-      calendar.applyLocalChange({ kind: 'event.delete', eventId }),
+      copyOf(calendar).applyLocalChange({
+        kind: 'event.edit',
+        eventId,
+        fields: { title: 'x' },
+      }),
+      copyOf(calendar).applyLocalChange({ kind: 'event.delete', eventId }),
       openCopy(LIST_DOC_ID, 'cli_x', MEMBER_A).applyLocalChange({
         kind: 'item.create',
         item: buildListItem(),
@@ -340,8 +350,10 @@ describe('checkDocumentChange', () => {
   it('refuses an update that mixes events and list items', async () => {
     const doc = openCopy('cal', 'cli_a', MEMBER_A)
     const update = rawChange(doc, (raw) => {
-      raw.getMap('events').set(eventId, new Y.Map())
-      raw.getMap('items').set(itemId, new Y.Map())
+      raw.transact(() => {
+        raw.getMap('events').set(eventId, new Y.Map())
+        raw.getMap('items').set(itemId, new Y.Map())
+      })
     })
 
     const result = await checkDocumentChange({
@@ -420,9 +432,11 @@ describe('checkDocumentChange', () => {
       event: buildCalendarEvent(),
     })
     const update = rawChange(doc, (raw) => {
-      const exdates = new Y.Map<unknown>()
-      eventEntry(raw).set('exdates', exdates)
-      exdates.set('2026-03-01', true)
+      raw.transact(() => {
+        const exdates = new Y.Map<unknown>()
+        eventEntry(raw).set('exdates', exdates)
+        exdates.set('2026-03-01', true)
+      })
     })
 
     const allowed = await checkDocumentChange({

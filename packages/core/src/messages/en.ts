@@ -18,7 +18,8 @@ export const messages = {
     INVITE_USED: 'This invite link was already used. Ask for a new one.',
     PAIRING_EXPIRED: 'This code has expired. Start again on the screen.',
     PAIRING_CODE_INVALID: 'That code is not right. Check the screen and try again.',
-    DOCUMENT_UPDATE_REJECTED: 'That change was not allowed. Your view was refreshed.',
+    DOCUMENT_UPDATE_REJECTED:
+      'That change is not allowed. Your copy was reset to the latest version.',
     DOCUMENT_TOO_LARGE: 'That change is too large to save.',
     CONNECTION_NEEDS_REAUTH: 'This calendar needs to be connected again.',
     PROVIDER_ERROR: 'The calendar service could not be reached. Try again soon.',
