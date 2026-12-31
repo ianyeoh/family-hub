@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { runInNewContext } from 'node:vm'
-import { App, Aspects } from 'aws-cdk-lib'
-import { Annotations, Match, Template } from 'aws-cdk-lib/assertions'
+import { App, Validations } from 'aws-cdk-lib'
+import { Match, Template } from 'aws-cdk-lib/assertions'
 import { AwsSolutionsChecks } from 'cdk-nag'
 import { describe, expect, it } from 'vitest'
 import { getStageConfig } from '../config/stages'
@@ -232,15 +232,10 @@ describe('F21 web stack', () => {
   })
 
   it('has no unsuppressed cdk-nag errors', () => {
-    const { app, stack } = buildWebApp()
-    Aspects.of(stack).add(new AwsSolutionsChecks())
-    app.synth()
+    const app = new App()
+    Validations.of(app).addPlugins(new AwsSolutionsChecks(app))
+    new WebStack(app, buildStackName('dev', 'Web'), { stage: 'dev', config })
 
-    const errors = Annotations.fromStack(stack).findError(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*'),
-    )
-
-    expect(errors).toEqual([])
+    expect(() => app.synth()).not.toThrow()
   })
 })

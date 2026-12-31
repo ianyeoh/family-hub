@@ -34,7 +34,7 @@ description: AWS account rules and CDK safety
 - Run `cdk diff` and show it to the repository owner before the first deploy of any stack, and before any deploy that replaces or deletes a resource.
 - Stateful resources: `RemovalPolicy.RETAIN`, point-in-time recovery, deletion protection. DESTROY only on a throwaway sandbox stack.
 - Infra assertion tests cover: budget stack exists, every log group has retention, no NAT gateway, the web bucket blocks public access, no IAM `*` action.
-- Run `cdk-nag`. A suppression needs an ADR.
+- Run `cdk-nag` 3.x. Register packs with `Validations.of(app).addPlugins(new AwsSolutionsChecks(app))`. Acknowledge a rule with `Validations.of(construct).acknowledge({ id, reason })`. An acknowledgement needs an ADR. An unacknowledged finding fails `cdk synth`.
 - Deploys are manual, run by the repository owner from local credentials. No deploy pipeline and no IAM OIDC provider exist until the owner asks for one. No per-PR stacks.
 - Teardown is `cdk destroy 'FamilyHub-Dev-*'`. Retained data is listed in `docs/operations/teardown.md`.
 

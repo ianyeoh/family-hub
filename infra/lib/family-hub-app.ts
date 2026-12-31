@@ -1,4 +1,4 @@
-import { type App, Aspects } from 'aws-cdk-lib'
+import { type App, Validations } from 'aws-cdk-lib'
 import { AwsSolutionsChecks } from 'cdk-nag'
 import { getStageConfig, type StageName } from '../config/stages'
 import { applyAppTags } from './app-tags'
@@ -12,5 +12,7 @@ export function composeFamilyHubApp(app: App, stage: StageName): void {
   applyAppTags(app, stage)
   new BudgetStack(app, buildStackName(stage, 'Budget'), { stage, config, env })
   new WebStack(app, buildStackName(stage, 'Web'), { stage, config, env })
-  Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }))
+  Validations.of(app).addPlugins(
+    new AwsSolutionsChecks(app, { verbose: true, writeSuppressionsToCloudFormation: true }),
+  )
 }

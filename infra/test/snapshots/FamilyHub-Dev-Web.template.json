@@ -47,8 +47,8 @@
         "cdk_nag": {
           "rules_to_suppress": [
             {
-              "reason": "No server access logs: no logging bucket yet. See docs/adr/0002-cdk-nag-suppressions-web.md.",
-              "id": "AwsSolutions-S1"
+              "id": "AwsSolutions-S1",
+              "reason": "No server access logs: no logging bucket yet. See docs/adr/0002-cdk-nag-suppressions-web.md."
             }
           ]
         }
@@ -143,6 +143,16 @@
           ],
           "Version": "2012-10-17"
         }
+      },
+      "Metadata": {
+        "cdk_nag": {
+          "rules_to_suppress": [
+            {
+              "id": "AwsSolutions-S1",
+              "reason": "No server access logs: no logging bucket yet. See docs/adr/0002-cdk-nag-suppressions-web.md."
+            }
+          ]
+        }
       }
     },
     "SpaRewrite1C145184": {
@@ -227,6 +237,28 @@
           "SigningBehavior": "always",
           "SigningProtocol": "sigv4"
         }
+      },
+      "Metadata": {
+        "cdk_nag": {
+          "rules_to_suppress": [
+            {
+              "id": "AwsSolutions-CFR1",
+              "reason": "No geo restriction: the household members travel."
+            },
+            {
+              "id": "AwsSolutions-CFR2",
+              "reason": "No WAF: it bills by the hour. See docs/adr/0002-cdk-nag-suppressions-web.md."
+            },
+            {
+              "id": "AwsSolutions-CFR3",
+              "reason": "No access logs: no logging bucket yet. See docs/adr/0002-cdk-nag-suppressions-web.md."
+            },
+            {
+              "id": "AwsSolutions-CFR4",
+              "reason": "The distribution uses the default CloudFront domain. No custom domain or certificate exists yet. See docs/adr/0002-cdk-nag-suppressions-web.md."
+            }
+          ]
+        }
       }
     },
     "Distribution830FAC52": {
@@ -310,20 +342,20 @@
         "cdk_nag": {
           "rules_to_suppress": [
             {
-              "reason": "No geo restriction: the household members travel.",
-              "id": "AwsSolutions-CFR1"
+              "id": "AwsSolutions-CFR1",
+              "reason": "No geo restriction: the household members travel."
             },
             {
-              "reason": "No WAF: it bills by the hour. See docs/adr/0002-cdk-nag-suppressions-web.md.",
-              "id": "AwsSolutions-CFR2"
+              "id": "AwsSolutions-CFR2",
+              "reason": "No WAF: it bills by the hour. See docs/adr/0002-cdk-nag-suppressions-web.md."
             },
             {
-              "reason": "No access logs: no logging bucket yet. See docs/adr/0002-cdk-nag-suppressions-web.md.",
-              "id": "AwsSolutions-CFR3"
+              "id": "AwsSolutions-CFR3",
+              "reason": "No access logs: no logging bucket yet. See docs/adr/0002-cdk-nag-suppressions-web.md."
             },
             {
-              "reason": "The distribution uses the default CloudFront domain. No custom domain or certificate exists yet. See docs/adr/0002-cdk-nag-suppressions-web.md.",
-              "id": "AwsSolutions-CFR4"
+              "id": "AwsSolutions-CFR4",
+              "reason": "The distribution uses the default CloudFront domain. No custom domain or certificate exists yet. See docs/adr/0002-cdk-nag-suppressions-web.md."
             }
           ]
         }

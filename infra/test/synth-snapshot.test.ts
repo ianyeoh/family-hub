@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { App, Stack } from 'aws-cdk-lib'
-import { Annotations, Match } from 'aws-cdk-lib/assertions'
 import { describe, expect, it } from 'vitest'
 import { composeFamilyHubApp } from '../lib/family-hub-app'
 
@@ -21,12 +22,12 @@ function redactEmails(text: string): string {
   return text.replace(EMAIL_PATTERN, '<email>')
 }
 
-function nagFindings(stack: Stack): string[] {
-  const matcher = Match.anyValue()
-  const annotations = Annotations.fromStack(stack)
-  return [...annotations.findError('*', matcher), ...annotations.findWarning('*', matcher)]
-    .map((finding) => `${finding.id}: ${JSON.stringify(finding.entry.data)}`)
-    .sort()
+function pluginReportsOf(app: App): unknown {
+  const reportPath = path.join(app.synth().directory, 'validation-report.json')
+  const report: unknown = JSON.parse(readFileSync(reportPath, 'utf8'))
+  if (typeof report !== 'object' || report === null)
+    throw new Error('validation report is not an object')
+  return Reflect.get(report, 'pluginReports')
 }
 
 describe('F29 synthesized infrastructure', () => {
@@ -40,15 +41,11 @@ describe('F29 synthesized infrastructure', () => {
         `${SNAPSHOT_DIRECTORY}/${stack.stackName}.template.json`,
       )
     })
-
-    it(`matches the committed cdk-nag findings for ${stack.stackName}`, async () => {
-      const findings = JSON.stringify(nagFindings(stack), null, 2)
-
-      await expect(findings).toMatchFileSnapshot(
-        `${SNAPSHOT_DIRECTORY}/${stack.stackName}.nag-findings.json`,
-      )
-    })
   }
+
+  it('reports no unacknowledged cdk-nag findings for the app', () => {
+    expect(pluginReportsOf(app)).toEqual([])
+  })
 
   it('synthesizes at least the budget and web stacks', () => {
     const names = stacksOf(app).map((stack) => stack.stackName)

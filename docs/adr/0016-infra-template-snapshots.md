@@ -18,7 +18,7 @@ Decided by: the repository owner
 
 ## Decision
 
-Snapshot the synthesized template and the cdk-nag findings of each stack in `infra/test/synth-snapshot.test.ts`, stored as files in `infra/test/snapshots/`. The exception covers `infra/` only. Email addresses are redacted before the comparison.
+Snapshot the synthesized template of each stack in `infra/test/synth-snapshot.test.ts`, stored as files in `infra/test/snapshots/`. The same file asserts that the validation report of the app has no unacknowledged cdk-nag finding. The exception covers `infra/` only. Email addresses are redacted before the comparison.
 
 ## Consequences
 

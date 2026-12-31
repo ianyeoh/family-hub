@@ -1,5 +1,5 @@
-import { App, Aspects } from 'aws-cdk-lib'
-import { Annotations, Match, Template } from 'aws-cdk-lib/assertions'
+import { App, Validations } from 'aws-cdk-lib'
+import { Match, Template } from 'aws-cdk-lib/assertions'
 import { AwsSolutionsChecks } from 'cdk-nag'
 import { describe, expect, it } from 'vitest'
 import { getStageConfig } from '../config/stages'
@@ -72,16 +72,11 @@ describe('F16 budget stack', () => {
   })
 
   it('has no cdk-nag errors', () => {
-    const { app, stack } = buildBudgetApp()
-    Aspects.of(stack).add(new AwsSolutionsChecks())
-    app.synth()
+    const app = new App()
+    Validations.of(app).addPlugins(new AwsSolutionsChecks(app))
+    new BudgetStack(app, buildStackName('dev', 'Budget'), { stage: 'dev', config })
 
-    const errors = Annotations.fromStack(stack).findError(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*'),
-    )
-
-    expect(errors).toEqual([])
+    expect(() => app.synth()).not.toThrow()
   })
 
   it('carries the project tags on the budget resource itself', () => {

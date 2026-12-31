@@ -1,5 +1,12 @@
 import path from 'node:path'
-import { CfnOutput, Duration, RemovalPolicy, Stack, type StackProps } from 'aws-cdk-lib'
+import {
+  CfnOutput,
+  Duration,
+  RemovalPolicy,
+  Stack,
+  type StackProps,
+  Validations,
+} from 'aws-cdk-lib'
 import {
   AllowedMethods,
   CachePolicy,
@@ -17,7 +24,6 @@ import {
 } from 'aws-cdk-lib/aws-cloudfront'
 import { S3BucketOrigin } from 'aws-cdk-lib/aws-cloudfront-origins'
 import { BlockPublicAccess, Bucket, BucketEncryption } from 'aws-cdk-lib/aws-s3'
-import { NagSuppressions } from 'cdk-nag'
 import type { Construct } from 'constructs'
 import type { StageConfig, StageName } from '../config/stages'
 import {
@@ -102,7 +108,7 @@ export class WebStack extends Stack {
   }
 
   private suppressDefaultDomainFindings(bucket: Bucket, distribution: Distribution): void {
-    NagSuppressions.addResourceSuppressions(distribution, [
+    Validations.of(distribution).acknowledge(
       { id: 'AwsSolutions-CFR1', reason: 'No geo restriction: the household members travel.' },
       {
         id: 'AwsSolutions-CFR2',
@@ -114,13 +120,11 @@ export class WebStack extends Stack {
           'No access logs: no logging bucket yet. See docs/adr/0002-cdk-nag-suppressions-web.md.',
       },
       { id: 'AwsSolutions-CFR4', reason: DEFAULT_DOMAIN_REASON },
-    ])
-    NagSuppressions.addResourceSuppressions(bucket, [
-      {
-        id: 'AwsSolutions-S1',
-        reason:
-          'No server access logs: no logging bucket yet. See docs/adr/0002-cdk-nag-suppressions-web.md.',
-      },
-    ])
+    )
+    Validations.of(bucket).acknowledge({
+      id: 'AwsSolutions-S1',
+      reason:
+        'No server access logs: no logging bucket yet. See docs/adr/0002-cdk-nag-suppressions-web.md.',
+    })
   }
 }
