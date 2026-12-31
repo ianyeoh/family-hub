@@ -35,7 +35,7 @@ The impact note names the packages the update touches, the changelog entries tha
 | vitest, jsdom | `unit`, `coverage` |
 | TypeScript, typescript-eslint, eslint | `typecheck`, `lint` |
 | aws-cdk-lib, constructs | `unit` infra assertions, template snapshots, `synth` job |
-| cdk-nag | `unit` cdk-nag tests, finding snapshots, `synth` job |
+| cdk-nag | `unit` cdk-nag tests, validation report test, `synth` job |
 
 ## Update report
 
