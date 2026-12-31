@@ -46,3 +46,4 @@ ADRs are English, short, and link the issue that raised them.
 | [0017](0017-document-append-log.md) | Store shared documents as an append log with an ID index | proposed | 2026-12-31 |
 | [0018](0018-cdk-nag-suppressions-data.md) | cdk-nag suppression for the data stack | proposed | 2026-12-31 |
 | [0019](0019-budget-filters-by-service.md) | Filter the dev budget by service | accepted | 2026-12-31 |
+| [0020](0020-cdk-nag-suppressions-auth.md) | cdk-nag suppressions for the auth stack | proposed | 2026-12-31 |
