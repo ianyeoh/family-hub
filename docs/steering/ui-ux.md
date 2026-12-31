@@ -59,6 +59,17 @@ Any new or changed UI is drafted as screenshots and approved by the repository o
 - Danger colour appears on an icon or a thin accent, never on a paragraph.
 - Each member has one colour token pair (light and dark) and an initial or icon. The palette has 8 or more hues that stay distinct for common colour blindness. A member's colour is identical on every screen. Family-wide items use a neutral token.
 
+## Forms and lists
+
+- A form row is an icon and one control: a field, or a single value row that shows the current value and opens a picker (Repeat, Reminders, Ends). No section headers, eyebrows, subtitles or hint lines.
+- A counter shows only near the limit, for example "93 of 100".
+- On a phone, a form has a top bar with Close on the left and Save or Create on the right. On tablet and desktop, Cancel and Save sit at the bottom right, and the whole row shows in the 1180x820 and 1280x800 drafts.
+- Switches and segmented controls use `--radius-pill`, never a 50% radius.
+- A list shows its item count as "8 items" or "1 item", and no count text when empty.
+- A list item shows an assignee only when one is assigned, as a small initial chip at the right. Otherwise it shows nothing.
+- Every item changed offline has the same "Will sync" mark. The header chip carries the offline state.
+- Edit an item inline: a field, Save and an options menu with Cancel and Delete item. Never stack full-width buttons.
+
 ## Motion
 
 - Honour `prefers-reduced-motion`: no animation, instant change.
@@ -71,7 +82,7 @@ Every screen and list has all four, drafted and built:
 - Empty: says what belongs here, offers the one action to add it.
 - Loading: a spinner and one short label. A full-page load is a blank page with a centred spinner and one line.
 - Error: sentence-case heading saying what happened, one line on what to do, detail in a muted callout or a "Details" disclosure, a primary "Try again", at most one quiet link. Never a bare red sentence.
-- Offline or stale: keep showing the last data with "Offline" or "Last updated <time>". On the wall, data older than 15 minutes gets a warning style.
+- Offline or stale: keep showing the last data with one chip, "Offline. Last updated <relative time>", for example "Offline. Last updated 2 hours ago". On the wall, data older than 15 minutes gets a warning style.
 
 More state rules:
 
