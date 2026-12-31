@@ -28,7 +28,6 @@ export function composeFamilyHubApp(
   })
   const dataStack = new DataStack(app, buildStackName(stage, 'Data'), { stage, config, env })
   dataStack.addStackDependency(budgetStack)
-  new WebStack(app, buildStackName(stage, 'Web'), { stage, config, env })
   const authStack = new AuthStack(app, buildStackName(stage, 'Auth'), { stage, env })
   authStack.addStackDependency(budgetStack)
   const apiStack = new ApiStack(app, buildStackName(stage, 'Api'), {
@@ -43,6 +42,15 @@ export function composeFamilyHubApp(
   })
   apiStack.addStackDependency(dataStack)
   apiStack.addStackDependency(authStack)
+  const webStack = new WebStack(app, buildStackName(stage, 'Web'), {
+    stage,
+    config,
+    env,
+    apiEndpoint: apiStack.httpApi.apiEndpoint,
+    userPoolClient: authStack.webClient,
+  })
+  webStack.addStackDependency(apiStack)
+  webStack.addStackDependency(authStack)
   Validations.of(app).addPlugins(
     new AwsSolutionsChecks(app, { verbose: true, writeSuppressionsToCloudFormation: true }),
   )

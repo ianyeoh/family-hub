@@ -55,6 +55,8 @@ export function buildPublishCommands(bucket, distDir, distributionId) {
       '--delete',
       '--exclude',
       'assets/*',
+      '--exclude',
+      'config.json',
       '--cache-control',
       'no-cache',
     ],

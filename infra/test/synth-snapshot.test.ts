@@ -54,9 +54,9 @@ describe('F29 synthesized infrastructure', () => {
     expect(names).toEqual([
       'FamilyHub-Dev-Budget',
       'FamilyHub-Dev-Data',
-      'FamilyHub-Dev-Web',
       'FamilyHub-Dev-Auth',
       'FamilyHub-Dev-Api',
+      'FamilyHub-Dev-Web',
     ])
   })
 
@@ -66,6 +66,15 @@ describe('F29 synthesized infrastructure', () => {
 
     expect(dependencyNames).toEqual(
       expect.arrayContaining(['FamilyHub-Dev-Data', 'FamilyHub-Dev-Auth']),
+    )
+  })
+
+  it('orders the web stack after the api and auth stacks', () => {
+    const web = stacksOf(app).find((stack) => stack.stackName === 'FamilyHub-Dev-Web')
+    const dependencyNames = web?.dependencies.map((stack) => stack.stackName)
+
+    expect(dependencyNames).toEqual(
+      expect.arrayContaining(['FamilyHub-Dev-Api', 'FamilyHub-Dev-Auth']),
     )
   })
 

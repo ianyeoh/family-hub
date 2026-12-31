@@ -640,6 +640,17 @@
           "ApiEndpoint"
         ]
       }
+    },
+    "ExportsOutputFnGetAttHttpApiF5A9A8A7ApiEndpoint082134F8": {
+      "Value": {
+        "Fn::GetAtt": [
+          "HttpApiF5A9A8A7",
+          "ApiEndpoint"
+        ]
+      },
+      "Export": {
+        "Name": "FamilyHub-Dev-Api:ExportsOutputFnGetAttHttpApiF5A9A8A7ApiEndpoint082134F8"
+      }
     }
   },
   "Parameters": {

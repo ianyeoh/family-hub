@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { runInNewContext } from 'node:vm'
 import { App, Validations } from 'aws-cdk-lib'
@@ -7,15 +7,24 @@ import { AwsSolutionsChecks } from 'cdk-nag'
 import { describe, expect, it } from 'vitest'
 import { getStageConfig } from '../config/stages'
 import { applyAppTags } from '../lib/app-tags'
+import { AuthStack } from '../lib/auth-stack'
 import { buildStackName } from '../lib/stack-name'
 import { WebStack } from '../lib/web-stack'
 
 const config = getStageConfig('dev')
 
+const API_ENDPOINT = 'https://abc123.execute-api.us-east-1.amazonaws.com'
+
 function buildWebApp(): { app: App; stack: WebStack; template: Template } {
   const app = new App()
   applyAppTags(app, 'dev')
-  const stack = new WebStack(app, buildStackName('dev', 'Web'), { stage: 'dev', config })
+  const auth = new AuthStack(app, buildStackName('dev', 'Auth'), { stage: 'dev' })
+  const stack = new WebStack(app, buildStackName('dev', 'Web'), {
+    stage: 'dev',
+    config,
+    apiEndpoint: API_ENDPOINT,
+    userPoolClient: auth.webClient,
+  })
   return { app, stack, template: Template.fromStack(stack) }
 }
 
@@ -221,21 +230,173 @@ describe('F21 web stack', () => {
     const { template } = buildWebApp()
 
     template.hasResourceProperties('AWS::S3::Bucket', {
-      Tags: [
+      Tags: Match.arrayWith([
         { Key: 'managed-by', Value: 'cdk' },
         { Key: 'owner', Value: 'dr-eggbot' },
         { Key: 'project', Value: 'family-hub' },
         { Key: 'repo', Value: 'ianyeoh/family-hub' },
         { Key: 'stage', Value: 'dev' },
-      ],
+      ]),
     })
   })
 
   it('has no unsuppressed cdk-nag errors', () => {
     const app = new App()
     Validations.of(app).addPlugins(new AwsSolutionsChecks(app))
-    new WebStack(app, buildStackName('dev', 'Web'), { stage: 'dev', config })
+    const auth = new AuthStack(app, buildStackName('dev', 'Auth'), { stage: 'dev' })
+    new WebStack(app, buildStackName('dev', 'Web'), {
+      stage: 'dev',
+      config,
+      apiEndpoint: API_ENDPOINT,
+      userPoolClient: auth.webClient,
+    })
 
     expect(() => app.synth()).not.toThrow()
+  })
+})
+
+const CACHING_DISABLED = '4135ea2d-6df8-44a3-9df3-4b5a84be39ad'
+const ALL_VIEWER_EXCEPT_HOST_HEADER = 'b689b0a8-53d0-40ab-baf2-68738e2966ac'
+
+function readConfigJson(app: App): unknown {
+  const directory = app.synth().directory
+  for (const entry of readdirSync(directory)) {
+    const file = path.join(directory, entry, 'config.json')
+    if (entry.startsWith('asset.') && existsSync(file)) {
+      const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'))
+      return parsed
+    }
+  }
+  throw new Error('config.json asset not found')
+}
+
+describe('FH-37 web stack api and runtime config', () => {
+  it('adds an /api/* behaviour that does not cache and allows every method', () => {
+    const { template } = buildWebApp()
+
+    template.hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({
+        CacheBehaviors: [
+          Match.objectLike({
+            PathPattern: '/api/*',
+            CachePolicyId: CACHING_DISABLED,
+            OriginRequestPolicyId: ALL_VIEWER_EXCEPT_HOST_HEADER,
+            ViewerProtocolPolicy: 'https-only',
+            AllowedMethods: ['GET', 'HEAD', 'OPTIONS', 'PUT', 'PATCH', 'POST', 'DELETE'],
+          }),
+        ],
+      }),
+    })
+  })
+
+  it('keeps the default behaviour cached for the app files', () => {
+    const { template } = buildWebApp()
+
+    template.hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({
+        DefaultCacheBehavior: Match.objectLike({
+          CachePolicyId: '658327ea-f89d-4fab-a63d-7e88639e58f6',
+          AllowedMethods: ['GET', 'HEAD'],
+        }),
+      }),
+    })
+  })
+
+  it('points the api origin at the HTTP API host over https only', () => {
+    const { template } = buildWebApp()
+
+    template.hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({
+        Origins: Match.arrayWith([
+          Match.objectLike({
+            DomainName: 'abc123.execute-api.us-east-1.amazonaws.com',
+            CustomOriginConfig: Match.objectLike({ OriginProtocolPolicy: 'https-only' }),
+          }),
+        ]),
+      }),
+    })
+  })
+
+  it('applies the security headers policy to the api behaviour', () => {
+    const { template } = buildWebApp()
+
+    template.hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({
+        CacheBehaviors: [Match.objectLike({ ResponseHeadersPolicyId: Match.anyValue() })],
+      }),
+    })
+  })
+
+  it('allows the Cognito API in connect-src', () => {
+    const { template } = buildWebApp()
+
+    template.hasResourceProperties('AWS::CloudFront::ResponseHeadersPolicy', {
+      ResponseHeadersPolicyConfig: Match.objectLike({
+        SecurityHeadersConfig: Match.objectLike({
+          ContentSecurityPolicy: {
+            ContentSecurityPolicy: Match.stringLikeRegexp(
+              'connect-src [^;]*https://cognito-idp\\.us-east-1\\.amazonaws\\.com',
+            ),
+            Override: true,
+          },
+        }),
+      }),
+    })
+  })
+
+  it('keeps the bucket and the distribution under their existing logical ids', () => {
+    const { template } = buildWebApp()
+
+    expect(Object.keys(template.findResources('AWS::S3::Bucket'))).toEqual(['WebBucket12880F5B'])
+    expect(Object.keys(template.findResources('AWS::CloudFront::Distribution'))).toEqual([
+      'Distribution830FAC52',
+    ])
+  })
+
+  it('writes config.json to the web bucket without pruning the app files', () => {
+    const { template } = buildWebApp()
+
+    template.resourceCountIs('Custom::CDKBucketDeployment', 1)
+    template.hasResourceProperties('Custom::CDKBucketDeployment', {
+      DestinationBucketName: Match.anyValue(),
+      Prune: false,
+      DistributionPaths: ['/config.json'],
+    })
+  })
+
+  it('puts the runtime config fields in config.json', () => {
+    const { app } = buildWebApp()
+
+    expect(readConfigJson(app)).toEqual({
+      stage: 'dev',
+      apiBaseUrl: '',
+      realtimeHttpHost: '',
+      realtimeRealtimeHost: '',
+      region: 'us-east-1',
+      cognitoDomain: '',
+      cognitoClientId: '<<marker:0xbaba:0>>',
+      vapidPublicKey: '',
+      signInProviders: [],
+    })
+  })
+
+  it('takes the client id from the auth stack', () => {
+    const { template } = buildWebApp()
+
+    template.hasResourceProperties('Custom::CDKBucketDeployment', {
+      SourceMarkers: [
+        Match.objectLike({ '<<marker:0xbaba:0>>': { 'Fn::ImportValue': Match.anyValue() } }),
+      ],
+    })
+  })
+
+  it('creates no public bucket access and no http origin', () => {
+    const { template } = buildWebApp()
+
+    for (const bucket of Object.values(template.findResources('AWS::S3::Bucket'))) {
+      expect(JSON.stringify(bucket)).toContain('"BlockPublicAcls":true')
+    }
+    expect(JSON.stringify(template.toJSON())).not.toContain('http-only')
+    expect(JSON.stringify(template.toJSON())).not.toContain('match-viewer')
   })
 })

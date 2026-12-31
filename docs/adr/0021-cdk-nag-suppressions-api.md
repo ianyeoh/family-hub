@@ -1,4 +1,4 @@
-# 0021. cdk-nag suppression for the api stack
+# 0021. cdk-nag suppressions for the api and web stacks
 
 Status: proposed
 Date: 2026-12-31
@@ -8,6 +8,8 @@ Decided by: the repository owner
 
 The api function reads and writes documents in the documents bucket. S3 object actions apply to object ARNs, which end in `/*`. cdk-nag reports `AwsSolutions-IAM5` for any resource with a wildcard. Issue #37 raised it.
 
+The web stack writes `config.json` with `BucketDeployment`. CDK creates one shared Lambda and role for it. The role uses the managed policy `AWSLambdaBasicExecutionRole`, wildcard S3 actions (`s3:GetObject*`, `s3:DeleteObject*`, `s3:Abort*`, `s3:List*`) on the web bucket and the CDK assets bucket, and a runtime that CDK sets. cdk-nag reports `AwsSolutions-IAM4`, `AwsSolutions-IAM5` and `AwsSolutions-L1` for it.
+
 ## Options
 
 | Option | For | Against |
@@ -15,11 +17,12 @@ The api function reads and writes documents in the documents bucket. S3 object a
 | Suppress `AwsSolutions-IAM5` for the object ARN with a reason | The policy names three object actions on one bucket | One wildcard resource stays |
 | Remove object access from the api function | No wildcard | The api cannot serve documents or avatars |
 | Per-prefix object ARNs | Narrower | The prefixes are not fixed yet and change per issue |
+| Write `config.json` with a custom role limited to `s3:PutObject` on that key | No wildcard action | An untested role can fail a deploy halfway, and CDK upgrades can add needed actions |
 
 ## Decision
 
-Suppress `AwsSolutions-IAM5` where the resource ends in `/*`, scoped to the stack, with its reason in the code. No IAM action has a wildcard. The DynamoDB statement names the table and its two indexes, with no `index/*`.
+Suppress `AwsSolutions-IAM5` where the resource ends in `/*`, scoped to the stack, with its reason in the code. No IAM action has a wildcard. The DynamoDB statement names the table and its two indexes, with no `index/*`. For the web stack, suppress `AwsSolutions-IAM4`, `AwsSolutions-IAM5` and `AwsSolutions-L1` on the bucket deployment and its shared handler only, with `prune: false` so the app files are never deleted.
 
 ## Consequences
 
-The api role can read, write and delete any object in the documents bucket and nothing else. Narrow the resource to key prefixes when the document and avatar issues fix them.
+The api role can read, write and delete any object in the documents bucket and nothing else. Narrow the resource to key prefixes when the document and avatar issues fix them. The deployment role can delete objects in the web bucket. Revisit with a custom role once the deploy path is exercised.

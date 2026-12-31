@@ -11,6 +11,7 @@ describe('F15 stage config', () => {
       alertEmail: 'ianyeoh@amazon.com.au',
       webOrigin: '',
       logRetentionDays: 30,
+      signInProviders: [],
     })
   })
 
