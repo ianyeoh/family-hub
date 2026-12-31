@@ -106,24 +106,17 @@ const deleteSetRule: DocumentRule = ({ deleteSet, writtenOrigins }) => {
 const undeleteRule: DocumentRule = ({ values }) =>
   values.some((value) => !value.entityCreated && value.undeletes) ? 'delete_not_allowed' : null
 
-function mayOverwrite(principal: DocumentPrincipal, prior: ExistingEntity | undefined): boolean {
-  if (!prior || holds(principal, 'event:edit:any')) return true
-  return (
-    holds(principal, 'event:edit:own') &&
-    principal.memberId !== null &&
-    prior.owner === principal.memberId
-  )
-}
+const createOverExistingRule: DocumentRule = ({ values, existing }) =>
+  values.some((value) => value.entityCreated && existing.has(value.entityId))
+    ? 'not_permitted'
+    : null
 
-const calendarRule: DocumentRule = ({ kind, principal, values, existing }) => {
+const calendarRule: DocumentRule = ({ kind, principal, values }) => {
   if (kind !== 'calendar') return null
   const allowed = groupByEntity(values).every((group) => {
     const needs = needsOf(group)
     if (needs === 'create') {
-      return (
-        holds(principal, 'event:create') &&
-        mayOverwrite(principal, existing.get(group[0]?.entityId ?? ''))
-      )
+      return holds(principal, 'event:create')
     }
     return holds(principal, needs.any) || (holds(principal, needs.own) && ownsAll(principal, group))
   })
@@ -137,6 +130,7 @@ export const DOCUMENT_RULES: DocumentRule[] = [
   protectedFieldRule,
   deleteSetRule,
   undeleteRule,
+  createOverExistingRule,
   calendarRule,
   listRule,
 ]

@@ -15,7 +15,9 @@ import { rawChange } from './raw-document-edit'
 const REFUSED_NOT_PERMITTED = { ok: false, reason: 'not_permitted' }
 const SECOND_ID = 'evt_01HZX3K9M2Q7R8S5T6V0W1XY2B'
 
-function existingOwnedBy(owner: ExistingEntity['owner']): CheckDocumentChangeInput['lookupExisting'] {
+function existingOwnedBy(
+  owner: ExistingEntity['owner'],
+): CheckDocumentChangeInput['lookupExisting'] {
   return (ids) => Promise.resolve(ids.map(() => ({ owner })))
 }
 
@@ -164,7 +166,9 @@ describe('F6 document change check: existing lookup alignment', () => {
   })
 
   it('refuses when the lookup returns more entries than ids', async () => {
-    const result = await checkWith(adult, createUpdate(MEMBER_A), () => Promise.resolve([null, null]))
+    const result = await checkWith(adult, createUpdate(MEMBER_A), () =>
+      Promise.resolve([null, null]),
+    )
 
     expect(result).toEqual({ ok: false, reason: 'invalid_document' })
   })
