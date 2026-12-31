@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { InvalidEntityIdError } from '@family-hub/core'
+import { AppError, InvalidEntityIdError } from '@family-hub/core'
 import { userIndexKey, userIndexPartition } from './user-index-key'
 
 const ULID = '01HZX3K9M2Q7R8S5T6V0W1XY2Z'
@@ -22,5 +22,18 @@ describe('userIndexKey', () => {
 
   it('throws for an empty login id', () => {
     expect(() => userIndexPartition('')).toThrow(Error)
+  })
+
+  it.each(['has space', 'a#b', 'line\nbreak', 'x'.repeat(129)])(
+    'throws VALIDATION_FAILED for the malformed login id %j',
+    (userId) => {
+      expect(() => userIndexPartition(userId)).toThrow(AppError)
+    },
+  )
+
+  it('accepts a Cognito sub in uuid form', () => {
+    expect(userIndexPartition('11111111-2222-4333-8444-555555555555')).toBe(
+      'USER#11111111-2222-4333-8444-555555555555',
+    )
   })
 })

@@ -1,5 +1,6 @@
 import { AppError } from '@family-hub/core'
 
+const USER_ID = /^[A-Za-z0-9_-]{1,128}$/
 const SHA256_HEX = /^[0-9a-f]{64}$/
 
 function invalid(path: string): never {
@@ -7,7 +8,7 @@ function invalid(path: string): never {
 }
 
 export function requireUserId(userId: string): string {
-  return userId === '' ? invalid('userId') : userId
+  return USER_ID.test(userId) ? userId : invalid('userId')
 }
 
 export function requireTokenHash(tokenHash: string): string {
