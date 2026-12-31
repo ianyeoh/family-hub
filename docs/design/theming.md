@@ -31,3 +31,7 @@ No settings screen exists yet. A second open tab keeps its theme until reload, b
 - `dark-scopes-match.test.ts`: the `prefers-color-scheme` dark block equals the `[data-theme="dark"]` block.
 - `member-colours-sync.test.ts`: the hex list matches `tokens.css`.
 - `e2e/tests/theme.spec.ts`: the `body` background follows the device and the stored value. With the app bundle held back, `data-theme` and the `body` background already match the stored value.
+
+## Radius tokens
+
+`--radius-round` is 50% and gives a circle only on a square box. A box with unequal width and height, such as the 52x32 switch track or a count badge, uses `--radius-pill` (9999px), which gives a half-height radius at any size. The switch thumb stays `--radius-round`.

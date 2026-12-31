@@ -7,8 +7,8 @@ export const galleryCopy = {
   errorDetails: 'Request failed with status 503',
   retry: 'Try again',
   details: 'Details',
-  staleNoticeLabel: 'Last updated Wed 30 Dec, 9:38 am',
+  staleNoticeLabel: 'Last updated 2 minutes ago',
   staleNoticeDetail: 'Catching up.',
-  staleWarningLabel: 'Last updated Wed 30 Dec, 9:12 am, 29 minutes ago',
+  staleWarningLabel: 'Last updated 29 minutes ago',
   staleWarningDetail: 'May be out of date. Check your connection.',
 } as const

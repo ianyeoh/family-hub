@@ -16,16 +16,18 @@ Default is no text. Add a string only when a person would be stuck or misled wit
 | C2 | Labels, tabs, rows and field names are nouns. Buttons are verbs or verb and noun, 1 to 3 words. |
 | C3 | Empty state: one line saying what is empty, plus one action when the person can act. A screen that cannot add says where to add. |
 | C4 | Error: what happened, then what to do, in at most two short sentences. Failures use "Could not ...". |
-| C5 | Offline and stale: state the condition and the time. Do not describe how sync works and do not reassure. |
+| C5 | Offline and stale: state the condition and the relative time (C16). Do not describe how sync works and do not reassure. |
 | C6 | Destructive confirm: a question naming the object, one line on the consequence when it is not obvious, the verb button, and Cancel. |
 | C7 | A subtitle under a title only when it adds a fact the title lacks (a date, a count, a name). |
 | C8 | Never explain colour, shape, layout or why the design is this way. |
 | C9 | No "so", "because", "which means" or "in order to" in product text. A cause appears only inside an error. |
 | C10 | No "please", "sorry", "oops", "just", "simply", "easily", exclamation marks or emoji. |
 | C11 | One word per concept: "connection" (not wifi), "household" (not home or family plan), "Cancel" (not Keep or Dismiss). |
-| C12 | Digits for numbers and times: "2 events", "9:12 am". |
+| C12 | Digits for numbers: "2 events". Clock times only for events: "9:12 am". |
 | C13 | Help steps stay, one short line each. They are instructions, not explanations. |
 | C14 | Draft annotations name the state and nothing else. |
+| C15 | A count of list items is "<n> items", "1 item" for one, and no count text for zero. Never "to get", "to do", "left" or "open". |
+| C16 | A freshness stamp reads "Last updated <relative time>" ("Last updated just now", "Last updated 2 hours ago", "Last updated yesterday"). The wording follows `Intl.RelativeTimeFormat` for en-AU and rounds to the largest unit. Never an absolute time such as "Updated 9:40 am". |
 
 ## Examples
 
