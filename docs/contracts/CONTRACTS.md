@@ -464,7 +464,10 @@ interface RuntimeConfig {
   cognitoDomain: string
   cognitoClientId: string
   vapidPublicKey: string
+  signInProviders: SignInProvider[]
 }
+
+type SignInProvider = 'google' | 'apple' | 'microsoft'
 ```
 
 - `Connector`, `RemoteCalendar` and `ConnectionRef` live in `packages/connectors/src/connector.ts` (FH-75); `pull`, `PullRequest`, `PullResult` and `RemoteEvent` are added by FH-78 (FH-82 adds the push methods). `RemoteCalendarListResponse` is `core` (FH-76): `showOnWall` comes from the stored `ConnectedCalendar`. `SyncStatusResponse` never holds an email or a calendar name (FH-81).
@@ -472,6 +475,8 @@ interface RuntimeConfig {
 - Sync state `status` values: `pending`, `active`, `removing`. `ConnectionStatus` includes `disconnected` (FH-160).
 - `Device.hasPushSubscription` is true when the device item holds `push`.
 - `NotificationSettings`: exactly one of `quietHoursStart` and `quietHoursEnd` null is invalid on write and treated as never quiet on read.
+- `SignInProvider` and `SIGN_IN_PROVIDERS` (the closed list of values) live in `packages/core/src/config/sign-in-providers.ts`. `RuntimeConfig.signInProviders` holds the federated providers enabled for the stage, in display order. `StageConfig.signInProviders` in `infra/config/stages.ts` is the source; the Web stack copies it into `config.json`. The list has no duplicates and holds only values of the union; anything else fails config validation at start. A provider is on when it is in the list and off when it is not. The list is `[]` in every stage until #163 adds `'google'`.
+- U1 shows the username and password form first. With an empty list it shows nothing else. With one or more providers it shows a separator with the word "or", then one full-width button per provider in list order, stacked. The button reads "Continue with <Provider>" and carries that provider's own mark, drawn to the provider's branding rules. A provider entry in the list also needs its Cognito identity provider and app-client setting; the list alone does not create one.
 - `RuntimeConfig.realtimeHttpHost` and `realtimeRealtimeHost` are host names without `https://`. `config.json` is written by FH-32 (section 3).
 - Hub-only fields (never sent to a provider): `memberId`, `reminders`, and everything in `ConnectedCalendar.showOnWall`.
 - Server-only data (not in these types): sync state, link base records, token hashes, push subscriptions, PIN hashes (`pinHash`, `pinFailures`, `pinLockedUntil`).
@@ -688,7 +693,7 @@ Invite and member rules:
 - Deleting an adult other than via the last-adult rule answers 400 `VALIDATION_FAILED` with `issue: 'adult_removal_not_supported'`. A child profile sent `pin` answers 400 `VALIDATION_FAILED` with `pin` `not_supported`.
 - Member request schemas are strict (`unrecognized_keys`). The adult profile schema gains `pin` in FH-101.
 - `GET /api/members/{id}/avatar` is read by the web app with `fetch` and shown through a `blob:` URL. `POST /api/members/{id}/avatar-upload` signs `ContentType` and `ContentLength` (at most `AVATAR_MAX_BYTES`); `PUT .../profile` checks the object with `HeadObject`.
-- Sign-in: Google sign-in uses the Cognito hosted login (authorization code with PKCE); the email code form is our own (FH-36, `USER_AUTH` flow). Cognito session validity is `AUTH_SESSION_VALIDITY_MINUTES`.
+- Sign-in: federated sign-in (Google first, #163) is shown only for a provider in `RuntimeConfig.signInProviders` and uses the Cognito hosted login (authorization code with PKCE); the email code form is our own (FH-36, `USER_AUTH` flow). Cognito session validity is `AUTH_SESSION_VALIDITY_MINUTES`.
 
 Devices and tablet pairing
 
@@ -920,6 +925,7 @@ DECIDED: English (`en-AU`) only for the MVP. No i18n library.
 
 ## Changes since v1
 
+- Section 6 and 13: `RuntimeConfig.signInProviders` and `SignInProvider` (U1 sign-in provider list, empty at MVP).
 - Node 22 -> 26 (`nodejs26.x`, `engines >=26 <27`). `vitest.workspace.ts` -> `vitest.config.ts`, projects `unit`, `dom`, `integration`. `.mjs` tools tested with `node --test`.
 - Docs: `docs/test-cases/` -> `docs/testing/manual/` plus `docs/testing/runs/`; added `docs/spikes/`.
 - Playwright sizes: `desktop` 1280x800, `phone` 390x844, `tablet-landscape` 1180x820; `*-offline.spec.ts` runs on `desktop` only.
