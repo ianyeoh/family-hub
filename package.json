@@ -16,7 +16,7 @@
     "test:secrets": "node --test tools/integration/*.integration.test.mjs",
     "test:coverage": "vitest run --coverage",
     "check:coverage-floor": "node tools/check-coverage-floor.mjs",
-    "test:integration": "vitest run --project integration --passWithNoTests",
+    "test:integration": "vitest run --project integration",
     "build": "pnpm -r --if-present build",
     "perf:bundle": "node tools/check-bundle-size.mjs",
     "perf:lighthouse": "lhci autorun --config=lighthouserc.cjs",
