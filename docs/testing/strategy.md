@@ -32,7 +32,7 @@ Evidence of a manual or device run goes to `docs/testing/runs/<YYYY-MM-DD>-<comm
 | F10 | Tablet view of today and the week | e2e, manual, device |
 | F11 | Shared lists, writable offline | unit, property, integration, e2e, manual |
 | S1 | Merged view of two adults' calendars | unit, integration, e2e |
-| S2 | Two-way Google Calendar sync | unit, integration, manual |
+| S2 | Two-way outside calendar sync, Apple Calendar first | unit, integration, manual |
 | S4 | A second adult edits own events | integration, isolation, e2e |
 | S5 | Quick add to a grocery list | unit, e2e, manual |
 | S12 | Choose which calendars show on the tablet | unit, integration, e2e |
@@ -40,5 +40,5 @@ Evidence of a manual or device run goes to `docs/testing/runs/<YYYY-MM-DD>-<comm
 | S17 | Edit from a phone | e2e, manual |
 | C1 | Concurrent editing and offline merge | property, integration, e2e, manual, device |
 
-- S2 runs against recorded Google fixtures in CI. Live checks use a test calendar only.
+- S2 runs against recorded provider fixtures in CI, in the order Apple Calendar, ICS, Google. Live checks use a test calendar or feed only.
 - Infra tests are not tied to a story. They cover the stacks listed in `docs/contracts/CONTRACTS.md`.
