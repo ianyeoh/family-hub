@@ -13,7 +13,7 @@ import { AuthStack } from '../lib/auth-stack'
 import { DataStack } from '../lib/data-stack'
 import { buildStackName } from '../lib/stack-name'
 import { FIXTURE_LAMBDA_DIST } from './support/lambda-fixture'
-import { resourcesOf, statementsOf } from './support/template-resources'
+import { logicalIdsOf, resourcesOf, statementsOf } from './support/template-resources'
 
 const config = getStageConfig('dev')
 const FIVE_MINUTES = 300
@@ -177,10 +177,11 @@ describe('FH-38 alarms', () => {
   it('sends every alarm to the topic', () => {
     const template = buildAlarms(2)
     const alarms = resourcesOf(template, 'AWS::CloudWatch::Alarm')
+    const [topicId] = Object.keys(template.findResources('AWS::SNS::Topic'))
 
     expect(alarms).toHaveLength(5)
     for (const alarm of alarms) {
-      expect(alarm.properties.AlarmActions).toEqual([{ Ref: expect.stringMatching(/^Topic/) }])
+      expect(alarm.properties.AlarmActions).toEqual([{ Ref: topicId }])
     }
   })
 })
@@ -249,7 +250,7 @@ describe('FH-38 alarm topic in the api stack', () => {
 
   it('keeps the alert email address out of every logical id', () => {
     const { template } = buildApiStack()
-    const ids = Object.keys(template.toJSON().Resources).join(' ').toLowerCase()
+    const ids = logicalIdsOf(template).join(' ').toLowerCase()
     const [localPart = '', domain = ''] = config.alertEmail.toLowerCase().split('@')
 
     expect(localPart).not.toBe('')
