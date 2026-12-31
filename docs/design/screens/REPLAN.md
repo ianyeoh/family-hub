@@ -6,9 +6,6 @@ Redrawn for username and password sign-in and the calendar order. Each state has
 
 Default: `U1/desktop.png`, `phone.png`, `tablet.png`.
 
-- methods-2
-- methods-4
-- methods-4-error
 - state-empty
 - state-failed
 - state-load-error
