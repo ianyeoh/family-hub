@@ -25,6 +25,12 @@ describe('assertRouteIsolation', () => {
     expect(failed).toContain('does not return an id of another household')
   })
 
+  it('fails when a user route returns another household id', async () => {
+    const failed = await failedChecks({ method: 'GET', path: '/api/leak', access: 'user' })
+
+    expect(failed).toContain('does not return an id of another household')
+  })
+
   it('fails when a route answers a wrong role with 200', async () => {
     const failed = await failedChecks({
       method: 'GET',
