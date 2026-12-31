@@ -1,7 +1,15 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState, type ReactElement } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from './dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from './dialog'
 
 function Harness(): ReactElement {
   const [open, setOpen] = useState(false)
@@ -60,5 +68,31 @@ describe('FH-15 dialog', () => {
     })
 
     expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true)
+  })
+})
+
+describe('FH-15 dialog layout parts', () => {
+  it('renders the header and footer with their slots and merged classes', () => {
+    render(
+      <Dialog open>
+        <DialogContent closeLabel="Dismiss">
+          <DialogHeader className="header-extra">
+            <DialogTitle>Title</DialogTitle>
+            <DialogDescription>Body</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="footer-extra">
+            <button type="button">Confirm</button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>,
+    )
+
+    const header = screen.getByText('Title').parentElement
+    const footer = screen.getByRole('button', { name: 'Confirm' }).parentElement
+
+    expect(header?.getAttribute('data-slot')).toBe('dialog-header')
+    expect(header?.className).toContain('header-extra')
+    expect(footer?.getAttribute('data-slot')).toBe('dialog-footer')
+    expect(footer?.className).toContain('footer-extra')
   })
 })

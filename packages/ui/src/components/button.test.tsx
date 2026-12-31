@@ -34,3 +34,25 @@ describe('FH-15 button disabled', () => {
     },
   )
 })
+
+describe('FH-15 button asChild', () => {
+  it('renders the child element with the button classes instead of a button', () => {
+    render(
+      <Button asChild variant="ghost">
+        <a href="/home">Home</a>
+      </Button>,
+    )
+
+    const link = screen.getByRole('link', { name: 'Home' })
+
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(link.getAttribute('data-slot')).toBe('button')
+    expect(link.className).toContain('min-h-target')
+  })
+
+  it('merges a custom class name', () => {
+    render(<Button className="extra">Save</Button>)
+
+    expect(screen.getByRole('button', { name: 'Save' }).className).toContain('extra')
+  })
+})

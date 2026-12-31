@@ -16,15 +16,12 @@ function toLinear(channel: number): number {
 
 function relativeLuminance(colour: string): number {
   const hex = expandShortHex(colour.replace('#', ''))
-  const [red, green, blue] = [0, 2, 4].map((start) =>
-    toLinear(parseInt(hex.slice(start, start + 2), 16)),
-  )
-  return RED_WEIGHT * (red ?? 0) + GREEN_WEIGHT * (green ?? 0) + BLUE_WEIGHT * (blue ?? 0)
+  const channel = (start: number): number => toLinear(parseInt(hex.slice(start, start + 2), 16))
+  return RED_WEIGHT * channel(0) + GREEN_WEIGHT * channel(2) + BLUE_WEIGHT * channel(4)
 }
 
 export function contrastRatio(foreground: string, background: string): number {
-  const [lighter, darker] = [relativeLuminance(foreground), relativeLuminance(background)].sort(
-    (a, b) => b - a,
-  )
-  return ((lighter ?? 0) + LUMINANCE_OFFSET) / ((darker ?? 0) + LUMINANCE_OFFSET)
+  const first = relativeLuminance(foreground)
+  const second = relativeLuminance(background)
+  return (Math.max(first, second) + LUMINANCE_OFFSET) / (Math.min(first, second) + LUMINANCE_OFFSET)
 }
