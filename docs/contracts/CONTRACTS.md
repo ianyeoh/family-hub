@@ -95,7 +95,7 @@ Deploy order and what each owns:
 | 1 | `FamilyHub-Dev-Budget` | no | AWS Budget `family-hub-dev-monthly` (tag filter `project=family-hub`, $10, alerts 50/80/100% to `<owner-email>`) | none |
 | 2 | `FamilyHub-Dev-Web` | no (distribution RETAIN) | S3 bucket `web` (name CDK-generated, output `WebBucketName`; OAC only), CloudFront distribution (default behaviour -> `web` bucket, security headers policy). The `/api/*` behaviour (HTTP API origin, no caching) and `config.json` (`RuntimeConfig`, written with `BucketDeployment` and `Source.jsonData`) arrive in FH-32 | none at creation; Api from FH-32 (the `/api/*` origin takes the Api endpoint), so deploy order becomes Budget, Data, Auth, Api, Web |
 | by hand | `FamilyHub-Dev-GithubOidc` | no | GitHub OIDC roles `family-hub-dev-github-deploy` and `family-hub-dev-github-diff`. Deployed by hand, never by the pipeline. Outputs `DeployRoleArn`, `DiffRoleArn` | none |
-| 3 | `FamilyHub-Dev-Data` | yes | DynamoDB table `family-hub-dev-main` (on-demand, stream NEW_AND_OLD_IMAGES, PITR, deletion protection, RETAIN, TTL attribute `ttl`); S3 bucket `documents` (snapshots, daily snapshots, avatars; RETAIN, public access blocked); S3 bucket `exports` (nightly DynamoDB export, 30-day expiry; RETAIN) | Budget |
+| 3 | `FamilyHub-Dev-Data` | yes | DynamoDB table `family-hub-dev-main` (on-demand, stream NEW_AND_OLD_IMAGES, PITR, deletion protection, RETAIN, TTL attribute `ttl`); S3 bucket `documents` (daily snapshots, avatars; RETAIN, public access blocked); S3 bucket `exports` (nightly DynamoDB export, 30-day expiry; RETAIN) | Budget |
 | 4 | `FamilyHub-Dev-Auth` | yes | Cognito user pool `family-hub-dev`, Google identity provider, hosted domain prefix `family-hub-dev`, app client `web` (no secret), SSM parameter names for Google client id and secret | Budget |
 | 5 | `FamilyHub-Dev-Realtime` | no | AppSync Events API `family-hub-dev-events`, namespace `household`, Lambda authorizer | Data, Auth |
 | 6 | `FamilyHub-Dev-Api` | no | HTTP API; Lambdas `api`, `dispatcher`, `worker`, `reminder-dispatcher`, `reminder-sender`, `reminder-topup`, `audit`, `purge` (R2, not built in the MVP), `export-nightly`; SQS `jobs` and `reminder-send` with dead-letter queues; EventBridge Scheduler: `dispatch-5min` (rate 5 minutes -> `dispatcher`), `reminder-1min` (rate 1 minute -> `reminder-dispatcher`), `reminder-topup-daily` (`cron(0 3 * * ? *)` UTC -> `reminder-topup`), `purge-daily` (R2), `export-daily`; log groups (30 days); SNS topic `family-hub-dev-alarms` with one email subscription to `config.alertEmail`, created by FH-62 in this stack; `ApiAlarms` construct (FH-62) takes the list of Lambdas and queues | Data, Auth, Realtime |
@@ -494,16 +494,18 @@ Rules: every household item has `pk = HH#<hhId>`. Every query takes `householdId
 | pairing | `PAIR#<pairingId>` | `META` | Created by the tablet before it has a household. `ttl` = 10 minutes. Fields: `codeHash`, `pollSecretHash`, `status`, `hhId` and `deviceId` once approved. GSI1: `gsi1pk = PAIRCODE#<codeHash>`, `gsi1sk = PAIR#<pairingId>` |
 | adult confirmation | `HH#<hhId>` | `CONFIRM#<sha256(token)>` | `ttl` = 5 minutes |
 | list | `HH#<hhId>` | `LIST#<listId>` | Metadata only (`title`, `kind`, `archived`, `openItemCount`). `POST /api/lists` writes only this item; `DOC#lst_<id>` is created by the append Lambda on the first update (section 10) |
-| list item | not stored | | Lives only in the list document (section 9). `openItemCount` = count of items with `done: false` and `deleted: false`, a projection written by the append Lambda (the `lst_` projector, FH-42) |
+| list item | not stored | | Lives only in the list document (section 9). `openItemCount` = count of items with `done: false` and `deleted: false`, a projection written from the `UPD#` stream (the `lst_` projector, #185) |
 | rate limit | `HH#<hhId>` | `RATE#<principalId>#<yyyyMMddHHmm>` | `count`, `ttl` = 120 seconds |
-| event projection | `HH#<hhId>` | `EVT#<eventId>` | Written by the append Lambda in the same transaction as the calendar update, through the `cal` projector owned by FH-70: `title`, `memberId`, `allDay`, `startUtc`, `endUtc`, `startDate`, `endDate`, `tz`, `deleted`, `reminders`, `source`. Used by reminders and sync. Never edited directly |
+| event projection | `HH#<hhId>` | `EVT#<eventId>` | Written from the `UPD#` stream (#185), through the `cal` projector owned by FH-70: `title`, `memberId`, `allDay`, `startUtc`, `endUtc`, `startDate`, `endDate`, `tz`, `deleted`, `reminders`, `source`. Used by reminders and sync. Never edited directly |
 | recurrence | `HH#<hhId>` | `RECUR#<eventId>` | Projection of the series: `rrule`, `exdates`, `overrides`, `tz`, `dtstart`. Same writer. GSI2: `gsi2pk = REMTOPUP#<yyyyMMdd>`, `gsi2sk = HH#<hhId>#<eventId>`, set only for a series with no end inside the reminder horizon; the date is the last covered day minus `REMINDER_TOPUP_LEAD_DAYS`. Written by `syncReminders` (FH-70), read by FH-92 |
 | reminder | `HH#<hhId>` | `REM#<reminderId>` | GSI2: `gsi2pk = REMDUE#<yyyyMMddHHmm of dueAt>`, `gsi2sk = HH#<hhId>#<reminderId>` (removed once `sent` or `cancelled`). GSI1: `gsi1pk = REMOF#<eventId>`, `gsi1sk = <occurrenceKey>#<memberId>#<offsetMinutes>` (find a series' reminders to rebuild). `ttl` = 7 days after `dueAt` |
 | calendar connection | `HH#<hhId>` | `CONN#<connectionId>` | Refresh token is in SSM, not here |
 | sync state | `HH#<hhId>` | `SYNC#<connectionId>#<encodeURIComponent(remoteCalendarId)>` | `syncToken`, `channelId`, `channelToken`, `channelExpiresAt`, `lastSyncedAt`, `status` (`pending`, `active`, `removing`), `consecutiveFailures`, `leaseOwner`, `leaseExpiresAt`. GSI2: `gsi2pk = SYNCDUE#<yyyyMMddHHmm of nextActionAt, 5-minute floor>`, `gsi2sk = HH#<hhId>#<connectionId>`. GSI1: `gsi1pk = CHAN#<channelId>`, `gsi1sk = HH#<hhId>` (webhook lookup) |
 | link base | `HH#<hhId>` | `LINK#<connectionId>#<remoteEventId>` | Remote id, etag, `eventId`, field values last pushed or pulled (the base), `baseAt` (the time the base was last written). Outside the CRDT. The Google event holds the hub id in `extendedProperties.private.fhEventId` |
-| document meta | `HH#<hhId>` | `DOC#<docId>` | `seq` (atomic counter), `snapshotSeq`, `snapshotKey`, `schemaVersion`, `updatedAt` |
+| document meta | `HH#<hhId>` | `DOC#<docId>` | `seq` (counter, moved by a conditional update), `snapshotSeq`, `schemaVersion`, `updatedAt` |
 | document update | `HH#<hhId>` | `UPD#<docId>#<seq>` | `update` (Binary), `by` (memberId or deviceId), `clientId`, `at`. `ttl` set after compaction (3 days). Stream source for audit |
+| document snapshot chunk | `HH#<hhId>` | `SNAP#<docId>#<snapshotSeq 12 digits>#<chunk 3 digits>` | `data` (Binary, gzip of the Yjs state, at most 300,000 B per chunk). One snapshot is one or more chunks |
+| document ID index | `HH#<hhId>` | `YR#<docId>#<client 12 digits>#<clock 12 digits>` | One range per live field value: `length`, `fields` (field names), `eventId`, `owner`. Contiguous clocks of one event share one range. `ttl` set when a rebuild replaces it |
 | audit | `HH#<hhId>` | `AUDIT#<at>#<docId>#<seq>#<n>` | `memberId`, `clientId`, `field`, `entityId`, `oldValue`, `newValue`. `ttl` = 30 days |
 
 GSIs (both projection ALL, both sparse):
@@ -513,7 +515,7 @@ GSIs (both projection ALL, both sparse):
 Cross-household queries: `listDueReminders` (FH-91) and `listTopUpSeries` (FH-92) are the only ones besides the sync dispatcher; both are allow-listed in the isolation suite (FH-33).
 
 Consistency rules:
-- Document write = one transaction: `ADD seq 1` on `DOC#`, put `UPD#`, put the items returned by the registered `DocumentProjector`s (section 9).
+- Document write = one transaction: update `DOC#` to `seq = prev + 1` with condition `seq = prev`, put `UPD#`, put the new `YR#` ranges. A cancelled transaction (lost race) is retried. The write never loads the document (section 9).
 - Reminder claim: conditional update `state = scheduled` to `claimed`. Sent only by the winner.
 - Sync lease: conditional update on `leaseExpiresAt < now`.
 - Household delete (R2): after `purgeAt`, the `purge` Lambda deletes every item with `pk = HH#<hhId>`, the S3 prefix `<hhId>/`, and the SSM prefix for its connections.
@@ -522,7 +524,7 @@ Local tests: DynamoDB Local with the same table definition, taken from one expor
 
 ## 8. Realtime (AppSync Events)
 
-Namespace `household`. Channel: `/household/<hhId>/<stream>`. Streams: `docs`, `presence`, `entities`, `notices`. A client subscribes to `/household/<hhId>/*` for its own household only. The Lambda authorizer (in `apps/api/src/functions/realtime-authorizer.ts`) accepts member JWTs and device tokens, and rejects any path whose `hhId` is not the principal's. Clients may publish only to `presence`. The server publishes the rest.
+Namespace `household`. Channel: `/household/<channelHhId>/<stream>`, where `<channelHhId>` is the household id with `_` replaced by `-` (`hh-<ULID>`). AppSync Events refuses `_` in a channel segment (`Invalid Channel Format`). `core` exports one function for the mapping; the authorizer maps back before it compares. Streams: `docs`, `presence`, `entities`, `notices`. A client subscribes to `/household/<channelHhId>/*` for its own household only. The Lambda authorizer (in `apps/api/src/functions/realtime-authorizer.ts`) accepts member JWTs and device tokens, and rejects any path whose household is not the principal's. Clients may publish only to `presence`. The server publishes the rest.
 
 Envelope (`RealtimeMessageSchema` in `core`):
 
@@ -539,19 +541,23 @@ interface RealtimeMessage<TType extends string, TPayload> {
 
 | Stream | `type` | Payload | Sent by |
 |---|---|---|---|
-| `docs` | `doc.update` | `{ docId, seq, update: string \| null, byMemberId: MemberId \| null, clientId }` (`update` is null when over 200 KB; the client fetches `seq`) | `api` after append |
+| `docs` | `doc.update` | `{ docId, seq, update: string \| null, byMemberId: MemberId \| null, clientId }` (`update` is null when the JSON message is over 200 KB; the client fetches `seq`) | `api` after append |
 | `docs` | `doc.compacted` | `{ docId, snapshotSeq }` | `worker` |
 | `presence` | `presence.update` | `{ docId, memberId, clientId, focusId: string \| null, isEditing: boolean }` (never stored; at most 1 per second per client; lives 10 seconds) | client |
-| `entities` | `entity.changed` | `{ entity: 'household' \| 'member' \| 'profile' \| 'list' \| 'device' \| 'connection', id: string, change: 'created' \| 'updated' \| 'deleted' }` (for `list`, `updated` is also sent by the append Lambda, once, when `openItemCount` changes) | `api` |
+| `entities` | `entity.changed` | `{ entity: 'household' \| 'member' \| 'profile' \| 'list' \| 'device' \| 'connection', id: string, change: 'created' \| 'updated' \| 'deleted' }` (for `list`, `updated` is also sent by the projector, once, when `openItemCount` changes) | `api` |
 | `notices` | `reminder.due` | `{ reminderId, eventId, title, occurrenceStartUtc, memberIds }` | `reminder-dispatcher` |
 | `notices` | `sync.status` | `{ connectionId, status: ConnectionStatus, lastSyncedAt: IsoInstant \| null, errorCode: ErrorCode \| null }` | `worker` |
 | `notices` | `device.revoked` | `{ deviceId }` | `api` |
+
+Publish: the service limit is 240 KB per event string. A refused publish returns HTTP 200 with the reason in `failed` (`EventTooLargeException`), so every publisher reads `failed` and treats a non-empty list as an error.
+
+Revocation: removing a device token refuses new connections after about 56 seconds (authorizer cache 60 seconds). A socket opened before that keeps receiving. `device.revoked` therefore needs an explicit client close; the design is issue #186.
 
 Client behaviour: apply `doc.update` in any order, ignore duplicates, fetch `GET /api/docs/<docId>/updates?after=<lastSeq>` on a gap or reconnect. Poll `GET /api/docs/<docId>/updates` every 120 seconds as a fallback. Tablet refreshes fully at 00:00 in `Household.homeTz`, after a random delay of 0 to 60 seconds. Stale thresholds: amber after 2 minutes, red after 15 minutes without server contact (constants in section 2.1). Poll fallback stays `POLL_INTERVAL_SECONDS = 120`.
 
 Client hooks: `useSyncStatus()` (FH-46) exposes `status` and `lastServerContactAt`. `usePresence({ docId, focusId })` (FH-52) takes any document id and focus id, so list item ids work.
 
-Authorizer: it verifies the Cognito access token (token use `access`) and device tokens. Auth modes: connection `AWS_LAMBDA`; subscribe `AWS_LAMBDA`; publish `AWS_LAMBDA` and `AWS_IAM`.
+Authorizer: it verifies the Cognito access token (token use `access`) and device tokens. The authorizer result cache is 60 seconds, keyed by token, operation and channel. Auth modes: connection `AWS_LAMBDA`; subscribe `AWS_LAMBDA`; publish `AWS_LAMBDA` and `AWS_IAM`.
 
 ## 9. Shared documents (Yjs)
 
@@ -580,7 +586,7 @@ createSharedDocument({ docId, clock, actor, state? }): SharedDocument
 
 `actor` is `{ memberId: MemberId | null; clientId: string }`; `state` is an optional `Uint8Array` from `encodeState`. `EventFieldChanges` and `ItemFieldChanges` are partial maps of the writable fields only (never `id`, `createdBy`, `createdAt`, `lastChangedBy`, `lastChangedAt`, `deleted`, `deletedAt`). `recurrence` maps to the flat fields `rrule`, `exdates`, `overrides`; `recurrence: null` writes `rrule` as `''`.
 
-Projectors: `type DocumentProjector = (input: { householdId: HouseholdId; docId: string; before: SharedDocument; after: SharedDocument; update: Uint8Array }) => TransactWriteItem[]`. The append transaction accepts projectors. FH-42 registers the `lst_` projector (`LIST#.openItemCount`); FH-70 registers the `cal` projector (`EVT#`, `RECUR#`, reminders).
+Projectors: `type DocumentProjector = (input: { householdId: HouseholdId; docId: string; before: SharedDocument; after: SharedDocument; update: Uint8Array }) => TransactWriteItem[]`. The append path holds no document, so projectors run outside it, from the `UPD#` stream (issue #185). FH-42 registers the `lst_` projector (`LIST#.openItemCount`); FH-70 registers the `cal` projector (`EVT#`, `RECUR#`, reminders).
 
 Documents (DECIDED):
 
@@ -589,7 +595,7 @@ Documents (DECIDED):
 | Calendar | `cal` | all events of the household (native and mirrored from providers) | members by permission; `worker` as a peer |
 | List | `lst_<ULID>` (equals the list id) | all items of one list | members and screen device |
 
-OPEN: calendar archive. Recommendation: no split in the MVP. Revisit when a household has over 5,000 events (open an issue then).
+Calendar size: at most 4,000 events per household document, an estimate (compaction p95 1,009 ms at 2,000 events, scaled linearly; a 4,000-event document was not built). No archive split in the MVP. Revisit when a household nears the limit (open an issue then). Decision: `docs/adr/0017-document-append-log.md`.
 
 Layout, calendar document (`Y.Doc` root types):
 - `meta`: `Y.Map` with `schemaVersion` (number, starts `1`).
@@ -608,15 +614,15 @@ Rules:
 - Add fields only. Never rename or remove one. Bump `schemaVersion` only when a server migration writes new fields from old ones.
 - Delete = set `deleted: true` and `deletedAt`. Items and events marked `deleted` are never purged in the MVP (R2).
 - Every client edit also sets `lastChangedBy` and `lastChangedAt`.
-- The server applies each incoming update, runs `core`'s rule check (`checkDocumentChange`), and rejects with `DOCUMENT_UPDATE_REJECTED` if it breaks a rule (child edits another member's event, guest writes, end before start). The client then reloads state from the server.
+- The server validates each incoming update from its bytes and the ID index, without loading the document, and rejects with `DOCUMENT_UPDATE_REJECTED` if it breaks a rule. Checks on append: update size, guest role, root name (`events` or `items` only), protected fields (`createdBy`, `createdAt`), child ownership, delete set (an entry must be the origin of a value written in the same update, so a client cannot delete by ID), unknown origin. The end-before-start rule needs field values the index does not hold; it runs where the projectors run (#185). The client then reloads state from the server.
 - Max encoded state of a list document with 500 items and 20,000 changes: 1 MB (measured with Yjs: 622,548 B, `docs/spikes/FH-26-compare-yjs-loro-scripted-clients.md`).
 - Max update size 256 KB (`DOCUMENT_TOO_LARGE`). Append rate limit `DOCUMENT_UPDATES_PER_MINUTE` per principal (item `RATE#`, section 7).
-- `AppendUpdateResponse` is `{ seq: number; openItemCount: number | null }` (`openItemCount` is set for list documents).
+- `AppendUpdateResponse` is `{ seq: number; openItemCount: number | null }`. `openItemCount` is `null`: the append doesn't load the document, and the list count arrives through `entity.changed` (#185).
 
 Storage:
 - Updates: `UPD#<docId>#<seq>` items (section 7). `seq` starts at 1 per document.
-- Snapshot: S3 `documents` bucket, key `<hhId>/docs/<docId>/snapshot-<seq 12 digits>.bin` (full Yjs state, garbage-collected). Daily copy: `<hhId>/docs/<docId>/daily/<yyyy-MM-dd>.bin`, written with the object tag `retention=daily`; the lifecycle rule expires objects with that tag after 30 days (a prefix rule cannot hold a wildcard in the middle). The daily copy and the 1-day compaction trigger are built by FH-155.
-- Compaction (`worker` job `doc.compact`): enqueued by `dispatcher` when a document has more than `COMPACTION_UPDATE_THRESHOLD` (200) updates since `snapshotSeq` or more than 1 day since the last snapshot (the 1-day trigger is FH-155). Writes a new snapshot, updates `DOC#.snapshotSeq` and `snapshotKey`, sets `ttl` on older `UPD#` items (`UPDATE_TTL_AFTER_COMPACTION_SECONDS`, 3 days).
+- Snapshot: `SNAP#` items (section 7), gzip of the full Yjs state in chunks of at most 300,000 B, written under `snapshotSeq` = the last compacted `seq`. A 2,000-event calendar is one chunk of about 226 KB. Daily copy in S3: `<hhId>/docs/<docId>/daily/<yyyy-MM-dd>.bin`, written with the object tag `retention=daily`; the lifecycle rule expires objects with that tag after 30 days (a prefix rule cannot hold a wildcard in the middle). The daily copy and the 1-day compaction trigger are built by FH-155.
+- Compaction (`worker` job `doc.compact`, on the `worker` Lambda at 1,769 MB, not on the append Lambda; compaction p95 was 3,324 ms at 512 MB and 1,009 ms at 1,769 MB): enqueued by `dispatcher` when a document has more than `COMPACTION_UPDATE_THRESHOLD` (200) updates since `snapshotSeq` or more than 1 day since the last snapshot (the 1-day trigger is FH-155). Reads `DOC#`, the snapshot chunks and the tail, applies, encodes, gzips, writes the chunks, updates `DOC#.snapshotSeq` with a condition, sets `ttl` on the compacted `UPD#` items (`UPDATE_TTL_AFTER_COMPACTION_SECONDS`, 3 days), rebuilds the `YR#` ranges from the compacted document and sets `ttl` on the replaced ones.
 - Client read: snapshot plus updates after `snapshotSeq`. A client whose last `seq` is below `snapshotSeq` loads the snapshot.
 - Client local copy: IndexedDB database `family-hub`, object stores `documents` (key `docId`: `snapshot`, `seq`) and `pending` (key auto: `docId`, `update`, `createdAt`). Pending updates are sent at once when online and shown as "will sync".
 - Offline: lists writable, calendar read-only. The client blocks calendar writes while offline.
@@ -850,7 +856,7 @@ Runner: Vitest, Playwright for e2e, CDK `assertions` for infra. Vitest projects 
 | Unit | next to subject | `<subject>.test.ts`, `<subject>.test.tsx` | no network, no AWS |
 | Property | next to subject | `<subject>.property.test.ts` | `fast-check`; document convergence and recurrence |
 | Integration | next to subject | `<subject>.integration.test.ts` | DynamoDB Local; run by `pnpm test:integration` |
-| Isolation | `apps/api/src/isolation/` | `<resource>.isolation.test.ts` | cross-household access for every route, channel and snapshot prefix. Every route has an entry in `ROUTE_CASES` (`apps/api/src/isolation/route-cases.ts`, FH-33), and a registry test fails for a route that has none. Cross-household queries are allow-listed there (section 7) |
+| Isolation | `apps/api/src/isolation/` | `<resource>.isolation.test.ts` | cross-household access for every route, channel and snapshot item. Every route has an entry in `ROUTE_CASES` (`apps/api/src/isolation/route-cases.ts`, FH-33), and a registry test fails for a route that has none. Cross-household queries are allow-listed there (section 7) |
 | Infra | `infra/test/` | `<name>-stack.test.ts` | budget exists, log retention, no NAT, web bucket blocks public access, no IAM `*` action, table definition matches `tableDefinition` (drift test) |
 | E2E | `e2e/tests/` | `<feature>.spec.ts` | Playwright projects `desktop` (1280x800, Chromium), `phone` (390x844, WebKit), `tablet-landscape` (1180x820, WebKit). A file named `*-offline.spec.ts` runs on `desktop` only |
 | E2E fixtures | `e2e/fixtures/` | `<name>.ts` | named for what they set up (`signed-in-household.ts`) |
@@ -910,6 +916,7 @@ DECIDED: English (`en-AU`) only for the MVP. No i18n library.
 | 5 | Lambda runtime and sizes | DECIDED: `nodejs26.x`, `arm64`, 512 MB / 256 MB |
 | 6 | Loro instead of Yjs | DECIDED: Yjs (#30, `docs/spikes/FH-26-compare-yjs-loro-scripted-clients.md`). The `SharedDocument` interface keeps a later change to one package |
 | 7 | Custom domain | None; every URL here uses the default CloudFront origin |
+| 8 | Document storage | DECIDED: append log, ID index, `SNAP#` chunks, own compaction Lambda (`docs/adr/0017-document-append-log.md`) |
 
 ## Changes since v1
 
@@ -923,6 +930,7 @@ DECIDED: English (`en-AU`) only for the MVP. No i18n library.
 - Section 6: `Invite`, `EventOccurrence`, `Connector`, `RemoteCalendar`, `ConnectionRef`, `PullRequest`, `PullResult`, `RemoteCalendarListResponse`, `SyncStatusResponse`; sync status values; `disconnected`; quiet-hours validity.
 - Section 7: login lock, rate limit, PIN fields, `REMTOPUP#` on `RECUR#`, `baseAt`, `fhEventId`, key builder names, cross-household queries, projectors in the append transaction, drift test.
 - Section 8: midnight refresh at 00:00 `homeTz` with 0 to 60 s delay; `entity.changed` for lists; `useSyncStatus`, `usePresence`; authorizer modes.
+- Sections 7 to 9 (spikes #32, #33): channel segment `hh-<ULID>`, publish limit 240 KB and `failed` list, revocation does not close open sockets; append-log storage with `YR#` index and `SNAP#` chunks replaces the S3 snapshot and the whole-document append; compaction on its own Lambda; 4,000-event estimate.
 - Section 9: `SharedDocument` parameter shapes, `DocumentProjector`, `AppendUpdateResponse`, tombstones never purged, daily copy tag `retention=daily`, FH-155, `sync.calendar` run order, `expandRecurrence` and `UNTIL`.
 - Section 10: `GET /api/sync-status`; `DELETE /api/connections/{id}` query; Google start and callback errors; list creation rules; invite and member rules; `pin` on the profile route; device route owners; docs routes; notification-settings validation; new web routes; stage-throttle 429.
 - Section 11: `NETWORK`, `CONNECTION_SCOPES_MISSING`; document error texts; validation issue names.

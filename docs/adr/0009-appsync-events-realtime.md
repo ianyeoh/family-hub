@@ -22,4 +22,12 @@ AppSync Events with one channel per household, carrying shared-document updates.
 
 ## Consequences
 
-A spike confirms device-token authorization and CDK support. A cross-household subscribe test runs in CI. The tablet needs a heartbeat and a last-updated indicator.
+Spike #32 confirmed device-token authorization and CDK support (L2 `EventApi`). A cross-household subscribe test runs in CI. The tablet needs a heartbeat and a last-updated indicator. The fallback isn't needed.
+
+Findings that shape the build:
+
+- A channel segment can't contain `_`. `hh_<ULID>` returns `Invalid Channel Format`, so channels use `hh-<ULID>` and the authorizer maps the household id.
+- The publish limit is 240 KB per event string (240 KB accepted, 241 KB refused). A refused publish returns HTTP 200 with the reason in `failed`, so a publisher reads `failed`.
+- Revoking a token refuses new connections after about 56 seconds (authorizer cache 60 seconds). A socket opened earlier keeps receiving, still after 70 seconds (#186).
+- Delivery in `us-east-1` for 3 subscribers: p95 152 ms over 600 receipts. From a laptop in `ap-northeast-1` the same run gave p95 604 ms, because the publish call alone takes about 490 ms there.
+- Keep-alive frames arrive every 60 seconds, and the connection timeout is 300,000 ms. Real devices, a real network cut and sleeping tablets weren't tested (#187).
