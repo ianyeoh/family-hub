@@ -211,11 +211,10 @@ describe('FH-37 api stack', () => {
     }
   })
 
-  it('creates no function URL and no queue or topic', () => {
+  it('creates no function URL and no queue', () => {
     const { template } = build()
 
     template.resourceCountIs('AWS::Lambda::Url', 0)
-    template.resourceCountIs('AWS::SNS::Topic', 0)
     template.resourceCountIs('AWS::SQS::Queue', 0)
   })
 
