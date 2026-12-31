@@ -6,13 +6,14 @@ async function bodyBackground(page: Page): Promise<string> {
   return page.evaluate(() => getComputedStyle(document.body).backgroundColor)
 }
 
+const ENTRY_BUNDLE = /\/assets\/index-.*\.js$/
 const TRANSPARENT = 'rgba(0, 0, 0, 0)'
 
 type PageState = { theme: string | null; background: string }
 
 async function stateBeforeAppScript(page: Page): Promise<PageState | undefined> {
   let captured: PageState | undefined
-  await page.route('**/assets/*.js', async (route) => {
+  await page.route(ENTRY_BUNDLE, async (route) => {
     await page.waitForFunction(
       (transparent) =>
         document.readyState !== 'loading' &&
@@ -26,6 +27,7 @@ async function stateBeforeAppScript(page: Page): Promise<PageState | undefined> 
     await route.continue()
   })
   await page.goto('/', { waitUntil: 'load' })
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
   return captured
 }
 
