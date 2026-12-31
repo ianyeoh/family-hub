@@ -23,3 +23,5 @@ Cognito Essentials with Google federation and an email one-time code as backup. 
 ## Consequences
 
 Sign-in pages use the Cognito prefix domain. Keep identity data minimal, because custom attributes cannot be removed. The redirect from an iOS Home Screen app needs a spike check.
+
+Self sign-up stays off in the pool (Palisade slat `palisade.udd.cognito.userpool.selfregistration_enabled`). A public join route creates each account with `AdminCreateUser` from a valid invite token, with a temporary password that the browser replaces with the typed password directly at Cognito.

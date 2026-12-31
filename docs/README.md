@@ -23,8 +23,9 @@ All documentation lives here. Add every new document to this list in the same ch
 | `testing/manual/SMOKE-005-list-edit-offline.md` | Smoke case: offline list item reaches a second device |
 | `testing/quarantine.md` | Quarantined flaky tests, each with issue, owner and date |
 | `operations/teardown.md` | How to remove the stacks and what data is retained |
-| `operations/deploy.md` | How the pipeline deploys, how to preview changes and how to deploy by hand |
+| `operations/deploy.md` | How to preview changes and deploy by hand, and the deferred pipeline design |
 | `operations/commit-signing.md` | How a developer sets up SSH commit signing |
 | `operations/ci.md` | The CI jobs, their commands and which issue adds each |
 | `operations/dependency-updates.md` | The Monday update schedule, the audit gate and what to do when it fails |
 | `operations/secret-scanning.md` | How to install gitleaks, the pinned version and what to do after a leak |
+| `operations/palisade.md` | The Palisade slats that can touch this project and what the project does about each |
