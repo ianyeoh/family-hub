@@ -11,8 +11,14 @@
           "BudgetName": "family-hub-dev-monthly",
           "BudgetType": "COST",
           "CostFilters": {
-            "TagKeyValue": [
-              "user:project$family-hub"
+            "Service": [
+              "AWS Lambda",
+              "Amazon API Gateway",
+              "Amazon DynamoDB",
+              "Amazon Simple Storage Service",
+              "Amazon CloudFront",
+              "Amazon Cognito",
+              "Amazon Simple Email Service"
             ]
           },
           "TimeUnit": "MONTHLY"

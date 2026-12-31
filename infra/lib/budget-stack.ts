@@ -10,6 +10,16 @@ export interface BudgetStackProps extends StackProps {
 
 const ALERT_THRESHOLD_PERCENTAGES = [50, 80, 100]
 
+const BUDGETED_SERVICES = [
+  'AWS Lambda',
+  'Amazon API Gateway',
+  'Amazon DynamoDB',
+  'Amazon Simple Storage Service',
+  'Amazon CloudFront',
+  'Amazon Cognito',
+  'Amazon Simple Email Service',
+]
+
 export class BudgetStack extends Stack {
   constructor(scope: Construct, id: string, props: BudgetStackProps) {
     const { stage, config, ...stackProps } = props
@@ -21,7 +31,7 @@ export class BudgetStack extends Stack {
         budgetType: 'COST',
         timeUnit: 'MONTHLY',
         budgetLimit: { amount: config.monthlyCapUsd, unit: 'USD' },
-        costFilters: { TagKeyValue: ['user:project$family-hub'] },
+        costFilters: { Service: BUDGETED_SERVICES },
       },
       notificationsWithSubscribers: ALERT_THRESHOLD_PERCENTAGES.map((threshold) => ({
         notification: {

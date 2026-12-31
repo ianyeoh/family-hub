@@ -38,12 +38,25 @@ describe('F16 budget stack', () => {
     })
   })
 
-  it('filters the budget to the project=family-hub cost allocation tag', () => {
+  it('filters the budget to the services the project uses, not to a cost allocation tag', () => {
     const { template } = buildBudgetApp()
 
     template.hasResourceProperties('AWS::Budgets::Budget', {
-      Budget: Match.objectLike({ CostFilters: { TagKeyValue: ['user:project$family-hub'] } }),
+      Budget: Match.objectLike({
+        CostFilters: {
+          Service: [
+            'AWS Lambda',
+            'Amazon API Gateway',
+            'Amazon DynamoDB',
+            'Amazon Simple Storage Service',
+            'Amazon CloudFront',
+            'Amazon Cognito',
+            'Amazon Simple Email Service',
+          ],
+        },
+      }),
     })
+    expect(JSON.stringify(template.toJSON())).not.toContain('TagKeyValue')
   })
 
   it('alerts at 50, 80 and 100 percent of actual spend', () => {
