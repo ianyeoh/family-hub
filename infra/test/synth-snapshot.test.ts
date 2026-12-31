@@ -47,9 +47,21 @@ describe('F29 synthesized infrastructure', () => {
     expect(pluginReportsOf(app)).toEqual([])
   })
 
-  it('synthesizes the budget, data and web stacks', () => {
+  it('synthesizes the budget, data, web and auth stacks', () => {
     const names = stacksOf(app).map((stack) => stack.stackName)
 
-    expect(names).toEqual(['FamilyHub-Dev-Budget', 'FamilyHub-Dev-Data', 'FamilyHub-Dev-Web'])
+    expect(names).toEqual([
+      'FamilyHub-Dev-Budget',
+      'FamilyHub-Dev-Data',
+      'FamilyHub-Dev-Web',
+      'FamilyHub-Dev-Auth',
+    ])
+  })
+
+  it('orders the auth stack after the budget stack', () => {
+    const auth = stacksOf(app).find((stack) => stack.stackName === 'FamilyHub-Dev-Auth')
+    const dependencyNames = auth?.dependencies.map((stack) => stack.stackName)
+
+    expect(dependencyNames).toContain('FamilyHub-Dev-Budget')
   })
 })
