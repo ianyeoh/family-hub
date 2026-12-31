@@ -41,15 +41,17 @@ describe('FH-139 theme utilities', () => {
   it.each(['md:p-1', 'xl:p-1', '2xl:p-1'])(
     'does not compile the default %s breakpoint',
     async (candidate) => {
-      expect(await buildUtilities([candidate])).not.toContain('@media')
+      const css = await buildUtilities([candidate])
+
+      expect(css).not.toContain(candidate.replace(':', '\\:'))
     },
   )
 
   it('animates dialog content in over the enter duration and out over the state duration', async () => {
     const css = await buildUtilities(['animate-dialog-in', 'animate-dialog-out'])
 
-    expect(css).toMatch(/--animate-dialog-in:\s*dialog-in var\(--dur-3\) var\(--ease-out\)/)
-    expect(css).toMatch(/--animate-dialog-out:\s*dialog-out var\(--dur-2\) var\(--ease-out\)/)
+    expect(css).toMatch(/animation:\s*dialog-in var\(--dur-3\) var\(--ease-out\)/)
+    expect(css).toMatch(/animation:\s*dialog-out var\(--dur-2\) var\(--ease-out\)/)
     expect(css).toContain('@keyframes dialog-in')
     expect(css).toContain('@keyframes dialog-out')
   })
