@@ -29,3 +29,16 @@ ADRs are English, short, and link the issue that raised them.
 |---|---|---|---|
 | [0001](0001-add-api-client-package.md) | Add an api-client package | proposed | 2026-12-30 |
 | [0002](0002-cdk-nag-suppressions-web.md) | cdk-nag suppressions for the web stack | proposed | 2026-12-30 |
+| [0003](0003-web-app-first.md) | Build a web app first, native later | accepted | 2026-12-30 |
+| [0004](0004-react-vite-shadcn.md) | Use React, Vite and shadcn/ui for the front end | accepted | 2026-12-30 |
+| [0005](0005-lambda-hono-http-api.md) | Run the API on Lambda with Hono behind an HTTP API | accepted | 2026-12-30 |
+| [0006](0006-s3-cloudfront-default-url.md) | Host the web app on S3 and CloudFront at the default URL | accepted | 2026-12-30 |
+| [0007](0007-ssm-parameter-store-secrets.md) | Keep secrets in SSM Parameter Store | proposed | 2026-12-30 |
+| [0008](0008-dynamodb-single-table.md) | Store data in one DynamoDB table | accepted | 2026-12-30 |
+| [0009](0009-appsync-events-realtime.md) | Push live updates over AppSync Events | accepted | 2026-12-30 |
+| [0010](0010-scheduler-sqs-sync-jobs.md) | Run sync jobs from a scheduler, a queue and workers | proposed | 2026-12-30 |
+| [0011](0011-cognito-sign-in.md) | Sign in with Cognito and Google | accepted | 2026-12-30 |
+| [0012](0012-crdt-shared-documents.md) | Merge shared documents with an open-source CRDT | accepted | 2026-12-30 |
+| [0013](0013-calendar-read-only-offline.md) | Keep the calendar read-only offline and lists writable | accepted | 2026-12-30 |
+| [0014](0014-github-oidc-dev-only-deploys.md) | Deploy to dev from GitHub through OIDC | proposed | 2026-12-30 |
+| [0015](0015-aws-dev-account-and-budget.md) | Use a shared AWS dev account with a $10 monthly cap | accepted | 2026-12-30 |

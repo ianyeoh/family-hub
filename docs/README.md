@@ -6,11 +6,23 @@ All documentation lives here. Add every new document to this list in the same ch
 |---|---|
 | `steering/` | The agent ground rules. The single source of truth. Index in `steering/README.md` |
 | `adr/` | One short record per decision. Rules and index in `adr/README.md` |
+| `contracts/CONTRACTS.md` | The shared names, shapes, routes, keys and resource names that every issue follows |
+| `spikes/` | Result notes of the spikes, one file per spike. See [spikes](spikes/) |
 | `ui-drafts/<change>/` | Approved draft screenshots per UI change |
 | `testing/manual/` | Manual test cases. Start from `testing/manual/0000-template.md` |
 | `testing/runs/<date>-<commit>/` | Evidence screenshots and summary of a manual run |
+| `testing/runs/README.md` | Naming of run folders and evidence files |
+| `testing/strategy.md` | Which layers test each MVP story and where those tests live |
+| `testing/device-matrix.md` | The real devices, orientations and settings for the release run |
+| `testing/release-checklist.md` | The checks run before each release |
+| `testing/manual/SMOKE-001-open-today.md` | Smoke case: open the app URL |
+| `testing/manual/SMOKE-002-sign-in-google.md` | Smoke case: sign in with Google |
+| `testing/manual/SMOKE-003-event-appears-on-second-device.md` | Smoke case: an event reaches a second device |
+| `testing/manual/SMOKE-004-offline-notice.md` | Smoke case: offline notice and disabled event edit |
+| `testing/manual/SMOKE-005-list-edit-offline.md` | Smoke case: offline list item reaches a second device |
 | `testing/quarantine.md` | Quarantined flaky tests, each with issue, owner and date |
 | `operations/teardown.md` | How to remove the stacks and what data is retained |
+| `operations/deploy.md` | How the pipeline deploys, how to preview changes and how to deploy by hand |
 | `operations/commit-signing.md` | How a developer sets up SSH commit signing |
 | `operations/ci.md` | The CI jobs, their commands and which issue adds each |
 | `operations/dependency-updates.md` | The Monday update schedule, the audit gate and what to do when it fails |
