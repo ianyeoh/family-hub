@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, describe, it } from 'node:test'
 import { collectInitialScriptPaths, isWithinBudget, sumGzipBytes } from './check-bundle-size.mjs'
 
+const SCRIPT_PATH = fileURLToPath(new URL('./check-bundle-size.mjs', import.meta.url))
 const TEN_KB = 10 * 1024
 const created = []
 
@@ -67,5 +70,45 @@ describe('FH-24 initial bundle size', () => {
   it('accepts a size equal to the limit and rejects one byte over', () => {
     assert.equal(isWithinBudget(174080, 174080), true)
     assert.equal(isWithinBudget(174081, 174080), false)
+  })
+})
+
+describe('FH-24 bundle size command', () => {
+  function runInWorkspace(indexHtml, assets) {
+    const workspace = mkdtempSync(join(tmpdir(), 'fh-workspace-'))
+    created.push(workspace)
+    const dist = join(workspace, 'apps', 'web', 'dist')
+    mkdirSync(join(dist, 'assets'), { recursive: true })
+    writeFileSync(join(dist, 'index.html'), indexHtml)
+    for (const [name, content] of Object.entries(assets)) {
+      writeFileSync(join(dist, 'assets', name), content)
+    }
+    return spawnSync(process.execPath, [SCRIPT_PATH], { cwd: workspace, encoding: 'utf8' })
+  }
+
+  it('exits 0 and prints the size when the initial scripts are within the budget', () => {
+    const result = runInWorkspace('<script type="module" src="/assets/a.js"></script>', {
+      'a.js': randomBytes(TEN_KB),
+    })
+
+    assert.equal(result.status, 0)
+    assert.match(result.stdout, /initial JS gzip: \d+ bytes \(limit 174080\)/)
+  })
+
+  it('exits 1 when the initial scripts exceed the budget', () => {
+    const result = runInWorkspace('<script type="module" src="/assets/a.js"></script>', {
+      'a.js': randomBytes(200 * 1024),
+    })
+
+    assert.equal(result.status, 1)
+  })
+
+  it('exits 1 when index.html references no local script', () => {
+    const result = runInWorkspace("<script type='module' src='/assets/a.js'></script>", {
+      'a.js': randomBytes(TEN_KB),
+    })
+
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /no local scripts/)
   })
 })
