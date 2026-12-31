@@ -15,7 +15,7 @@ Workflow: `.github/workflows/ci.yml`, named `ci`. It runs on every pull request 
 | `secrets` | `pnpm test:secrets` and gitleaks scan | #11 | live |
 | `audit` | `pnpm audit --prod --audit-level=high` | #12 | live |
 | `coverage` | `pnpm check:coverage-floor` and `pnpm test:coverage` | #13 | live |
-| `signed-commits` | none yet | #14 | planned |
+| `signed-commits` | `pnpm check:signed-commits` | #14 | live |
 | `lighthouse` | `pnpm build`, `pnpm perf:bundle` and `pnpm perf:lighthouse` | #24 | live |
 | `axe` | `pnpm e2e --grep @axe` | #22 | live |
 

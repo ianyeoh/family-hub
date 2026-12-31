@@ -10,7 +10,10 @@ const jsonResponse = (body, status = 200) =>
 
 describe('F14 signed commit check', () => {
   it('returns nothing when every commit is verified', () => {
-    assert.deepEqual(findUnverifiedCommits([verified('a'.repeat(40)), verified('b'.repeat(40))]), [])
+    assert.deepEqual(
+      findUnverifiedCommits([verified('a'.repeat(40)), verified('b'.repeat(40))]),
+      [],
+    )
   })
 
   it('returns the short sha and reason for an unsigned commit', () => {
