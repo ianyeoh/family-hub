@@ -5,5 +5,6 @@ export interface AppEnv {
     requestId: string
     session?: Session
     errorCode?: string
+    errorCause?: string
   }
 }

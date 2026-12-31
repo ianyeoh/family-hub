@@ -59,7 +59,7 @@ describe('error handler', () => {
     expect(JSON.parse(text)).toMatchObject({ error: { code: 'INTERNAL' } })
   })
 
-  it('writes one log line per request with only the allowed fields', async () => {
+  it('writes one log line per request with only the allowed fields and the cause of an unexpected error', async () => {
     const logs: LogEntry[] = []
     const app = build(logs)
 
@@ -73,8 +73,9 @@ describe('error handler', () => {
       householdId: null,
       route: 'GET /unknown',
       code: 'INTERNAL',
+      cause: 'Error: database password is hunter2',
     })
-    expect(logs[1]).toMatchObject({ level: 'info', code: null })
+    expect(logs[1]).toMatchObject({ level: 'info', code: null, cause: null })
   })
 
   it('skips log lines below the threshold', async () => {

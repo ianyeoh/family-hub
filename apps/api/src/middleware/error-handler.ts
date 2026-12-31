@@ -43,8 +43,15 @@ export function errorResponse(requestId: string, failure: Failure): Response {
   })
 }
 
+const MAX_CAUSE_LENGTH = 200
+
+function describeCause(error: Error): string {
+  return `${error.name}: ${error.message}`.slice(0, MAX_CAUSE_LENGTH)
+}
+
 export const onError: ErrorHandler<AppEnv> = (error, c) => {
   const failure = toFailure(error)
   c.set('errorCode', failure.code)
+  if (failure.code === 'INTERNAL') c.set('errorCause', describeCause(error))
   return errorResponse(c.get('requestId'), failure)
 }

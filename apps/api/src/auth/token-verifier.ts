@@ -1,6 +1,7 @@
 import { AppError } from '@family-hub/core'
 import { CognitoJwtVerifier } from 'aws-jwt-verify'
 import { JwtExpiredError } from 'aws-jwt-verify/error'
+import type { Jwks } from 'aws-jwt-verify/jwk'
 
 export interface TokenVerifier {
   verify(token: string): Promise<{ sub: string }>
@@ -9,6 +10,7 @@ export interface TokenVerifier {
 export interface CognitoVerifierConfig {
   userPoolId: string
   userPoolClientId: string
+  jwks?: Jwks
 }
 
 export function createCognitoTokenVerifier(config: CognitoVerifierConfig): TokenVerifier {
@@ -17,6 +19,7 @@ export function createCognitoTokenVerifier(config: CognitoVerifierConfig): Token
     clientId: config.userPoolClientId,
     tokenUse: 'access',
   })
+  if (config.jwks !== undefined) verifier.cacheJwks(config.jwks)
   return {
     async verify(token): Promise<{ sub: string }> {
       try {

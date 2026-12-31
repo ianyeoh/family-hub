@@ -221,7 +221,7 @@
             },
             "ReferrerPolicy": {
               "Override": true,
-              "ReferrerPolicy": "strict-origin-when-cross-origin"
+              "ReferrerPolicy": "no-referrer"
             },
             "StrictTransportSecurity": {
               "AccessControlMaxAgeSec": 31536000,
@@ -409,6 +409,36 @@
         }
       }
     },
+    "RuntimeConfigLogGroupA158879F": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "RetentionInDays": 30,
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
     "RuntimeConfigAwsCliLayerF72E42FC": {
       "Type": "AWS::Lambda::LayerVersion",
       "Properties": {
@@ -469,6 +499,9 @@
         },
         "WaitForDistributionInvalidation": true,
         "Prune": false,
+        "SystemMetadata": {
+          "cache-control": "no-cache"
+        },
         "DistributionId": {
           "Ref": "Distribution830FAC52"
         },
@@ -703,6 +736,11 @@
             "Ref": "RuntimeConfigAwsCliLayerF72E42FC"
           }
         ],
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "RuntimeConfigLogGroupA158879F"
+          }
+        },
         "MemorySize": 1024,
         "Role": {
           "Fn::GetAtt": [

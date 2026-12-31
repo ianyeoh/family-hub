@@ -117,7 +117,7 @@ describe('F21 web stack', () => {
           }),
           ContentTypeOptions: { Override: true },
           FrameOptions: { FrameOption: 'DENY', Override: true },
-          ReferrerPolicy: { ReferrerPolicy: 'strict-origin-when-cross-origin', Override: true },
+          ReferrerPolicy: { ReferrerPolicy: 'no-referrer', Override: true },
           ContentSecurityPolicy: {
             ContentSecurityPolicy: Match.stringLikeRegexp("frame-ancestors 'none'"),
             Override: true,
@@ -361,6 +361,18 @@ describe('FH-37 web stack api and runtime config', () => {
       DestinationBucketName: Match.anyValue(),
       Prune: false,
       DistributionPaths: ['/config.json'],
+    })
+  })
+
+  it('serves config.json with no-cache and keeps the deployment logs for 30 days', () => {
+    const { template } = buildWebApp()
+
+    template.hasResourceProperties('Custom::CDKBucketDeployment', {
+      SystemMetadata: Match.objectLike({ 'cache-control': 'no-cache' }),
+    })
+    template.hasResourceProperties('AWS::Logs::LogGroup', { RetentionInDays: 30 })
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      LoggingConfig: Match.objectLike({ LogGroup: Match.anyValue() }),
     })
   })
 

@@ -27,8 +27,9 @@ import {
 } from 'aws-cdk-lib/aws-cloudfront'
 import { HttpOrigin, S3BucketOrigin } from 'aws-cdk-lib/aws-cloudfront-origins'
 import type { IUserPoolClient } from 'aws-cdk-lib/aws-cognito'
+import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs'
 import { BlockPublicAccess, Bucket, BucketEncryption } from 'aws-cdk-lib/aws-s3'
-import { BucketDeployment, Source } from 'aws-cdk-lib/aws-s3-deployment'
+import { BucketDeployment, CacheControl, Source } from 'aws-cdk-lib/aws-s3-deployment'
 import type { Construct } from 'constructs'
 import type { StageConfig, StageName } from '../config/stages'
 import {
@@ -129,6 +130,10 @@ export class WebStack extends Stack {
         }),
       ],
       prune: false,
+      cacheControl: [CacheControl.noCache()],
+      logGroup: new LogGroup(this, 'RuntimeConfigLogGroup', {
+        retention: RetentionDays.ONE_MONTH,
+      }),
       distribution,
       distributionPaths: ['/config.json'],
     })
@@ -156,7 +161,7 @@ export class WebStack extends Stack {
         contentTypeOptions: { override: true },
         frameOptions: { frameOption: HeadersFrameOption.DENY, override: true },
         referrerPolicy: {
-          referrerPolicy: HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
+          referrerPolicy: HeadersReferrerPolicy.NO_REFERRER,
           override: true,
         },
         contentSecurityPolicy: { contentSecurityPolicy: CONTENT_SECURITY_POLICY, override: true },

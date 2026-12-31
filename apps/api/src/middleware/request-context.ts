@@ -10,6 +10,7 @@ export interface LogEntry {
   householdId: string | null
   route: string
   code: string | null
+  cause: string | null
 }
 
 export type LogWriter = (entry: LogEntry) => void
@@ -35,6 +36,7 @@ export function requestContext(write: LogWriter, threshold: LogLevel): Middlewar
       householdId: c.get('session')?.householdId ?? null,
       route: `${c.req.method} ${routePath(c, -1)}`,
       code: c.get('errorCode') ?? null,
+      cause: c.get('errorCause') ?? null,
     })
   }
 }
