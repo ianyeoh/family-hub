@@ -41,18 +41,30 @@ Default: `U3/desktop.png`, `phone.png`, `tablet.png`.
 
 ## U4 Join by invite
 
-Default: `U4/desktop.png`, `phone.png`, `tablet.png`.
+Default: `U4/desktop.png`, `phone.png`, `tablet.png` (the invite page, step 1). Steps: `state-sign-in-*` (step 2, U1 with the invite banner), `state-create-account-*` (step 3), `state-profile-*` (step 4). The colour control on the profile step is the one drawn for U2 (`design/member-colour-picker`).
 
 - state-already-member
+- state-create-account
+- state-create-busy
+- state-create-failed
+- state-create-offline
+- state-create-password-short
+- state-create-username-invalid
+- state-create-username-taken
 - state-expired
-- state-join-failed
 - state-loading
 - state-not-found
 - state-offline
-- state-password-short
+- state-profile
+- state-profile-busy
+- state-profile-failed
+- state-profile-name-empty
+- state-sign-in
+- state-sign-in-busy
+- state-sign-in-offline
+- state-sign-in-wrong
+- state-signed-in
 - state-used
-- state-username-invalid
-- state-username-taken
 
 ## U13 Connect a calendar
 

@@ -686,6 +686,15 @@ Invites
 
 Invite link: `<webOrigin>/join/<token>`. An invite makes one new adult member. Used, expired or revoked: `INVITE_USED`, `INVITE_EXPIRED`, `INVITE_NOT_FOUND`.
 
+Invite flow (screen U4). Every step is a web route under the invite link, so the token survives a reload:
+1. `/join/<token>`: the invite page. It reads `GET /api/invites/{token}` and shows the heading "You're invited to join <household name>", the expiry and one button, "Accept invite". It has no form. A used, expired, unknown or already-in-a-household invite shows its message on this page.
+2. `/join/<token>/sign-in`: screen U1 with an invite banner above the form. The adult signs in with an existing username and password, or taps "Create account". A signed-in adult with no household skips this step.
+3. `/join/<token>/create`: username and password. It is reachable only under an invite link. It calls `POST /api/invites/{token}/join`, signs in to Cognito with the temporary password, answers `NEW_PASSWORD_REQUIRED` with the typed password (sent to Cognito only), and continues to step 4.
+4. `/join/<token>/profile`: "Your name" and the colour control of U2. The adult sends `POST /api/invites/{token}/accept` and lands on the household home. A person who already has a profile skips the form and goes straight to accept.
+- Federated sign-in on step 2 stores the token in `sessionStorage` (`invite-token`) before the redirect and returns to `/join/<token>/profile`. The token is removed after accept or on a terminal invite error.
+- `POST /api/invites/{token}/accept` succeeds when the invite is `open`, or `claimed` by the caller's own username (a person who created the login and left before step 4).
+- Cognito self sign-up stays off. The only route that creates a login is `POST /api/invites/{token}/join`.
+
 Invite and member rules:
 - Creating an invite revokes the earlier open one in the same transaction. `expiresInHours` is `INVITE_EXPIRES_HOURS_MIN` to `INVITE_EXPIRES_HOURS_MAX` (1 to 168, default 72).
 - A token that is not 43 base64url characters answers 404 `INVITE_NOT_FOUND` before any database read.
@@ -757,7 +766,7 @@ List document creation: the `DOC#lst_<id>` meta is created by the append Lambda 
 
 R2 routes (names reserved, not built in the MVP): `POST /api/exports` (`export:run`), `DELETE /api/household` (starts the 30-day grace), `POST /api/household/restore`.
 
-Web routes (not API): `/` (Today), `/week`, `/calendar`, `/lists`, `/lists/<listId>`, `/settings`, `/join/<token>`, `/screen/setup`, `/screen/tips`, `/events/new` (query `date=YYYY-MM-DD`), `/events/:eventId`, `/events/:eventId/edit`, `/auth/callback`, `/signed-out`. `/calendar` takes `?view=day|week|month&date=YYYY-MM-DD` (default `view=day`, today's date in the viewer's zone) and `?event=<eventId>&occurrence=<occurrenceKey>&reminder=<reminderId>`, which opens the event detail through `openEventDetail(eventId, occurrenceKey)` (FH-48; link owner FH-94). `/settings` is screen U18; FH-72 and FH-93 render in it. Sign-in: see invite and member rules above.
+Web routes (not API): `/` (Today), `/week`, `/calendar`, `/lists`, `/lists/<listId>`, `/settings`, `/join/<token>`, `/join/<token>/sign-in`, `/join/<token>/create`, `/join/<token>/profile`, `/screen/setup`, `/screen/tips`, `/events/new` (query `date=YYYY-MM-DD`), `/events/:eventId`, `/events/:eventId/edit`, `/auth/callback`, `/signed-out`. `/calendar` takes `?view=day|week|month&date=YYYY-MM-DD` (default `view=day`, today's date in the viewer's zone) and `?event=<eventId>&occurrence=<occurrenceKey>&reminder=<reminderId>`, which opens the event detail through `openEventDetail(eventId, occurrenceKey)` (FH-48; link owner FH-94). `/settings` is screen U18; FH-72 and FH-93 render in it. Sign-in: see invite and member rules above.
 
 ## 11. Errors
 
