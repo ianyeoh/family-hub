@@ -29,7 +29,7 @@ Any new or changed UI is drafted as screenshots and approved by the repository o
 - Never use colour alone to carry meaning. Add an icon or text.
 - A UI bug on a screen you touch is fixed in the same change, test first.
 - Judge layout in a real rendered browser, not from code.
-- UI text is plain, friendly and professional: "Sign-in failed", "could not". No slang, no emoji.
+- UI text is plain, friendly and professional: "Sign-in failed", "could not". No slang, no emoji. Text rules: `ui-copy.md`.
 
 ## Layout and type
 

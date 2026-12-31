@@ -19,6 +19,7 @@ Read these with the Read tool when the task matches.
 - `docs/steering/errors-and-logging.md`: Typed errors, structured logging, no secrets or personal data in logs. Open when editing `apps/**/*.ts, apps/**/*.tsx, packages/**/*.ts, packages/**/*.tsx`.
 - `docs/steering/typescript.md`: TypeScript compiler, types, time, async. Open when editing `**/*.ts, **/*.tsx`.
 - `docs/steering/ui-ai-slop-checklist.md`: AI slop signals versus human-crafted signals. Open when editing `apps/web/**/*.tsx, apps/web/**/*.css, packages/ui/**/*.tsx, packages/ui/**/*.css`.
+- `docs/steering/ui-copy.md`: Rules for UI text: labels, empty states, errors, confirmations. Open when editing `apps/web/**/*.tsx, apps/web/**/*.css, packages/ui/**/*.tsx, packages/ui/**/*.css`.
 - `docs/steering/ui-ux.md`: Screenshot gate, layout, type, touch, colour, motion, states. Open when editing `apps/web/**, packages/ui/**, e2e/**`.
 - `docs/steering/issue-writing.md`: Writing stories, tech tickets and bugs. Open when the task needs it.
 - `docs/steering/manual-testing.md`: Writing and running manual test cases. Open when the task needs it.

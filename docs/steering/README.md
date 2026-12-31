@@ -21,6 +21,7 @@ Every agent tool has its own config file. Each one is a thin pointer to the file
 | `aws-cdk.md` | match | `infra/**` |
 | `ui-ux.md` | match | `apps/web`, `packages/ui`, `e2e` |
 | `ui-ai-slop-checklist.md` | match | UI components and styles |
+| `ui-copy.md` | match | UI components and styles |
 | `accessibility-performance.md` | match | `apps/web`, `packages/ui`, `e2e` |
 | `manual-testing.md` | manual | writing and running manual test cases |
 | `issue-writing.md` | manual | writing stories, tech tickets and bugs |
