@@ -53,4 +53,34 @@ describe('FH-15 toaster', () => {
     })
     expect(await screen.findByText('Saved outside')).toBeTruthy()
   })
+
+  it('draws the toast as an inverted chip with the dialog shadow', async () => {
+    render(<Toaster />)
+
+    act(() => {
+      toast('Saved chip')
+    })
+    await screen.findByText('Saved chip')
+    const toaster = document.querySelector<HTMLElement>('[data-sonner-toaster]')
+    const chip = document.querySelector('[data-sonner-toast]')
+
+    expect(toaster?.style.getPropertyValue('--normal-bg')).toBe('var(--ink)')
+    expect(toaster?.style.getPropertyValue('--normal-text')).toBe('var(--bg)')
+    expect(toaster?.style.getPropertyValue('--normal-border')).toBe('var(--ink)')
+    expect(toaster?.style.getPropertyValue('--border-radius')).toBe('var(--radius-s)')
+    expect(chip?.className).toContain('shadow-(--shadow-1)')
+  })
+
+  it('styles the action as an underlined quiet button on the chip', async () => {
+    render(<Toaster />)
+
+    act(() => {
+      toast('Item removed', { action: { label: 'Undo', onClick: () => undefined } })
+    })
+    const action = await screen.findByRole('button', { name: 'Undo' })
+
+    expect(action.className).toContain('bg-transparent!')
+    expect(action.className).toContain('text-(--bg)!')
+    expect(action.className).toContain('underline')
+  })
 })

@@ -96,3 +96,27 @@ describe('FH-15 dialog layout parts', () => {
     expect(footer?.className).toContain('footer-extra')
   })
 })
+
+describe('FH-139 dialog motion', () => {
+  it('animates the content and the scrim in and out and drops both under reduced motion', () => {
+    render(
+      <Dialog open>
+        <DialogContent closeLabel="Dismiss">
+          <DialogTitle>Title</DialogTitle>
+          <DialogDescription>Body</DialogDescription>
+        </DialogContent>
+      </Dialog>,
+    )
+
+    const content = screen.getByRole('dialog')
+    const scrim = document.querySelector('[data-slot="dialog-overlay"]')
+
+    for (const element of [content, scrim]) {
+      expect(element?.className).toContain('motion-reduce:animate-none')
+    }
+    expect(content.className).toContain('data-[state=open]:animate-dialog-in')
+    expect(content.className).toContain('data-[state=closed]:animate-dialog-out')
+    expect(scrim?.className).toContain('data-[state=open]:animate-scrim-in')
+    expect(scrim?.className).toContain('data-[state=closed]:animate-scrim-out')
+  })
+})
