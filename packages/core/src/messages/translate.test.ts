@@ -17,4 +17,10 @@ describe('FH-130 message catalogue', () => {
   it('throws unknown message key when the path ends in an object', () => {
     expect(() => translateUnchecked('app')).toThrow('Unknown message key: app')
   })
+
+  it('throws unknown message key when the path continues past a message', () => {
+    expect(() => translateUnchecked('app.name.extra')).toThrow(
+      'Unknown message key: app.name.extra',
+    )
+  })
 })
