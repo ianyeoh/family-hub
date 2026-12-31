@@ -494,7 +494,7 @@ Rules: every household item has `pk = HH#<hhId>`. Every query takes `householdId
 | member | `HH#<hhId>` | `MEMBER#<memberId>` | GSI1: `gsi1pk = USER#<userId>`, `gsi1sk = HH#<hhId>` (login to household lookup). Absent for profile-only members |
 | profile | `HH#<hhId>` | `PROFILE#<memberId>` | Server-only `pinHash`, `pinFailures`, `pinLockedUntil` |
 | notification settings | `HH#<hhId>` | `NOTIF#<memberId>` | |
-| invite | `HH#<hhId>` | `INVITE#<inviteId>` | GSI1: `gsi1pk = INVITE#<sha256(token)>`, `gsi1sk = HH#<hhId>`. `ttl` = expiry + 7 days. Fields: `status` (`open`, `used`, `revoked`), `expiresAt`, `createdBy`, `usedBy` |
+| invite | `HH#<hhId>` | `INVITE#<inviteId>` | GSI1: `gsi1pk = INVITE#<sha256(token)>`, `gsi1sk = HH#<hhId>`. `ttl` = expiry + 7 days. Fields: `status` (stored: `open`, `claimed`, `used`, `revoked`), `kind` (`member`, `found`), `expiresAt`, `createdBy`, `claimedUsername`, `usedBy`. `expired` is derived, never stored |
 | device | `HH#<hhId>` | `DEVICE#<deviceId>` | GSI1: `gsi1pk = DEVTOKEN#<sha256(token)>`, `gsi1sk = HH#<hhId>`. Holds `push` (endpoint, keys) for browsers |
 | pairing | `PAIR#<pairingId>` | `META` | Created by the tablet before it has a household. `ttl` = 10 minutes. Fields: `codeHash`, `pollSecretHash`, `status`, `hhId` and `deviceId` once approved. GSI1: `gsi1pk = PAIRCODE#<codeHash>`, `gsi1sk = PAIR#<pairingId>` |
 | adult confirmation | `HH#<hhId>` | `CONFIRM#<sha256(token)>` | `ttl` = 5 minutes |
@@ -680,11 +680,20 @@ Invites
 |---|---|---|---|---|
 | POST | `/api/invites` | member:`member:invite` | `CreateInviteRequest` (`expiresInHours?`, default 72) | `InviteResponse` (`inviteId`, `url`, `expiresAt`) |
 | DELETE | `/api/invites/{inviteId}` | member:`member:invite` | none | 204 |
-| GET | `/api/invites/{token}` | public | none | `InvitePreviewResponse` (`householdName`, `status`, `expiresAt`) |
+| GET | `/api/invites/{token}` | public, optional bearer token | none | `InvitePreviewResponse` (`householdName`, `status`, `expiresAt`) |
 | POST | `/api/invites/{token}/join` | public | `JoinInviteRequest` (`username`) | `JoinInviteResponse` (`temporaryPassword`, `Cache-Control: no-store`) |
 | POST | `/api/invites/{token}/accept` | user | `AcceptInviteRequest` (`profile`: `displayName`, `colour`) | `SessionResponse` |
 
 Invite link: `<webOrigin>/join/<token>`. An invite makes one new adult member. Used, expired or revoked: `INVITE_USED`, `INVITE_EXPIRED`, `INVITE_NOT_FOUND`.
+
+Invite status: `open`, `claimed`, `used`, `revoked`, `expired`.
+- `open`: created, not claimed, before `expiresAt`.
+- `claimed`: `join` created the login `claimedUsername`. `accept` has not run.
+- `used`: `accept` succeeded.
+- `revoked`: cancelled, or replaced by a newer invite.
+- `expired`: `expiresAt` has passed and the invite is `open` or `claimed`. Expiry applies to a claimed invite too.
+- `GET /api/invites/{token}` returns `householdName`, `status` and `expiresAt` for each status. A `claimed` invite returns `claimed` to a caller whose verified username equals `claimedUsername`, and `used` to any other caller. The web app shows the invite page for `claimed` and the "already used" page for `used`, `revoked` and `expired` as described below.
+- `POST /api/invites/{token}/join` is single use. It succeeds only for an `open` invite. A `claimed` or `used` invite answers 409 `INVITE_USED`. A repeat never resets a password.
 
 Invite flow (screen U4). Every step is a web route under the invite link, so the token survives a reload:
 1. `/join/<token>`: the invite page. It reads `GET /api/invites/{token}` and shows the heading "You're invited to join <household name>", the expiry and one button, "Accept invite". It has no form. A used, expired, unknown or already-in-a-household invite shows its message on this page.
@@ -692,7 +701,9 @@ Invite flow (screen U4). Every step is a web route under the invite link, so the
 3. `/join/<token>/create`: username and password. It is reachable only under an invite link. It calls `POST /api/invites/{token}/join`, signs in to Cognito with the temporary password, answers `NEW_PASSWORD_REQUIRED` with the typed password (sent to Cognito only), and continues to step 4.
 4. `/join/<token>/profile`: "Your name" and the colour control of U2. The adult sends `POST /api/invites/{token}/accept` and lands on the household home. A person who already has a profile skips the form and goes straight to accept.
 - Federated sign-in on step 2 stores the token in `sessionStorage` (`invite-token`) before the redirect and returns to `/join/<token>/profile`. The token is removed after accept or on a terminal invite error.
-- `POST /api/invites/{token}/accept` succeeds when the invite is `open`, or `claimed` by the caller's own username (a person who created the login and left before step 4).
+- `POST /api/invites/{token}/accept` succeeds when `expiresAt` is in the future and the invite is `open`, or `claimed` by the caller's own username (a person who created the login and left before step 4, who signs in on step 2 with the chosen password). Any other caller answers 409 `INVITE_USED`. After `expiresAt` it answers `INVITE_EXPIRED` for a claimed invite too, and the inviter sends a new link.
+- A claimant who never set a password stays in `FORCE_CHANGE_PASSWORD`. The link cannot be reused. The inviter cancels the invite and sends a new link. A scheduled job deletes `FORCE_CHANGE_PASSWORD` users created by `join` whose invite is revoked or expired and older than 24 hours (issue #197).
+- Token exposure: the web app sends `Referrer-Policy: no-referrer` on every response (CloudFront response headers policy, issue #37). Pages under `/join/` make no request to another origin. API access logs and application logs replace the token with `:token` in `/join/<token>...` and `/api/invites/{token}...` paths.
 - Cognito self sign-up stays off. The only route that creates a login is `POST /api/invites/{token}/join`.
 
 Invite and member rules:
