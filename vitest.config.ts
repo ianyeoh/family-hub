@@ -61,6 +61,7 @@ const integrationProject = {
   test: {
     name: 'integration',
     environment: 'node',
+    globalSetup: ['packages/db/test/global-setup.ts'],
     include: ['**/*.integration.test.ts'],
     exclude: ['**/node_modules/**', '**/dist/**'],
   },
