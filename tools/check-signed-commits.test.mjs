@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
+import { createServer } from 'node:http'
 import { describe, it } from 'node:test'
 import { fetchPullCommits, findUnverifiedCommits } from './check-signed-commits.mjs'
 
@@ -7,6 +8,12 @@ const makeCommit = (sha, verification) => ({ sha, commit: { verification } })
 const verified = (sha) => makeCommit(sha, { verified: true, reason: 'valid' })
 const jsonResponse = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+
+const pullOptions = { repository: 'o/r', pullNumber: '7', token: 'token-value' }
+const routePull = (url, { commits, pages }) => {
+  const match = String(url).match(/\/commits\?per_page=\d+&page=(\d+)/)
+  return match ? (pages[Number(match[1]) - 1] ?? []) : { commits }
+}
 
 describe('F14 signed commit check', () => {
   it('returns nothing when every commit is verified', () => {
@@ -38,49 +45,128 @@ describe('F14 signed commit check', () => {
 
   it('reads a second page when the first page holds 100 commits', async () => {
     const firstPage = Array.from({ length: 100 }, (_, index) => verified(`p1-${index}`))
-    const secondPage = [verified('p2-0')]
     const urls = []
     const fetchFn = async (url) => {
       urls.push(String(url))
-      return jsonResponse(urls.length === 1 ? firstPage : secondPage)
+      return jsonResponse(routePull(url, { commits: 101, pages: [firstPage, [verified('p2-0')]] }))
     }
 
-    const commits = await fetchPullCommits({
-      fetchFn,
-      repository: 'owner/repo',
-      pullNumber: '7',
-      token: 'token-value',
-    })
+    const commits = await fetchPullCommits({ fetchFn, ...pullOptions })
 
     assert.equal(commits.length, 101)
     assert.deepEqual(urls, [
-      'https://api.github.com/repos/owner/repo/pulls/7/commits?per_page=100&page=1',
-      'https://api.github.com/repos/owner/repo/pulls/7/commits?per_page=100&page=2',
+      'https://api.github.com/repos/o/r/pulls/7',
+      'https://api.github.com/repos/o/r/pulls/7/commits?per_page=100&page=1',
+      'https://api.github.com/repos/o/r/pulls/7/commits?per_page=100&page=2',
     ])
   })
 
   it('sends the token, accept and version headers and a timeout signal', async () => {
-    let seen
-    const fetchFn = async (_url, options) => {
-      seen = options
-      return jsonResponse([])
+    const seen = []
+    const fetchFn = async (url, options) => {
+      seen.push(options)
+      return jsonResponse(routePull(url, { commits: 0, pages: [[]] }))
     }
 
-    await fetchPullCommits({ fetchFn, repository: 'o/r', pullNumber: '1', token: 'token-value' })
+    await fetchPullCommits({ fetchFn, ...pullOptions })
 
-    assert.equal(seen.headers.Authorization, 'Bearer token-value')
-    assert.equal(seen.headers.Accept, 'application/vnd.github+json')
-    assert.equal(seen.headers['X-GitHub-Api-Version'], '2022-11-28')
-    assert.ok(seen.signal instanceof AbortSignal)
+    assert.equal(seen.length, 2)
+    for (const options of seen) {
+      assert.equal(options.headers.Authorization, 'Bearer token-value')
+      assert.equal(options.headers.Accept, 'application/vnd.github+json')
+      assert.equal(options.headers['X-GitHub-Api-Version'], '2022-11-28')
+      assert.ok(options.signal instanceof AbortSignal)
+    }
   })
 
   it('throws with the status when the GitHub API answers 403', async () => {
     const fetchFn = async () => jsonResponse({ message: 'forbidden' }, 403)
 
-    await assert.rejects(
-      fetchPullCommits({ fetchFn, repository: 'o/r', pullNumber: '1', token: 'token-value' }),
-      { message: 'GitHub API 403' },
+    await assert.rejects(fetchPullCommits({ fetchFn, ...pullOptions }), {
+      message: 'GitHub API 403',
+    })
+  })
+
+  it('fails closed when the pull request has more commits than GitHub returned', async () => {
+    const pages = [0, 1, 2].map((page) =>
+      Array.from({ length: page === 2 ? 50 : 100 }, (_, index) => verified(`c${page}-${index}`)),
     )
+    const fetchFn = async (url) => jsonResponse(routePull(url, { commits: 300, pages }))
+
+    await assert.rejects(fetchPullCommits({ fetchFn, ...pullOptions }), {
+      message: 'GitHub API lists 250 of 300 commits',
+    })
+  })
+
+  it('uses the API origin given in the options', async () => {
+    const urls = []
+    const fetchFn = async (url) => {
+      urls.push(String(url))
+      return jsonResponse(routePull(url, { commits: 0, pages: [[]] }))
+    }
+
+    await fetchPullCommits({ fetchFn, ...pullOptions, apiOrigin: 'http://127.0.0.1:1' })
+
+    assert.ok(urls.every((url) => url.startsWith('http://127.0.0.1:1/repos/o/r/pulls/7')))
+  })
+
+  describe('command line', () => {
+    const runCli = async (pullCommits, status = 200) => {
+      const server = createServer((request, response) => {
+        response.statusCode = status
+        const body = routePull(request.url, { commits: pullCommits.length, pages: [pullCommits] })
+        response.end(JSON.stringify(body))
+      })
+      await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+      const env = {
+        PATH: process.env.PATH,
+        GITHUB_TOKEN: 'secret-token-value',
+        GITHUB_REPOSITORY: 'o/r',
+        PR_NUMBER: '7',
+        GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`,
+      }
+      const result = await new Promise((resolve) => {
+        const child = spawn(process.execPath, ['tools/check-signed-commits.mjs'], { env })
+        let stdout = ''
+        child.stdout.on('data', (chunk) => (stdout += chunk))
+        child.stderr.on('data', (chunk) => (stdout += chunk))
+        child.on('close', (code) => resolve({ code, stdout }))
+      })
+      server.close()
+      return result
+    }
+
+    it('exits 0 and prints the count when every commit is verified', async () => {
+      const result = await runCli([verified('a'.repeat(40)), verified('b'.repeat(40))])
+
+      assert.equal(result.code, 0)
+      assert.equal(result.stdout.trim(), '2 commits verified')
+    })
+
+    it('exits 1 and names each unverified commit with its reason and the doc path', async () => {
+      const unsigned = makeCommit('1234567890abcdef', { verified: false, reason: 'unsigned' })
+      const unknown = makeCommit('fedcba9876543210', { verified: false, reason: 'unknown_key' })
+
+      const result = await runCli([verified('a'.repeat(40)), unsigned, unknown])
+
+      assert.equal(result.code, 1)
+      assert.equal(
+        result.stdout.trim(),
+        [
+          '1234567 not verified (unsigned)',
+          'fedcba9 not verified (unknown_key)',
+          'docs/operations/commit-signing.md',
+        ].join('\n'),
+      )
+    })
+
+    it('exits 1 with a one-line error and no token or stack when the API answers 403', async () => {
+      const result = await runCli([], 403)
+
+      assert.equal(result.code, 1)
+      assert.equal(result.stdout.trim(), 'signed commit check failed: GitHub API 403')
+      assert.ok(!result.stdout.includes('secret-token-value'))
+    })
   })
 
   it('exits 2 and names the variable when GITHUB_TOKEN is missing', () => {

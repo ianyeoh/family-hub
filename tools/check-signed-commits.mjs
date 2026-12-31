@@ -1,6 +1,6 @@
 import { pathToFileURL } from 'node:url'
 
-const API_ORIGIN = 'https://api.github.com'
+const DEFAULT_API_ORIGIN = 'https://api.github.com'
 const PAGE_SIZE = 100
 const REQUEST_TIMEOUT_MS = 10000
 const SHORT_SHA_LENGTH = 7
@@ -16,9 +16,8 @@ export function findUnverifiedCommits(commits) {
     }))
 }
 
-async function fetchPage({ fetchFn, repository, pullNumber, token, page }) {
-  const url = `${API_ORIGIN}/repos/${repository}/pulls/${pullNumber}/commits?per_page=${PAGE_SIZE}&page=${page}`
-  const response = await fetchFn(url, {
+async function fetchJson({ fetchFn, apiOrigin, token, path }) {
+  const response = await fetchFn(`${apiOrigin}${path}`, {
     headers: {
       Authorization: `Bearer ${token}`,
       Accept: 'application/vnd.github+json',
@@ -30,34 +29,58 @@ async function fetchPage({ fetchFn, repository, pullNumber, token, page }) {
   return response.json()
 }
 
-export async function fetchPullCommits(options) {
+async function fetchCommitPages(options) {
+  const { repository, pullNumber } = options
   const commits = []
   for (let page = 1; ; page += 1) {
-    const batch = await fetchPage({ ...options, page })
+    const path = `/repos/${repository}/pulls/${pullNumber}/commits?per_page=${PAGE_SIZE}&page=${page}`
+    const batch = await fetchJson({ ...options, path })
     commits.push(...batch)
     if (batch.length < PAGE_SIZE) return commits
   }
 }
 
-async function main() {
-  const missing = REQUIRED_VARIABLES.find((name) => !process.env[name])
-  if (missing) {
-    console.log(`missing ${missing}`)
-    process.exit(2)
-  }
-  const commits = await fetchPullCommits({
-    fetchFn: fetch,
-    repository: process.env.GITHUB_REPOSITORY,
-    pullNumber: process.env.PR_NUMBER,
-    token: process.env.GITHUB_TOKEN,
+export async function fetchPullCommits(options) {
+  const withOrigin = { apiOrigin: DEFAULT_API_ORIGIN, ...options }
+  const pull = await fetchJson({
+    ...withOrigin,
+    path: `/repos/${options.repository}/pulls/${options.pullNumber}`,
   })
-  const unverified = findUnverifiedCommits(commits)
-  for (const { sha, reason } of unverified) console.log(`${sha} not verified (${reason})`)
-  if (unverified.length > 0) {
-    console.log(DOC_PATH)
-    process.exit(1)
+  const commits = await fetchCommitPages(withOrigin)
+  if (pull.commits > commits.length) {
+    throw new Error(`GitHub API lists ${commits.length} of ${pull.commits} commits`)
   }
-  console.log(`${commits.length} commits verified`)
+  return commits
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) await main()
+export async function runCheck({ env, fetchFn, log }) {
+  const missing = REQUIRED_VARIABLES.find((name) => !env[name])
+  if (missing) {
+    log(`missing ${missing}`)
+    return 2
+  }
+  try {
+    const commits = await fetchPullCommits({
+      fetchFn,
+      apiOrigin: env.GITHUB_API_URL || DEFAULT_API_ORIGIN,
+      repository: env.GITHUB_REPOSITORY,
+      pullNumber: env.PR_NUMBER,
+      token: env.GITHUB_TOKEN,
+    })
+    const unverified = findUnverifiedCommits(commits)
+    for (const { sha, reason } of unverified) log(`${sha} not verified (${reason})`)
+    if (unverified.length === 0) {
+      log(`${commits.length} commits verified`)
+      return 0
+    }
+    log(DOC_PATH)
+    return 1
+  } catch (error) {
+    log(`signed commit check failed: ${error.message}`)
+    return 1
+  }
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  process.exitCode = await runCheck({ env: process.env, fetchFn: fetch, log: console.log })
+}
