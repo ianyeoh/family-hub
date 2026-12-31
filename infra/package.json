@@ -14,6 +14,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "check-account": "tsx scripts/check-aws-account.mjs --stage dev"
+    "check-account": "tsx scripts/check-aws-account.mjs --stage dev",
+    "restore-drill": "tsx ../tools/restore-drill.mjs"
   }
 }

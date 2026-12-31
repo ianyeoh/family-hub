@@ -7,7 +7,7 @@ const ALLOWED_IMPORTS = {
   'packages/api-client': ['packages/core'],
   'packages/ui': ['packages/core'],
   e2e: ['packages/core', 'packages/api-client'],
-  tools: ['packages/core'],
+  tools: ['packages/core', 'infra'],
   infra: [],
 }
 
