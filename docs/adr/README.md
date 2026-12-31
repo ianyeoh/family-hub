@@ -44,3 +44,4 @@ ADRs are English, short, and link the issue that raised them.
 | [0015](0015-aws-dev-account-and-budget.md) | Use a shared AWS dev account with a $10 monthly cap | accepted | 2026-12-30 |
 | [0016](0016-infra-template-snapshots.md) | Snapshot the synthesized CloudFormation templates | proposed | 2026-12-31 |
 | [0017](0017-document-append-log.md) | Store shared documents as an append log with an ID index | proposed | 2026-12-31 |
+| [0018](0018-cdk-nag-suppressions-data.md) | cdk-nag suppression for the data stack | proposed | 2026-12-31 |
