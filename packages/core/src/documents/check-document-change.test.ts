@@ -1,87 +1,31 @@
 import * as Y from 'yjs'
 import { describe, expect, it } from 'vitest'
-import type { MemberId } from '../domain/ids'
-import { permissionsForRole } from '../permissions/permissions-for-role'
-import type { Permission } from '../permissions/permission'
 import { buildCalendarEvent } from '../testing/build-calendar-event'
 import { buildListItem } from '../testing/build-list-item'
-import { LIST_DOC_ID, MEMBER_A, MEMBER_B, deliver, openCopy } from '../testing/document-copies'
 import {
-  checkDocumentChange,
-  type DocumentPrincipal,
-  type IdRange,
-  type OriginRange,
-} from './check-document-change'
+  adult,
+  child,
+  create,
+  device,
+  deviceWithoutList,
+  eventEntry,
+  eventId,
+  indexOf,
+  itemId,
+  nobody,
+  principal,
+  noExisting,
+  rawChange,
+} from '../testing/check-fixtures'
+import { LIST_DOC_ID, MEMBER_A, MEMBER_B, deliver, openCopy } from '../testing/document-copies'
+import { checkDocumentChange } from './check-document-change'
 import { DOCUMENT_RULES } from './document-rules'
 import type { SharedDocument } from './shared-document'
-
-const eventId = buildCalendarEvent().id
-const itemId = buildListItem().id
-
-function principal(
-  permissions: Permission[],
-  memberId: MemberId | null,
-  kind: 'member' | 'device' = 'member',
-): DocumentPrincipal {
-  return { permissions, memberId, kind }
-}
-
-const adult = principal(permissionsForRole('adult'), MEMBER_A)
-const child = principal(permissionsForRole('child'), MEMBER_B)
-const device = principal(['event:read', 'list:read', 'list:edit'], null, 'device')
-const deviceWithoutList = principal(['event:read', 'list:read'], null, 'device')
-const nobody = principal([], MEMBER_A)
-
-function indexOf(ranges: OriginRange[]): (ids: IdRange[]) => Promise<(OriginRange | null)[]> {
-  return (ids) =>
-    Promise.resolve(
-      ids.map(
-        (id) =>
-          ranges.find(
-            (range) =>
-              range.client === id.client &&
-              id.clock >= range.clock &&
-              id.clock < range.clock + range.length,
-          ) ?? null,
-      ),
-    )
-}
-
-async function create(
-  doc: SharedDocument,
-  who: DocumentPrincipal,
-  change: Parameters<SharedDocument['applyLocalChange']>[0],
-): Promise<OriginRange[]> {
-  const result = await checkDocumentChange({
-    principal: who,
-    update: doc.applyLocalChange(change),
-    lookupOrigins: indexOf([]),
-  })
-  if (!result.ok) throw new Error(`create refused: ${result.reason}`)
-  return result.newRanges
-}
 
 function copyOf(doc: SharedDocument): SharedDocument {
   const copy = openCopy(doc.docId, 'cli_copy', MEMBER_A)
   deliver(copy, [doc.encodeState()])
   return copy
-}
-
-function rawChange(doc: SharedDocument, run: (raw: Y.Doc) => void): Uint8Array {
-  const raw = new Y.Doc()
-  Y.applyUpdate(raw, doc.encodeState())
-  let captured: Uint8Array = new Uint8Array(0)
-  raw.on('update', (update: Uint8Array) => {
-    captured = update
-  })
-  run(raw)
-  return captured
-}
-
-function eventEntry(raw: Y.Doc): Y.Map<unknown> {
-  const entry = raw.getMap<Y.Map<unknown>>('events').get(eventId)
-  if (!entry) throw new Error('missing event')
-  return entry
 }
 
 describe('checkDocumentChange', () => {
@@ -93,6 +37,7 @@ describe('checkDocumentChange', () => {
       principal: adult,
       update: doc.applyLocalChange({ kind: 'event.edit', eventId, fields: { title: 'Moved' } }),
       lookupOrigins: indexOf(ranges),
+      lookupExisting: noExisting,
     })
 
     expect(result.ok).toBe(true)
@@ -106,6 +51,7 @@ describe('checkDocumentChange', () => {
       principal: child,
       update: doc.applyLocalChange({ kind: 'event.edit', eventId, fields: { title: 'Mine' } }),
       lookupOrigins: indexOf(ranges),
+      lookupExisting: noExisting,
     })
 
     expect(result.ok).toBe(true)
@@ -121,6 +67,7 @@ describe('checkDocumentChange', () => {
       principal: child,
       update: copy.applyLocalChange({ kind: 'event.edit', eventId, fields: { title: 'Mine' } }),
       lookupOrigins: indexOf(ranges),
+      lookupExisting: noExisting,
     })
 
     expect(result).toEqual({ ok: false, reason: 'not_permitted' })
@@ -137,11 +84,13 @@ describe('checkDocumentChange', () => {
       principal: child,
       update,
       lookupOrigins: indexOf(ranges),
+      lookupExisting: noExisting,
     })
     const allowed = await checkDocumentChange({
       principal: adult,
       update,
       lookupOrigins: indexOf(ranges),
+      lookupExisting: noExisting,
     })
 
     expect(refused).toEqual({ ok: false, reason: 'not_permitted' })
@@ -157,6 +106,7 @@ describe('checkDocumentChange', () => {
       principal: deleter,
       update: doc.applyLocalChange({ kind: 'event.delete', eventId }),
       lookupOrigins: indexOf(ranges),
+      lookupExisting: noExisting,
     })
 
     expect(result.ok).toBe(true)
@@ -194,6 +144,7 @@ describe('checkDocumentChange', () => {
           principal: nobody,
           update,
           lookupOrigins: indexOf([...calendarRanges, ...listRanges]),
+          lookupExisting: noExisting,
         }),
       ),
     )
@@ -209,6 +160,7 @@ describe('checkDocumentChange', () => {
       principal: device,
       update: doc.applyLocalChange({ kind: 'event.edit', eventId, fields: { title: 'x' } }),
       lookupOrigins: indexOf(ranges),
+      lookupExisting: noExisting,
     })
 
     expect(result).toEqual({ ok: false, reason: 'not_permitted' })
@@ -222,6 +174,7 @@ describe('checkDocumentChange', () => {
       principal: device,
       update: doc.applyLocalChange({ kind: 'item.edit', itemId, fields: { done: true } }),
       lookupOrigins: indexOf(ranges),
+      lookupExisting: noExisting,
     })
 
     expect(result.ok).toBe(true)
@@ -235,6 +188,7 @@ describe('checkDocumentChange', () => {
       principal: deviceWithoutList,
       update: doc.applyLocalChange({ kind: 'item.edit', itemId, fields: { done: true } }),
       lookupOrigins: indexOf(ranges),
+      lookupExisting: noExisting,
     })
 
     expect(result).toEqual({ ok: false, reason: 'not_permitted' })
@@ -251,6 +205,7 @@ describe('checkDocumentChange', () => {
       principal: adult,
       update,
       lookupOrigins: indexOf(ranges),
+      lookupExisting: noExisting,
     })
 
     expect(result).toEqual({ ok: false, reason: 'protected_field' })
@@ -267,6 +222,7 @@ describe('checkDocumentChange', () => {
       principal: adult,
       update,
       lookupOrigins: indexOf(ranges),
+      lookupExisting: noExisting,
     })
 
     expect(result).toEqual({ ok: false, reason: 'protected_field' })
@@ -283,6 +239,7 @@ describe('checkDocumentChange', () => {
       principal: adult,
       update,
       lookupOrigins: indexOf(ranges),
+      lookupExisting: noExisting,
     })
 
     expect(result).toEqual({ ok: false, reason: 'protected_field' })
@@ -299,6 +256,7 @@ describe('checkDocumentChange', () => {
       principal: adult,
       update,
       lookupOrigins: indexOf(ranges),
+      lookupExisting: noExisting,
     })
 
     expect(result).toEqual({ ok: false, reason: 'delete_not_allowed' })
@@ -312,6 +270,7 @@ describe('checkDocumentChange', () => {
       principal: adult,
       update: doc.applyLocalChange({ kind: 'event.edit', eventId, fields: { title: 'x' } }),
       lookupOrigins: indexOf([]),
+      lookupExisting: noExisting,
     })
 
     expect(result).toEqual({ ok: false, reason: 'unknown_origin' })
@@ -327,6 +286,7 @@ describe('checkDocumentChange', () => {
       principal: adult,
       update,
       lookupOrigins: indexOf([]),
+      lookupExisting: noExisting,
     })
 
     expect(result).toEqual({ ok: false, reason: 'invalid_document' })
@@ -342,6 +302,7 @@ describe('checkDocumentChange', () => {
       principal: adult,
       update,
       lookupOrigins: indexOf([]),
+      lookupExisting: noExisting,
     })
 
     expect(result).toEqual({ ok: false, reason: 'invalid_document' })
@@ -360,6 +321,7 @@ describe('checkDocumentChange', () => {
       principal: adult,
       update,
       lookupOrigins: indexOf([]),
+      lookupExisting: noExisting,
     })
 
     expect(result).toEqual({ ok: false, reason: 'invalid_document' })
@@ -375,6 +337,7 @@ describe('checkDocumentChange', () => {
       principal: adult,
       update,
       lookupOrigins: indexOf([]),
+      lookupExisting: noExisting,
     })
 
     expect(result).toEqual({ ok: false, reason: 'invalid_document' })
@@ -385,6 +348,7 @@ describe('checkDocumentChange', () => {
       principal: adult,
       update: new Uint8Array([255, 255, 255, 255]),
       lookupOrigins: indexOf([]),
+      lookupExisting: noExisting,
     })
 
     expect(result).toEqual({ ok: false, reason: 'invalid_document' })
@@ -395,6 +359,7 @@ describe('checkDocumentChange', () => {
       principal: nobody,
       update: new Uint8Array([0, 0]),
       lookupOrigins: indexOf([]),
+      lookupExisting: noExisting,
     })
 
     expect(result).toEqual({ ok: true, newRanges: [] })
@@ -420,6 +385,7 @@ describe('checkDocumentChange', () => {
       principal: adult,
       update: doc.applyLocalChange({ kind: 'event.edit', eventId, fields: { title: 'x' } }),
       lookupOrigins: indexOf(ranges),
+      lookupExisting: noExisting,
     })
 
     expect(result.ok && result.newRanges.every((range) => range.owner === MEMBER_B)).toBe(true)
@@ -443,11 +409,13 @@ describe('checkDocumentChange', () => {
       principal: adult,
       update,
       lookupOrigins: indexOf(ranges),
+      lookupExisting: noExisting,
     })
     const refused = await checkDocumentChange({
       principal: child,
       update,
       lookupOrigins: indexOf(ranges),
+      lookupExisting: noExisting,
     })
 
     expect(allowed.ok).toBe(true)
@@ -469,6 +437,7 @@ describe('checkDocumentChange', () => {
       principal: adult,
       update,
       lookupOrigins: indexOf(ranges),
+      lookupExisting: noExisting,
     })
 
     expect(result.ok).toBe(true)
@@ -483,6 +452,7 @@ describe('checkDocumentChange', () => {
       principal: adult,
       update: doc.applyLocalChange({ kind: 'event.edit', eventId, fields: { title: 'x' } }),
       lookupOrigins: (ids) => Promise.resolve(ids.map(() => misleading[0] ?? null)),
+      lookupExisting: noExisting,
     })
 
     expect(result).toEqual({ ok: false, reason: 'unknown_origin' })
