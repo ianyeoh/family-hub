@@ -53,7 +53,7 @@ Any new or changed UI is drafted as screenshots and approved by the repository o
 
 ## Colour
 
-- All colours are tokens. No hex in components.
+- All colours are tokens. No hex in components. The one exception is a sign-in provider's own mark and button colours, which follow that provider's branding rules.
 - Light and dark themes. Follow `prefers-color-scheme`, with a manual override. The wall dims at night.
 - Text contrast 4.5:1, large text and icons 3:1, in both themes. Dark theme uses dark grey and off-white, never pure black on pure white.
 - Danger colour appears on an icon or a thin accent, never on a paragraph.

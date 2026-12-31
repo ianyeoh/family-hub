@@ -15,11 +15,17 @@ Default: `U1/desktop.png`, `phone.png`, `tablet.png`.
 - state-new-password-short
 - state-no-household
 - state-offline
+- state-providers-google
+- state-providers-google-wrong
+- state-providers-three
+- state-providers-two
 - state-session-ended
 - state-signed-out
 - state-signing-in
 - state-temp-expired
 - state-wrong
+
+The default is the no-provider page (MVP). `state-providers-*` show the separator and provider buttons for one, two and three enabled providers (`dark-` files for the dark theme).
 
 ## U3 People
 
