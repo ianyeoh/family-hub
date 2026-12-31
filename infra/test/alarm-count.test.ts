@@ -16,7 +16,9 @@ describe('FH-38 alarm count', () => {
     composeFamilyHubApp(app, 'dev', { lambdaDistPath: FIXTURE_LAMBDA_DIST })
     app.synth()
     const total = stacksOf(app)
-      .map((stack) => Object.keys(Template.fromStack(stack).findResources('AWS::CloudWatch::Alarm')))
+      .map((stack) =>
+        Object.keys(Template.fromStack(stack).findResources('AWS::CloudWatch::Alarm')),
+      )
       .reduce((sum, names) => sum + names.length, 0)
 
     expect(total).toBeGreaterThan(0)

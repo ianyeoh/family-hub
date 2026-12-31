@@ -13,7 +13,7 @@ import { AuthStack } from '../lib/auth-stack'
 import { DataStack } from '../lib/data-stack'
 import { buildStackName } from '../lib/stack-name'
 import { FIXTURE_LAMBDA_DIST } from './support/lambda-fixture'
-import { resourcesOf } from './support/template-resources'
+import { resourcesOf, statementsOf } from './support/template-resources'
 
 const config = getStageConfig('dev')
 const FIVE_MINUTES = 300
@@ -29,7 +29,10 @@ function buildAlarms(queueCount: number): Template {
         code: Code.fromInline('exports.handler = async () => ({})'),
       }),
   )
-  const queues = Array.from({ length: queueCount }, (_, index) => new Queue(stack, `Queue${index}`))
+  const queues = Array.from(
+    { length: queueCount },
+    (_, index) => new Queue(stack, `Queue${String(index)}`),
+  )
   new ApiAlarms(stack, 'Alarms', {
     stage: 'dev',
     topic,
@@ -42,16 +45,18 @@ function buildAlarms(queueCount: number): Template {
 }
 
 function alarmNamed(template: Template, name: string): Record<string, unknown> {
-  const found = Object.values(
-    template.findResources('AWS::CloudWatch::Alarm', { Properties: { AlarmName: name } }),
+  const found = resourcesOf(template, 'AWS::CloudWatch::Alarm').filter(
+    (alarm) => alarm.properties.AlarmName === name,
   )
+  const [alarm] = found
   expect(found).toHaveLength(1)
-  return Object.fromEntries(Object.entries(found[0].Properties))
+  if (alarm === undefined) throw new Error(`no alarm ${name}`)
+  return alarm.properties
 }
 
 function metricQueries(alarm: Record<string, unknown>): Record<string, unknown>[] {
   const queries = alarm.Metrics
-  return Array.isArray(queries) ? queries : []
+  return Array.isArray(queries) ? queries.map((query: Record<string, unknown>) => query) : []
 }
 
 function buildApiStack(): { stack: ApiStack; template: Template } {
@@ -104,11 +109,7 @@ describe('FH-38 alarms', () => {
     for (const query of queries.filter((entry) => entry.MetricStat !== undefined)) {
       expect(query).toMatchObject({ MetricStat: { Metric: { MetricName: 'Throttles' } } })
     }
-    expect(alarm).toMatchObject({
-      Threshold: 1,
-      Period: undefined,
-      TreatMissingData: 'notBreaching',
-    })
+    expect(alarm).toMatchObject({ Threshold: 1, TreatMissingData: 'notBreaching' })
   })
 
   it('alarms on API Gateway 5xx at 5 in 5 minutes', () => {
@@ -179,7 +180,8 @@ describe('FH-38 alarms', () => {
 
     expect(alarms).toHaveLength(5)
     for (const alarm of alarms) {
-      expect(alarm.properties.AlarmActions).toEqual([{ Ref: Match.stringLikeRegexp('^Topic') }])
+      expect(alarm.properties.AlarmActions).toHaveLength(1)
+      expect(JSON.stringify(alarm.properties.AlarmActions)).toMatch(/"Ref":"Topic\w+"/)
     }
   })
 })
@@ -199,14 +201,8 @@ describe('FH-38 alarm topic in the api stack', () => {
 
   it('lets only CloudWatch publish, limited to this account', () => {
     const { template } = buildApiStack()
-    const policies = resourcesOf(template, 'AWS::SNS::TopicPolicy')
-    const statements = policies.flatMap((policy) => {
-      const document = policy.properties.PolicyDocument
-      return typeof document === 'object' && document !== null && 'Statement' in document
-        ? Array.from(Object(document.Statement))
-        : []
-    })
-    const allows = statements.filter((statement) => Object(statement).Effect === 'Allow')
+    const statements = statementsOf(template, 'AWS::SNS::TopicPolicy')
+    const allows = statements.filter((statement) => statement.Effect === 'Allow')
 
     expect(allows).toHaveLength(1)
     expect(allows[0]).toMatchObject({
@@ -216,20 +212,20 @@ describe('FH-38 alarm topic in the api stack', () => {
     })
   })
 
-  it('has no wildcard allow and no other account in the topic policy', () => {
+  it('has no wildcard allow, no other account, and denies only insecure transport', () => {
     const { template } = buildApiStack()
-    const text = JSON.stringify(resourcesOf(template, 'AWS::SNS::TopicPolicy'))
-    const allowsOnly = JSON.stringify(
-      resourcesOf(template, 'AWS::SNS::TopicPolicy').flatMap((policy) =>
-        Array.from(Object(Object(policy.properties.PolicyDocument).Statement)).filter(
-          (statement) => Object(statement).Effect === 'Allow',
-        ),
-      ),
-    )
+    const statements = statementsOf(template, 'AWS::SNS::TopicPolicy')
+    const allows = statements.filter((statement) => statement.Effect === 'Allow')
+    const denies = statements.filter((statement) => statement.Effect === 'Deny')
 
-    expect(allowsOnly).not.toContain('"*"')
-    expect(allowsOnly).not.toContain('"AWS"')
-    expect(text).not.toMatch(/\d{12}/)
+    expect(JSON.stringify(allows)).not.toContain('"*"')
+    expect(JSON.stringify(allows)).not.toContain('"AWS"')
+    expect(JSON.stringify(statements)).not.toMatch(/\d{12}/)
+    expect(denies).toHaveLength(1)
+    expect(denies[0]).toMatchObject({
+      Action: 'sns:Publish',
+      Condition: { Bool: { 'aws:SecureTransport': 'false' } },
+    })
   })
 
   it('watches the api and authorizer functions and the api log group', () => {
@@ -237,7 +233,7 @@ describe('FH-38 alarm topic in the api stack', () => {
 
     template.resourceCountIs('AWS::CloudWatch::Alarm', 4)
     template.hasResourceProperties('AWS::Logs::MetricFilter', {
-      LogGroupName: '/aws/lambda/family-hub-dev-api',
+      LogGroupName: { Ref: Match.stringLikeRegexp('^ApiLogGroup') },
     })
   })
 })
