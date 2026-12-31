@@ -8,6 +8,7 @@ All documentation lives here. Add every new document to this list in the same ch
 | `adr/` | One short record per decision. Rules and index in `adr/README.md` |
 | `contracts/CONTRACTS.md` | The shared names, shapes, routes, keys and resource names that every issue follows |
 | `spikes/` | Result notes of the spikes, one file per spike. See [spikes](spikes/) |
+| `spikes/FH-26-compare-yjs-loro-scripted-clients.md` | Result of the Yjs and Loro comparison on scripted clients |
 | `design/theming.md` | How light, dark and member colours are applied and tested |
 | `ui-drafts/<change>/` | Approved draft screenshots per UI change |
 | `testing/manual/` | Manual test cases. Start from `testing/manual/0000-template.md` |

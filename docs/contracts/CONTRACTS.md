@@ -609,6 +609,7 @@ Rules:
 - Delete = set `deleted: true` and `deletedAt`. Items and events marked `deleted` are never purged in the MVP (R2).
 - Every client edit also sets `lastChangedBy` and `lastChangedAt`.
 - The server applies each incoming update, runs `core`'s rule check (`checkDocumentChange`), and rejects with `DOCUMENT_UPDATE_REJECTED` if it breaks a rule (child edits another member's event, guest writes, end before start). The client then reloads state from the server.
+- Max encoded state of a list document with 500 items and 20,000 changes: 1 MB (measured with Yjs: 622,548 B, `docs/spikes/FH-26-compare-yjs-loro-scripted-clients.md`).
 - Max update size 256 KB (`DOCUMENT_TOO_LARGE`). Append rate limit `DOCUMENT_UPDATES_PER_MINUTE` per principal (item `RATE#`, section 7).
 - `AppendUpdateResponse` is `{ seq: number; openItemCount: number | null }` (`openItemCount` is set for list documents).
 
@@ -907,7 +908,7 @@ DECIDED: English (`en-AU`) only for the MVP. No i18n library.
 | 3 | Event `notes` as `Y.Text` | Plain string in the MVP |
 | 4 | Budget kill-switch Lambda | Skip; alerts only |
 | 5 | Lambda runtime and sizes | DECIDED: `nodejs26.x`, `arm64`, 512 MB / 256 MB |
-| 6 | Loro instead of Yjs | Stay on Yjs unless the document spike says otherwise (the `SharedDocument` interface keeps it a one-package change) |
+| 6 | Loro instead of Yjs | DECIDED: Yjs (#30, `docs/spikes/FH-26-compare-yjs-loro-scripted-clients.md`). The `SharedDocument` interface keeps a later change to one package |
 | 7 | Custom domain | None; every URL here uses the default CloudFront origin |
 
 ## Changes since v1
