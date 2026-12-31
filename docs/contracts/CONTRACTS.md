@@ -1,0 +1,928 @@
+# family-hub: CONTRACTS (shared names and shapes)
+
+Every issue writer and every implementer follows this file. If an issue needs a name or shape that is not here, add it here first (one PR to this file), then use it. Where this file and an issue disagree, this file wins. Sources: TECH-OPTIONS.md (D1 to D12), PLAN.md, AWS-CONVENTIONS.md, repo steering (`docs/steering/architecture.md`, `aws-cdk.md`, `code-quality.md`).
+
+Status words: **DECIDED** is final. **OPEN** has a recommendation; use the recommendation until the repository owner says otherwise.
+
+Overrides of earlier text (this file wins):
+- D12.3 put members and colours in a CRDT `household` document. **Decided: no.** Members, profiles, lists metadata and devices are plain DynamoDB items changed over REST. Only the calendar and each list's items are CRDT documents.
+- D12.3 named a per-event `hideFromWall` field. **Decided: dropped.** Hiding is per calendar (`ConnectedCalendar.showOnWall`, story S12).
+- D3.1 said the HTTP API checks the JWT. **Decided:** the `api` Lambda verifies both JWTs and device tokens in one Hono middleware (`aws-jwt-verify` for Cognito), so one code path handles both principals.
+
+---
+
+## 1. Monorepo
+
+pnpm workspaces, Node 26, TypeScript strict, ESM. Scope `@family-hub/*`. `.nvmrc` holds `26`; `engines` is `>=26 <27`.
+
+| Folder | Package | Holds | May import |
+|---|---|---|---|
+| `apps/web` | `@family-hub/web` | React + Vite PWA: screens, routing, service worker, push, IndexedDB glue | `ui`, `api-client`, `core` |
+| `apps/api` | `@family-hub/api` | Lambda handlers: Hono API, authorizers, dispatchers, workers, audit, purge | `db`, `connectors`, `core` |
+| `packages/core` | `@family-hub/core` | Domain types, Zod schemas (API contract), rules, recurrence, time zones, permissions, ID helpers, document model (only package that imports Yjs), messages | nothing in the workspace |
+| `packages/db` | `@family-hub/db` | Key builders, item mappers, typed queries, document store (updates, snapshots) | `core` |
+| `packages/connectors` | `@family-hub/connectors` | `google/`, `caldav/`, `ics/`, each behind the `Connector` interface | `core` |
+| `packages/api-client` | `@family-hub/api-client` | Typed `fetch` client built from the `core` schemas; `fetch` is injected | `core` |
+| `packages/ui` | `@family-hub/ui` | shadcn/ui components, design tokens, theming | `core` |
+| `infra` | `@family-hub/infra` | CDK app, stage config, assertion tests | nothing at runtime |
+| `e2e` | `@family-hub/e2e` | Playwright specs, fixtures, approved screenshots | `core`, `api-client` |
+| `tools` | `@family-hub/tools` | CI checks, screenshot renderer, deploy account check. `.mjs` scripts tested with `node --test` (`pnpm test:tools`); not TypeScript. TypeScript config is read by `tsx` (`pnpm --filter @family-hub/infra exec tsx`) | `core` |
+| `docs` | none | all documentation, ADRs, UI drafts, spike notes, manual test cases and run evidence | none |
+
+- DECIDED: `packages/api-client` is the one package beyond the steering list. Reason: `core` may not use `fetch`, and a native app must reuse the client. Its ADR (`docs/adr/`) is part of the scaffold issue.
+- Direction: `apps/web` -> `ui`, `api-client` -> `core`. `apps/api` -> `db`, `connectors` -> `core`. `apps/web` never imports `db` or `connectors`. `apps/api` never imports `ui` or `api-client`. `dependency-cruiser` enforces it.
+- `infra` imports nothing from `apps/` or `packages/`. Test-only exception, decided in FH-30 with its own ADR: `infra/test/**` -> `packages/db`.
+- Each package has one public entry `src/index.ts`. Nothing imports another package's inner files. One extra `testing` subpath for `core` and for `connectors`: `@family-hub/core/testing` and `@family-hub/connectors/testing` export test builders and fakes.
+- Folders named in this file (create them where the owner issue says): `packages/core/src/config/` (constants, section 2), `packages/core/src/domain/` (types, `role.ts`), `packages/core/src/documents/`, `packages/core/src/recurrence/`, `packages/core/src/sync/` (pure sync functions `diffEventFields` FH-84 and `mergeEventFields` FH-85; no clock, no network), `packages/core/src/jobs/job-message.ts` (`JobMessageSchema`), `packages/core/src/messages/`, `packages/db/src/keys/`, `packages/db/src/documents/`, `apps/web/src/sync/`, `apps/web/src/documents/`, `apps/web/src/config/load-web-config.ts`, `apps/web/src/components/app-nav.tsx` (`AppNav`, items "Today" `/`, "Calendar" `/calendar` from FH-50, "Lists" `/lists` from FH-65; the shell renders it).
+- `core` has no AWS SDK, no DOM, no `fetch`, no `Date.now()`. Functions take a `Clock` (`{ now(): IsoInstant }`) and an `IdGenerator`.
+- Root files: `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `eslint.config.js`, `vitest.config.ts`, `.github/workflows/`.
+- Docs layout: `docs/README.md` (index), `docs/adr/`, `docs/steering/`, `docs/ui-drafts/<change>/`, `docs/testing/manual/` (manual cases, template `0000-template.md`), `docs/testing/runs/` (run evidence), `docs/spikes/` (spike result notes, `FH-NN-<slug>.md`), `docs/operations/teardown.md`, `docs/contracts/CONTRACTS.md` (a copy of this file, added by the docs skeleton issue).
+- Root scripts: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:tools`, `pnpm test:integration`, `pnpm build`, `pnpm e2e`, `pnpm cdk:synth`, `pnpm cdk:diff`.
+
+## 2. Naming rules
+
+| Thing | Rule | Example |
+|---|---|---|
+| File | kebab-case of its main export; one concept per file | `recurrence-expander.ts` exports `expandRecurrence` |
+| Forbidden file names | `utils`, `helpers`, `common`, `types`, `misc`, `index` (except package entry) | |
+| React component | PascalCase export, kebab-case `.tsx` file | `event-card.tsx` exports `EventCard` |
+| Screen component | `<Name>Screen`, folder `apps/web/src/screens/<name>/` | `today-screen.tsx` exports `TodayScreen` |
+| Hook | `use` + PascalCase, file `use-<name>.ts` | `use-calendar-document.ts` exports `useCalendarDocument` |
+| Type, interface | PascalCase, no `I` prefix, no `Type` suffix | `CalendarEvent` |
+| Zod schema | `<TypeName>Schema`; the type is inferred from it | `CreateListRequestSchema` |
+| Function | camelCase verb first; effects use a verb | `saveEvent`, `sendReminder`, `isOverdue` |
+| Constant | UPPER_SNAKE with unit when needed | `REMINDER_HORIZON_DAYS = 56` |
+| Boolean | reads as a question | `isDeleted`, `hasPin` |
+| Test | next to the subject, `<subject>.test.ts` | `recurrence-expander.test.ts` |
+| Route file | `apps/api/src/routes/<resource>.ts`, exports `<resource>Routes` | `lists.ts` exports `listsRoutes` |
+| Lambda entry | `apps/api/src/functions/<function-name>.ts`, exports `handler` | `reminder-sender.ts` |
+| Domain words | `Household`, `Member`, `Profile`, `CalendarEvent`, `List`, `ListItem`, `Reminder`, `CalendarConnection`, `Device`. Never `User` for a person (a `User` is only a Cognito login id), never `Person`, `Family`, `Task`, `Appointment` | |
+| Spelling | `colour` in code and UI text (en-AU) | `Profile.colour` |
+| Abbreviations | only `id`, `url`, `ics`, `crdt`, `tz` (time zone field), `hh` in keys and IDs, `rrule` | |
+
+- JSON fields: camelCase. Enum values: lower-case with underscore (`needs_reauth`). Query params: camelCase.
+- No comments in any file (code-quality steering). No `eslint-disable`, `@ts-ignore`, `TODO`.
+- Function size, parameters and file size: per steering (20 lines, 3 params, 200 lines).
+
+### 2.1 Constants
+
+One file per group in `packages/core/src/config/` unless a path is given. Values are final; an issue that needs another value changes this table first.
+
+| Group | Constants |
+|---|---|
+| Tablet (`tablet.ts`, FH-58) | `IDLE_RETURN_SECONDS = 120`, `DIM_START_HOUR = 22`, `DIM_END_HOUR = 6`, `STALE_WARNING_MINUTES = 2`, `STALE_ERROR_MINUTES = 15` |
+| PIN and pairing (FH-57, FH-100, FH-101) | `PIN_MIN_DIGITS = 4`, `PIN_MAX_DIGITS = 6`, `ADULT_CONFIRMATION_MINUTES = 5`, `PIN_MAX_FAILURES = 5`, `PIN_LOCKOUT_MINUTES = 5`, `PAIRING_TTL_MINUTES = 10`, `PAIRING_POLL_SECONDS = 10`, `DEVICE_NAME_MAX_LENGTH = 40` |
+| Lists (FH-65) | `LIST_TITLE_MAX_LENGTH = 60`, `LIST_ITEM_TITLE_MAX_LENGTH = 200` |
+| Reminders (FH-69 to FH-73, FH-92) | `REMINDER_HORIZON_DAYS = 56` (replaces `REMINDER_LOOKAHEAD_HOURS`), `REMINDER_CATCHUP_MINUTES = 10`, `ALL_DAY_REMINDER_TIME = '08:00'`, `REMINDER_BANNER_MINUTES = 10`, `REMINDER_TOPUP_LEAD_DAYS = 7` |
+| Household and auth (FH-30, FH-38, FH-39) | `ROLES = ['adult', 'child', 'guest'] as const` (`packages/core/src/domain/role.ts`), `MEMBER_LIMIT = 20` (people who are not removed), `INVITE_EXPIRES_HOURS_MIN = 1`, `INVITE_EXPIRES_HOURS_MAX = 168`, `INVITE_EXPIRES_HOURS_DEFAULT = 72`, `AUTH_SESSION_VALIDITY_MINUTES = 5`, `AVATAR_MAX_BYTES = 2000000` |
+| Event form limits (FH-47; FH-78 imports them) | `MAX_TITLE_LENGTH = 100`, `MAX_LOCATION_LENGTH = 200`, `MAX_NOTES_LENGTH = 2000` |
+| Google sync (FH-77, FH-78, FH-81) | `SYNC_WINDOWS_LOOKBACK = 12`, `SYNC_POLL_INTERVAL_MINUTES = 10`, `SYNC_RETRY_MINUTES = 5`, `SYNC_LEASE_SECONDS = 150`, `SYNC_STALE_MINUTES = 30`, `SYNC_FAILURE_LIMIT = 3` |
+| Google two-way (FH-82, FH-83) | `GOOGLE_CHANNEL_RENEW_BEFORE_HOURS = 24`, `GOOGLE_REQUESTS_PER_MINUTE_PER_USER = 600`, `GOOGLE_BACKOFF_BASE_SECONDS = 30`, `GOOGLE_BACKOFF_MAX_SECONDS = 900`, `HUB_CHANGE_LEASE_RESEND_SECONDS = 5`, `HUB_CHANGE_LEASE_RESEND_MAX = 5` |
+| Documents (FH-42, FH-43, FH-44, FH-157) | `DOCUMENT_UPDATES_PER_MINUTE = 120`, `COMPACTION_UPDATE_THRESHOLD = 200`, `UPDATE_TTL_AFTER_COMPACTION_SECONDS = 259200`, `CATCH_UP_PAGE_MAX_BYTES = 4000000`, `MAX_OCCURRENCES_PER_EXPANSION = 366` |
+| Realtime (FH-46) | `POLL_INTERVAL_SECONDS = 120` |
+| Google scopes (FH-75) | `GOOGLE_CONNECT_SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/calendar.calendarlist.readonly']` |
+
+- `packages/core/src/config/tablet.ts` holds the tablet group. The id helper `googleEventIdFor` is in section 4.
+
+## 3. CDK stacks
+
+One app `infra/bin/family-hub.ts`, stage from `-c stage=dev`. Config in `infra/config/stages.ts`: `{ account, region, monthlyCapUsd, alertEmail, webOrigin, logRetentionDays }`. `prod` throws at synth. Stack file: `infra/lib/<name>-stack.ts`, class `<Name>Stack`, id `FamilyHub-<stage>-<Name>`.
+
+Deploy order and what each owns:
+
+| # | Stack name (dev) | Stateful | Owns | Depends on |
+|---|---|---|---|---|
+| 1 | `FamilyHub-dev-Budget` | no | AWS Budget `family-hub-dev-monthly` (tag filter `project=family-hub`, $10, alerts 50/80/100% to `<owner-email>`) | none |
+| 2 | `FamilyHub-dev-Web` | no (distribution RETAIN) | S3 bucket `web` (name CDK-generated, output `WebBucketName`; OAC only), CloudFront distribution (default behaviour -> `web` bucket, security headers policy). The `/api/*` behaviour (HTTP API origin, no caching) and `config.json` (`RuntimeConfig`, written with `BucketDeployment` and `Source.jsonData`) arrive in FH-32 | none at creation; Api from FH-32 (the `/api/*` origin takes the Api endpoint), so deploy order becomes Budget, Data, Auth, Api, Web |
+| by hand | `FamilyHub-dev-GithubOidc` | no | GitHub OIDC roles `family-hub-dev-github-deploy` and `family-hub-dev-github-diff`. Deployed by hand, never by the pipeline. Outputs `DeployRoleArn`, `DiffRoleArn` | none |
+| 3 | `FamilyHub-dev-Data` | yes | DynamoDB table `family-hub-dev-main` (on-demand, stream NEW_AND_OLD_IMAGES, PITR, deletion protection, RETAIN, TTL attribute `ttl`); S3 bucket `documents` (snapshots, daily snapshots, avatars; RETAIN, public access blocked); S3 bucket `exports` (nightly DynamoDB export, 30-day expiry; RETAIN) | Budget |
+| 4 | `FamilyHub-dev-Auth` | yes | Cognito user pool `family-hub-dev`, Google identity provider, hosted domain prefix `family-hub-dev`, app client `web` (no secret), SSM parameter names for Google client id and secret | Budget |
+| 5 | `FamilyHub-dev-Realtime` | no | AppSync Events API `family-hub-dev-events`, namespace `household`, Lambda authorizer | Data, Auth |
+| 6 | `FamilyHub-dev-Api` | no | HTTP API; Lambdas `api`, `dispatcher`, `worker`, `reminder-dispatcher`, `reminder-sender`, `reminder-topup`, `audit`, `purge` (R2, not built in the MVP), `export-nightly`; SQS `jobs` and `reminder-send` with dead-letter queues; EventBridge Scheduler: `dispatch-5min` (rate 5 minutes -> `dispatcher`), `reminder-1min` (rate 1 minute -> `reminder-dispatcher`), `reminder-topup-daily` (`cron(0 3 * * ? *)` UTC -> `reminder-topup`), `purge-daily` (R2), `export-daily`; log groups (30 days); SNS topic `family-hub-dev-alarms` with one email subscription to `config.alertEmail`, created by FH-62 in this stack; `ApiAlarms` construct (FH-62) takes the list of Lambdas and queues | Data, Auth, Realtime |
+
+- Physical names: `family-hub-dev-<resource>`; Lambda names `family-hub-dev-<function>`. Anything else: CDK-generated.
+- Rules that apply to all stacks: tags from the steering, no NAT, no WAF, no provisioned capacity, no IAM `*` actions, log retention 30 days, `cdk-nag` on.
+- Spike stacks, temporary, destroyed in the issue that creates them: `FamilyHub-dev-SpikeRealtime` (FH-28), `FamilyHub-dev-SpikeAppend` (FH-111).
+- Two-pass for the Cognito callback: `Auth` first deploys with `https://localhost:5173/auth/callback` only. After `Web` exists, put its origin in `stages.ts` `webOrigin` and redeploy `Auth` (client callback and logout URLs: `<webOrigin>/auth/callback`, `<webOrigin>/signed-out`).
+- SSM Parameter Store paths (SecureString unless marked plain): `/family-hub/dev/google/client-id` (plain), `/family-hub/dev/google/client-secret` (written by the FH-23 spike), `/family-hub/dev/vapid/public-key` (plain), `/family-hub/dev/vapid/private-key`, `/family-hub/dev/vapid/subject` (plain; value is the CloudFront `https://` URL of the web stack, never a personal address), `/family-hub/dev/connections/<hhId>/<connectionId>/refresh-token`, `/family-hub/dev/spike/google/<adult>-refresh-token` (`<adult>` is `adult1` or `adult2`; spike only, deleted by FH-25). Lambda roles are scoped to the exact prefixes they need.
+- Google client secret at runtime: Secrets Manager `family-hub-dev/google-client-secret` (a Cognito provider cannot resolve `ssm-secure`). The client id stays in SSM `/family-hub/dev/google/client-id`. One Google client serves sign-in and calendar linking. FH-31 checks that the SSM parameters FH-23 stored exist and creates the Secrets Manager secret.
+- Stack outputs (names): `TableName`, `DocumentsBucketName`, `UserPoolId`, `UserPoolClientId`, `CognitoDomain`, `RealtimeHttpHost`, `RealtimeRealtimeHost` (host names without `https://`), `ApiEndpoint`, `WebOrigin`, `WebBucketName`, `DeployRoleArn`, `DiffRoleArn`.
+- `config.json` (`RuntimeConfig`) is written by FH-32. `cognitoDomain` and `cognitoClientId` come from the Auth stack outputs; `realtimeHttpHost` and `realtimeRealtimeHost` from the Realtime stack (FH-40); later owners fill the other fields.
+- OPEN: budget kill-switch Lambda (D3.4). Recommendation: skip in the MVP; alerts only (matches the steering).
+- DECIDED: Lambda runtime `nodejs26.x`, `arm64`, 512 MB for `api`, `audit`, `worker`; 256 MB for the rest.
+
+## 4. IDs, time and formats
+
+| Item | Format |
+|---|---|
+| Entity ID | `<prefix>_<ULID>` (26 chars, Crockford, uppercase), made by `newId(prefix)` in `core` using the injected clock and random source |
+| Prefixes | `hh` household, `mem` member, `evt` event, `lst` list, `itm` list item, `rr` reminder rule, `con` calendar connection, `dev` device, `inv` invite, `cli` client install |
+| Reminder ID | `rem_<first 20 hex chars of sha256(eventId + "|" + occurrenceKey + "|" + memberId + "|" + offsetMinutes)>` (deterministic, so a rebuild never duplicates) |
+| Document ID | calendar: `cal`. List: the list id (`lst_...`) |
+| User id | the Cognito `sub` (a `User` is a login only) |
+| Secrets | invite token and device token: 32 random bytes, base64url (43 characters). Stored only as hex sha256 of the base64url part; for a device token the `fhd_` prefix is removed before hashing. Device token is sent as `fhd_<token>` |
+| Instant | `IsoInstant`: `YYYY-MM-DDTHH:mm:ss.sssZ`, always UTC with `Z`, always milliseconds |
+| Local date | `LocalDate`: `YYYY-MM-DD` |
+| Local time | `LocalTime`: `HH:mm` (24-hour) |
+| Time zone | `TimeZoneId`: IANA name (`Australia/Sydney`), never an offset |
+| Timed event | `startUtc`, `endUtc` (instants) plus `tz` (the zone the person meant). Recurrence is expanded in `tz` so 8:00 stays 8:00 across daylight saving |
+| All-day event | `startDate`, `endDate` (inclusive local dates), no `tz`, no instants |
+| Occurrence key | timed: the original `startUtc`. All-day: the original `startDate`. Used as `RecurrenceId` |
+| Colour | `#RRGGBB`, lower-case hex, one of the 8 member palette values (section 4.1). The UI maps the stored hex to the member colour name and renders that name's token for the active theme |
+| Locale | `en-AU`. Week starts per `Household.weekStartsOn` (default `1`, Monday) |
+| Binary on the wire | base64 (standard alphabet, padded) in JSON fields named `update`, `snapshot` |
+| Money, counts | not used in the MVP |
+
+- Server stores UTC. The household home zone is `Household.homeTz`; the tablet shows events in it, other devices in the viewer's zone. An event entered on a phone in another zone is saved in the home zone; there is no zone picker in the MVP (R2).
+- Clock and time zones are never read inside `core`; pass them in.
+- Id helper `googleEventIdFor(eventId)`: the first 32 hex characters of sha256 of the event id, lower-case. It is the Google event id for hub events pushed to Google (FH-82).
+
+### 4.1 UI tokens and tiers
+
+Source of truth: `design/tokens.css` (copied to `packages/ui/src/tokens/tokens.css` by FH-15). Components use tokens only: no raw colour, size or spacing.
+
+| Tier | Rule | Where |
+|---|---|---|
+| phone | width below 700 px | Playwright `phone` 390x844 |
+| tablet | width 700 to 1239 px. With `pointer: coarse` the touch values apply | Playwright `tablet-landscape` 1180x820 |
+| desktop | width 1240 px and up | Playwright `desktop` 1280x800 |
+| wall | `:root[data-display="wall"]` on a coarse pointer, width 700 px and up. Set only on a paired screen device | tablet on the wall (FH-53) |
+
+| Token | phone | desktop (fine pointer) | tablet (coarse) | wall |
+|---|---|---|---|---|
+| `--fs-meta` | 0.875rem | 0.875rem | 1.5rem | 1.75rem |
+| `--fs-body` | 1rem | 1rem | 1.5rem | 1.875rem |
+| `--fs-title` | 1.1875rem | 1.25rem | 1.875rem | 2.25rem |
+| `--fs-head` | 1.625rem | 1.75rem | 2.375rem | 3.25rem |
+| `--fs-display` | 2.25rem | 2.75rem | 3.5rem | 4.5rem |
+| `--target` | 44px | 44px | 56px | 72px |
+
+- Fine-pointer values between 700 and 1239 px: meta 0.875, body 1, title 1.25, head 1.625, display 2.375 (rem). Only these five `--fs-*` sizes exist; add no sixth.
+- Spacing `--space-1` to `--space-6` (4, 8, 12, 16, 24, 32 px). Radius `--radius-s` 8 and `--radius-m` 16. Edge padding `--edge`. Layout widths `--nav-w` 248, `--rail-w` 128 (168 wall), `--tabbar-h` 64 (80 coarse).
+- Member palette (8 names, each with `--member-<name>`, `-soft`, `-ink`, set by `.m-<name>`; shared items use `.m-family`). Stored `Profile.colour` is the light-theme solid: `poppy #a83412`, `ochre #a47500`, `cobalt #2d5d9a`, `sky #2f86c4`, `plum #9b3875`, `slate #677a99`, `violet #5b40a9`, `teal #227b62`.
+- Themes: light, dark (`data-theme="dark"` or the system setting). Motion tokens `--dur-1` to `--dur-3` drop to 0.01 ms under `prefers-reduced-motion`.
+- Where `design/DESIGN-LANGUAGE.md` and `design/tokens.css` differ (its colour hex values, a `rose` member colour, the tablet font table), `tokens.css` wins.
+
+## 5. Roles and permissions
+
+Roles: `adult`, `child`, `guest`. MVP uses `adult` for logins and `child` for profile-only members (`userId = null`). `guest` is defined but off (R2).
+
+Principals: a **member** (Cognito JWT, `Authorization: Bearer <jwt>`) or a **device** (`Authorization: Device fhd_<token>`, the paired tablet). The household id always comes from the principal, never from the request. MVP: one household per user.
+
+Permission names (`Permission` union in `core`):
+
+| Permission | adult | child | guest | screen device |
+|---|---|---|---|---|
+| `household:read` | yes | yes | yes | yes |
+| `household:update` | yes | no | no | no |
+| `household:delete` | yes | no | no | no |
+| `member:invite` | yes | no | no | no |
+| `member:manage` | yes | no | no | no |
+| `profile:edit:own` | yes | yes | no | no |
+| `profile:edit:any` | yes | no | no | no |
+| `event:read` | yes | yes | yes | yes |
+| `event:create` | yes | yes | no | no |
+| `event:edit:own` | yes | yes | no | no |
+| `event:edit:any` | yes | no | no | no |
+| `event:delete:own` | yes | yes | no | no |
+| `event:delete:any` | yes | no | no | no |
+| `list:read` | yes | yes | yes | yes |
+| `list:edit` | yes | yes | no | yes |
+| `list:create` | yes | no | no | no |
+| `list:delete` | yes | no | no | no |
+| `connection:manage` | yes | no | no | no |
+| `device:pair` | yes | no | no | no |
+| `device:revoke` | yes | no | no | no |
+| `reminder:manage:own` | yes | no | no | no |
+| `export:run` | yes | no | no | no |
+
+- A screen device may call `DELETE /api/devices/{ownDeviceId}` with `X-Adult-Confirmation` (unpair from the tablet). It holds no `device:revoke`; the route checks own id plus the confirmation.
+- `permissionsForRole` has the adult, child and guest columns in FH-32. The screen-device column is added by FH-100.
+
+- "Own" event = `CalendarEvent.memberId` equals the principal's member, or `createdBy` equals it.
+- The screen device holds no member identity. Actions that need an adult on the tablet (settings, sign-out, unpair) require header `X-Adult-Confirmation: <confirmationToken>` from `POST /api/devices/confirm-adult`. The confirmation is an adult profile PIN (`Profile.hasPin`, 4 to 6 digits, set in FH-101), token valid 5 minutes. A child has no PIN.
+- The device token is kept in `localStorage` key `family-hub.device` (JSON `{ deviceId, name, token }`); the tips flag is `localStorage` key `family-hub.tipsSeen`. An ADR `docs/adr/NNNN-device-token-in-local-storage.md` (owner FH-55) records why: the API and the realtime authorizer read the `Authorization: Device` header, so an HttpOnly cookie does not fit.
+- The server re-checks permissions on every document update (it applies the update and runs the rule check from `core`).
+
+## 6. Shared domain types (`packages/core/src/domain/`)
+
+One file per type. IDs are branded strings (`HouseholdId`, `MemberId`, `EventId`, `ListId`, `ListItemId`, `ConnectionId`, `DeviceId`, `InviteId`, `ReminderId`). `Role` and `ROLES` are in `packages/core/src/domain/role.ts` (FH-30).
+
+```ts
+type Role = 'adult' | 'child' | 'guest'
+
+interface Invite {
+  id: InviteId
+  householdId: HouseholdId
+  status: 'open' | 'used' | 'revoked'
+  expiresAt: IsoInstant
+  createdBy: MemberId
+  createdAt: IsoInstant
+  usedBy: MemberId | null
+}
+
+interface Household {
+  id: HouseholdId
+  name: string
+  homeTz: TimeZoneId
+  weekStartsOn: 0 | 1
+  createdAt: IsoInstant
+  deleteRequestedAt: IsoInstant | null
+  purgeAt: IsoInstant | null
+}
+
+interface Member {
+  id: MemberId
+  householdId: HouseholdId
+  userId: string | null
+  role: Role
+  createdAt: IsoInstant
+  removedAt: IsoInstant | null
+}
+
+interface Profile {
+  memberId: MemberId
+  displayName: string
+  colour: Colour
+  avatarKey: string | null
+  hasPin: boolean
+}
+
+type EventSource =
+  | { kind: 'native' }
+  | { kind: 'google'; connectionId: ConnectionId; remoteCalendarId: string }
+
+type ReminderOffsetMinutes = 0 | 15 | 60 | 1440
+
+interface ReminderRule {
+  id: string
+  offsetMinutes: ReminderOffsetMinutes
+  memberIds: MemberId[]
+}
+
+interface EventOverride {
+  title?: string
+  startUtc?: IsoInstant
+  endUtc?: IsoInstant
+  startDate?: LocalDate
+  endDate?: LocalDate
+  location?: string
+  notes?: string
+}
+
+interface Recurrence {
+  rrule: string
+  exdates: string[]
+  overrides: Record<string, EventOverride>
+}
+
+interface CalendarEventBase {
+  id: EventId
+  title: string
+  memberId: MemberId | null
+  location: string
+  notes: string
+  recurrence: Recurrence | null
+  reminders: ReminderRule[]
+  source: EventSource
+  createdBy: MemberId
+  createdAt: IsoInstant
+  lastChangedBy: MemberId | null
+  lastChangedAt: IsoInstant
+  deleted: boolean
+  deletedAt: IsoInstant | null
+}
+
+interface TimedEvent extends CalendarEventBase {
+  allDay: false
+  startUtc: IsoInstant
+  endUtc: IsoInstant
+  tz: TimeZoneId
+}
+
+interface AllDayEvent extends CalendarEventBase {
+  allDay: true
+  startDate: LocalDate
+  endDate: LocalDate
+}
+
+type CalendarEvent = TimedEvent | AllDayEvent
+
+interface EventOccurrence {
+  eventId: EventId
+  occurrenceKey: string
+  allDay: boolean
+  startUtc: IsoInstant | null
+  endUtc: IsoInstant | null
+  startDate: LocalDate
+  endDate: LocalDate
+}
+
+type ListKind = 'todo' | 'grocery' | 'free'
+
+interface List {
+  id: ListId
+  householdId: HouseholdId
+  title: string
+  kind: ListKind
+  archived: boolean
+  openItemCount: number
+  createdBy: MemberId
+  createdAt: IsoInstant
+}
+
+interface ListItem {
+  id: ListItemId
+  title: string
+  done: boolean
+  doneBy: MemberId | null
+  doneAt: IsoInstant | null
+  order: string
+  notes: string
+  createdBy: MemberId
+  createdAt: IsoInstant
+  lastChangedBy: MemberId | null
+  lastChangedAt: IsoInstant
+  deleted: boolean
+  deletedAt: IsoInstant | null
+}
+
+type ReminderState = 'scheduled' | 'claimed' | 'sent' | 'failed' | 'cancelled' | 'acknowledged'
+type ReminderChannel = 'in_app' | 'push'
+
+interface Reminder {
+  id: ReminderId
+  householdId: HouseholdId
+  eventId: EventId
+  occurrenceKey: string
+  occurrenceStartUtc: IsoInstant
+  memberId: MemberId
+  dueAt: IsoInstant
+  channels: ReminderChannel[]
+  state: ReminderState
+  attempts: number
+  sentAt: IsoInstant | null
+  acknowledgedAt: IsoInstant | null
+}
+
+type ConnectionProvider = 'google' | 'apple_caldav' | 'ics'
+type ConnectionStatus = 'active' | 'needs_reauth' | 'error' | 'disconnected'
+
+interface ConnectedCalendar {
+  remoteCalendarId: string
+  name: string
+  showOnWall: boolean
+  readOnly: boolean
+}
+
+interface CalendarConnection {
+  id: ConnectionId
+  householdId: HouseholdId
+  memberId: MemberId
+  provider: ConnectionProvider
+  accountEmail: string
+  status: ConnectionStatus
+  calendars: ConnectedCalendar[]
+  lastSyncedAt: IsoInstant | null
+  lastErrorCode: ErrorCode | null
+  createdAt: IsoInstant
+}
+
+type DeviceKind = 'screen' | 'browser'
+
+interface Device {
+  id: DeviceId
+  householdId: HouseholdId
+  kind: DeviceKind
+  name: string
+  memberId: MemberId | null
+  clientId: string
+  hasPushSubscription: boolean
+  createdAt: IsoInstant
+  lastSeenAt: IsoInstant | null
+  revokedAt: IsoInstant | null
+}
+
+interface NotificationSettings {
+  memberId: MemberId
+  eventReminders: boolean
+  pushEnabled: boolean
+  quietHoursStart: LocalTime | null
+  quietHoursEnd: LocalTime | null
+}
+
+interface Session {
+  userId: string
+  householdId: HouseholdId | null
+  memberId: MemberId | null
+  role: Role | null
+  permissions: Permission[]
+}
+
+type RemoteCalendarListResponse = {
+  calendars: { remoteCalendarId: string; name: string; readOnly: boolean; isPrimary: boolean; showOnWall: boolean }[]
+}
+
+type SyncStatusResponse = {
+  connections: {
+    connectionId: ConnectionId
+    memberId: MemberId
+    status: ConnectionStatus
+    lastSyncedAt: IsoInstant | null
+    lastErrorCode: ErrorCode | null
+  }[]
+}
+
+interface RemoteCalendar {
+  remoteCalendarId: string
+  name: string
+  readOnly: boolean
+  isPrimary: boolean
+  tz: TimeZoneId
+}
+
+interface ConnectionRef {
+  householdId: HouseholdId
+  connectionId: ConnectionId
+}
+
+interface Connector {
+  readonly provider: ConnectionProvider
+  listCalendars(connection: ConnectionRef): Promise<RemoteCalendar[]>
+  pull(request: PullRequest): Promise<PullResult>
+}
+
+type PullRequest = { connection: ConnectionRef; remoteCalendarId: string; syncToken: string | null }
+type PullResult = { events: RemoteEvent[]; nextSyncToken: string }
+
+interface RuntimeConfig {
+  stage: 'dev' | 'prod'
+  apiBaseUrl: string
+  realtimeHttpHost: string
+  realtimeRealtimeHost: string
+  region: string
+  cognitoDomain: string
+  cognitoClientId: string
+  vapidPublicKey: string
+}
+```
+
+- `Connector`, `RemoteCalendar` and `ConnectionRef` live in `packages/connectors/src/connector.ts` (FH-75); `pull`, `PullRequest`, `PullResult` and `RemoteEvent` are added by FH-78 (FH-82 adds the push methods). `RemoteCalendarListResponse` is `core` (FH-76): `showOnWall` comes from the stored `ConnectedCalendar`. `SyncStatusResponse` never holds an email or a calendar name (FH-81).
+- `readOnly` from Google `accessRole`: `owner`, `writer`, `writerWithoutPrivateAccess` give `false`; `reader` gives `true`.
+- Sync state `status` values: `pending`, `active`, `removing`. `ConnectionStatus` includes `disconnected` (FH-160).
+- `Device.hasPushSubscription` is true when the device item holds `push`.
+- `NotificationSettings`: exactly one of `quietHoursStart` and `quietHoursEnd` null is invalid on write and treated as never quiet on read.
+- `RuntimeConfig.realtimeHttpHost` and `realtimeRealtimeHost` are host names without `https://`. `config.json` is written by FH-32 (section 3).
+- Hub-only fields (never sent to a provider): `memberId`, `reminders`, and everything in `ConnectedCalendar.showOnWall`.
+- Server-only data (not in these types): sync state, link base records, token hashes, push subscriptions, PIN hashes (`pinHash`, `pinFailures`, `pinLockedUntil`).
+
+## 7. DynamoDB single table
+
+Table `family-hub-dev-main`. Attributes: `pk`, `sk` (strings), `entity` (item type name), `hhId`, `createdAt`, `updatedAt`, `ttl` (epoch seconds, TTL attribute), `gsi1pk`, `gsi1sk`, `gsi2pk`, `gsi2sk`. Key builders live only in `packages/db/src/keys/`; nobody writes a key string by hand elsewhere. Builder names: `documentKey`, `updateKey`, `listKey`, `rateLimitKey` (FH-42), `auditKey` (FH-154), `deviceTokenIndexKey` (FH-55).
+
+Rules: every household item has `pk = HH#<hhId>`. Every query takes `householdId` as a required argument. Padded numbers: `seq` is 12 digits, zero-padded. Time in keys: `yyyyMMddHHmm` in UTC.
+
+| Entity | `pk` | `sk` | GSI keys and notes |
+|---|---|---|---|
+| household | `HH#<hhId>` | `META` | Fields as `Household` |
+| login lock | `USER#<userId>` | `HOUSEHOLD` | Attribute `hhId`. Written in the same transaction as the household (`createHouseholdWithFirstMember`, FH-30) and by invite accept (FH-39). A failed condition answers 409 `HOUSEHOLD_EXISTS`. The `purge` Lambda deletes it with the household |
+| member | `HH#<hhId>` | `MEMBER#<memberId>` | GSI1: `gsi1pk = USER#<userId>`, `gsi1sk = HH#<hhId>` (login to household lookup). Absent for profile-only members |
+| profile | `HH#<hhId>` | `PROFILE#<memberId>` | Server-only `pinHash`, `pinFailures`, `pinLockedUntil` |
+| notification settings | `HH#<hhId>` | `NOTIF#<memberId>` | |
+| invite | `HH#<hhId>` | `INVITE#<inviteId>` | GSI1: `gsi1pk = INVITE#<sha256(token)>`, `gsi1sk = HH#<hhId>`. `ttl` = expiry + 7 days. Fields: `status` (`open`, `used`, `revoked`), `expiresAt`, `createdBy`, `usedBy` |
+| device | `HH#<hhId>` | `DEVICE#<deviceId>` | GSI1: `gsi1pk = DEVTOKEN#<sha256(token)>`, `gsi1sk = HH#<hhId>`. Holds `push` (endpoint, keys) for browsers |
+| pairing | `PAIR#<pairingId>` | `META` | Created by the tablet before it has a household. `ttl` = 10 minutes. Fields: `codeHash`, `pollSecretHash`, `status`, `hhId` and `deviceId` once approved. GSI1: `gsi1pk = PAIRCODE#<codeHash>`, `gsi1sk = PAIR#<pairingId>` |
+| adult confirmation | `HH#<hhId>` | `CONFIRM#<sha256(token)>` | `ttl` = 5 minutes |
+| list | `HH#<hhId>` | `LIST#<listId>` | Metadata only (`title`, `kind`, `archived`, `openItemCount`). `POST /api/lists` writes only this item; `DOC#lst_<id>` is created by the append Lambda on the first update (section 10) |
+| list item | not stored | | Lives only in the list document (section 9). `openItemCount` = count of items with `done: false` and `deleted: false`, a projection written by the append Lambda (the `lst_` projector, FH-42) |
+| rate limit | `HH#<hhId>` | `RATE#<principalId>#<yyyyMMddHHmm>` | `count`, `ttl` = 120 seconds |
+| event projection | `HH#<hhId>` | `EVT#<eventId>` | Written by the append Lambda in the same transaction as the calendar update, through the `cal` projector owned by FH-70: `title`, `memberId`, `allDay`, `startUtc`, `endUtc`, `startDate`, `endDate`, `tz`, `deleted`, `reminders`, `source`. Used by reminders and sync. Never edited directly |
+| recurrence | `HH#<hhId>` | `RECUR#<eventId>` | Projection of the series: `rrule`, `exdates`, `overrides`, `tz`, `dtstart`. Same writer. GSI2: `gsi2pk = REMTOPUP#<yyyyMMdd>`, `gsi2sk = HH#<hhId>#<eventId>`, set only for a series with no end inside the reminder horizon; the date is the last covered day minus `REMINDER_TOPUP_LEAD_DAYS`. Written by `syncReminders` (FH-70), read by FH-92 |
+| reminder | `HH#<hhId>` | `REM#<reminderId>` | GSI2: `gsi2pk = REMDUE#<yyyyMMddHHmm of dueAt>`, `gsi2sk = HH#<hhId>#<reminderId>` (removed once `sent` or `cancelled`). GSI1: `gsi1pk = REMOF#<eventId>`, `gsi1sk = <occurrenceKey>#<memberId>#<offsetMinutes>` (find a series' reminders to rebuild). `ttl` = 7 days after `dueAt` |
+| calendar connection | `HH#<hhId>` | `CONN#<connectionId>` | Refresh token is in SSM, not here |
+| sync state | `HH#<hhId>` | `SYNC#<connectionId>#<encodeURIComponent(remoteCalendarId)>` | `syncToken`, `channelId`, `channelToken`, `channelExpiresAt`, `lastSyncedAt`, `status` (`pending`, `active`, `removing`), `consecutiveFailures`, `leaseOwner`, `leaseExpiresAt`. GSI2: `gsi2pk = SYNCDUE#<yyyyMMddHHmm of nextActionAt, 5-minute floor>`, `gsi2sk = HH#<hhId>#<connectionId>`. GSI1: `gsi1pk = CHAN#<channelId>`, `gsi1sk = HH#<hhId>` (webhook lookup) |
+| link base | `HH#<hhId>` | `LINK#<connectionId>#<remoteEventId>` | Remote id, etag, `eventId`, field values last pushed or pulled (the base), `baseAt` (the time the base was last written). Outside the CRDT. The Google event holds the hub id in `extendedProperties.private.fhEventId` |
+| document meta | `HH#<hhId>` | `DOC#<docId>` | `seq` (atomic counter), `snapshotSeq`, `snapshotKey`, `schemaVersion`, `updatedAt` |
+| document update | `HH#<hhId>` | `UPD#<docId>#<seq>` | `update` (Binary), `by` (memberId or deviceId), `clientId`, `at`. `ttl` set after compaction (3 days). Stream source for audit |
+| audit | `HH#<hhId>` | `AUDIT#<at>#<docId>#<seq>#<n>` | `memberId`, `clientId`, `field`, `entityId`, `oldValue`, `newValue`. `ttl` = 30 days |
+
+GSIs (both projection ALL, both sparse):
+- `gsi1` (`gsi1pk`, `gsi1sk`): lookups by identity, token hash, channel id, series.
+- `gsi2` (`gsi2pk`, `gsi2sk`): work due this minute (reminders), this 5-minute window (sync), or series that need reminder top-up (`REMTOPUP#`).
+
+Cross-household queries: `listDueReminders` (FH-91) and `listTopUpSeries` (FH-92) are the only ones besides the sync dispatcher; both are allow-listed in the isolation suite (FH-33).
+
+Consistency rules:
+- Document write = one transaction: `ADD seq 1` on `DOC#`, put `UPD#`, put the items returned by the registered `DocumentProjector`s (section 9).
+- Reminder claim: conditional update `state = scheduled` to `claimed`. Sent only by the winner.
+- Sync lease: conditional update on `leaseExpiresAt < now`.
+- Household delete (R2): after `purgeAt`, the `purge` Lambda deletes every item with `pk = HH#<hhId>`, the S3 prefix `<hhId>/`, and the SSM prefix for its connections.
+
+Local tests: DynamoDB Local with the same table definition, taken from one exported function `tableDefinition` in `packages/db`, and checked against the CDK Data stack by a drift test in `infra/test/`.
+
+## 8. Realtime (AppSync Events)
+
+Namespace `household`. Channel: `/household/<hhId>/<stream>`. Streams: `docs`, `presence`, `entities`, `notices`. A client subscribes to `/household/<hhId>/*` for its own household only. The Lambda authorizer (in `apps/api/src/functions/realtime-authorizer.ts`) accepts member JWTs and device tokens, and rejects any path whose `hhId` is not the principal's. Clients may publish only to `presence`. The server publishes the rest.
+
+Envelope (`RealtimeMessageSchema` in `core`):
+
+```ts
+interface RealtimeMessage<TType extends string, TPayload> {
+  v: 1
+  id: string
+  type: TType
+  at: IsoInstant
+  hhId: HouseholdId
+  payload: TPayload
+}
+```
+
+| Stream | `type` | Payload | Sent by |
+|---|---|---|---|
+| `docs` | `doc.update` | `{ docId, seq, update: string \| null, byMemberId: MemberId \| null, clientId }` (`update` is null when over 200 KB; the client fetches `seq`) | `api` after append |
+| `docs` | `doc.compacted` | `{ docId, snapshotSeq }` | `worker` |
+| `presence` | `presence.update` | `{ docId, memberId, clientId, focusId: string \| null, isEditing: boolean }` (never stored; at most 1 per second per client; lives 10 seconds) | client |
+| `entities` | `entity.changed` | `{ entity: 'household' \| 'member' \| 'profile' \| 'list' \| 'device' \| 'connection', id: string, change: 'created' \| 'updated' \| 'deleted' }` (for `list`, `updated` is also sent by the append Lambda, once, when `openItemCount` changes) | `api` |
+| `notices` | `reminder.due` | `{ reminderId, eventId, title, occurrenceStartUtc, memberIds }` | `reminder-dispatcher` |
+| `notices` | `sync.status` | `{ connectionId, status: ConnectionStatus, lastSyncedAt: IsoInstant \| null, errorCode: ErrorCode \| null }` | `worker` |
+| `notices` | `device.revoked` | `{ deviceId }` | `api` |
+
+Client behaviour: apply `doc.update` in any order, ignore duplicates, fetch `GET /api/docs/<docId>/updates?after=<lastSeq>` on a gap or reconnect. Poll `GET /api/docs/<docId>/updates` every 120 seconds as a fallback. Tablet refreshes fully at 00:00 in `Household.homeTz`, after a random delay of 0 to 60 seconds. Stale thresholds: amber after 2 minutes, red after 15 minutes without server contact (constants in section 2.1). Poll fallback stays `POLL_INTERVAL_SECONDS = 120`.
+
+Client hooks: `useSyncStatus()` (FH-46) exposes `status` and `lastServerContactAt`. `usePresence({ docId, focusId })` (FH-52) takes any document id and focus id, so list item ids work.
+
+Authorizer: it verifies the Cognito access token (token use `access`) and device tokens. Auth modes: connection `AWS_LAMBDA`; subscribe `AWS_LAMBDA`; publish `AWS_LAMBDA` and `AWS_IAM`.
+
+## 9. Shared documents (Yjs)
+
+Library: Yjs, imported only in `packages/core/src/documents/`. The public interface is `SharedDocument` with `applyLocalChange`, `applyRemoteUpdate`, `encodeState`, `readCalendarEvents`, `readListItems` (names fixed; Loro can replace the implementation). Update encoding: Yjs v1 update bytes. Parameters (FH-41; FH-41 copies the final shapes from the FH-26 spike note in the same PR):
+
+```ts
+interface SharedDocument {
+  readonly docId: string
+  applyLocalChange(change: DocumentChange): Uint8Array
+  applyRemoteUpdate(update: Uint8Array): void
+  encodeState(): Uint8Array
+  readCalendarEvents(): CalendarEvent[]
+  readListItems(): ListItem[]
+}
+
+type DocumentChange =
+  | { kind: 'event.create'; event: CalendarEvent }
+  | { kind: 'event.edit'; eventId: EventId; fields: EventFieldChanges }
+  | { kind: 'event.delete'; eventId: EventId }
+  | { kind: 'item.create'; item: ListItem }
+  | { kind: 'item.edit'; itemId: ListItemId; fields: ItemFieldChanges }
+  | { kind: 'item.delete'; itemId: ListItemId }
+
+createSharedDocument({ docId, clock, actor, state? }): SharedDocument
+```
+
+`actor` is `{ memberId: MemberId | null; clientId: string }`; `state` is an optional `Uint8Array` from `encodeState`. `EventFieldChanges` and `ItemFieldChanges` are partial maps of the writable fields only (never `id`, `createdBy`, `createdAt`, `lastChangedBy`, `lastChangedAt`, `deleted`, `deletedAt`). `recurrence` maps to the flat fields `rrule`, `exdates`, `overrides`; `recurrence: null` writes `rrule` as `''`.
+
+Projectors: `type DocumentProjector = (input: { householdId: HouseholdId; docId: string; before: SharedDocument; after: SharedDocument; update: Uint8Array }) => TransactWriteItem[]`. The append transaction accepts projectors. FH-42 registers the `lst_` projector (`LIST#.openItemCount`); FH-70 registers the `cal` projector (`EVT#`, `RECUR#`, reminders).
+
+Documents (DECIDED):
+
+| Document | `docId` | One document is | Writers |
+|---|---|---|---|
+| Calendar | `cal` | all events of the household (native and mirrored from providers) | members by permission; `worker` as a peer |
+| List | `lst_<ULID>` (equals the list id) | all items of one list | members and screen device |
+
+OPEN: calendar archive. Recommendation: no split in the MVP. Revisit when a household has over 5,000 events (open an issue then).
+
+Layout, calendar document (`Y.Doc` root types):
+- `meta`: `Y.Map` with `schemaVersion` (number, starts `1`).
+- `events`: `Y.Map` keyed by `eventId`. Each value is a `Y.Map` with the field names of `CalendarEvent` flattened: `title`, `allDay`, `startUtc`, `endUtc`, `tz`, `startDate`, `endDate`, `memberId`, `location`, `notes`, `rrule`, `sourceKind`, `connectionId`, `remoteCalendarId`, `createdBy`, `createdAt`, `lastChangedBy`, `lastChangedAt`, `deleted`, `deletedAt`, plus child maps:
+  - `exdates`: `Y.Map` keyed by occurrence key, value `true`.
+  - `overrides`: `Y.Map` keyed by occurrence key, value a `Y.Map` of `EventOverride` fields.
+  - `reminders`: `Y.Map` keyed by `ReminderRule.id`, value `Y.Map` with `offsetMinutes` and `memberIds` (the array is one atomic value).
+- `notes` is `Y.Text` only if the spike shows two people typing at once matters; otherwise a plain string. OPEN, recommendation: plain string in the MVP.
+
+Layout, list document:
+- `meta`: `Y.Map` with `schemaVersion`.
+- `items`: `Y.Map` keyed by `ListItemId`; value `Y.Map` with `title`, `done`, `doneBy`, `doneAt`, `order`, `notes`, `createdBy`, `createdAt`, `lastChangedBy`, `lastChangedAt`, `deleted`, `deletedAt`.
+- `order` is a fractional-index string (`fractional-indexing` package). No positional arrays anywhere.
+
+Rules:
+- Add fields only. Never rename or remove one. Bump `schemaVersion` only when a server migration writes new fields from old ones.
+- Delete = set `deleted: true` and `deletedAt`. Items and events marked `deleted` are never purged in the MVP (R2).
+- Every client edit also sets `lastChangedBy` and `lastChangedAt`.
+- The server applies each incoming update, runs `core`'s rule check (`checkDocumentChange`), and rejects with `DOCUMENT_UPDATE_REJECTED` if it breaks a rule (child edits another member's event, guest writes, end before start). The client then reloads state from the server.
+- Max update size 256 KB (`DOCUMENT_TOO_LARGE`). Append rate limit `DOCUMENT_UPDATES_PER_MINUTE` per principal (item `RATE#`, section 7).
+- `AppendUpdateResponse` is `{ seq: number; openItemCount: number | null }` (`openItemCount` is set for list documents).
+
+Storage:
+- Updates: `UPD#<docId>#<seq>` items (section 7). `seq` starts at 1 per document.
+- Snapshot: S3 `documents` bucket, key `<hhId>/docs/<docId>/snapshot-<seq 12 digits>.bin` (full Yjs state, garbage-collected). Daily copy: `<hhId>/docs/<docId>/daily/<yyyy-MM-dd>.bin`, written with the object tag `retention=daily`; the lifecycle rule expires objects with that tag after 30 days (a prefix rule cannot hold a wildcard in the middle). The daily copy and the 1-day compaction trigger are built by FH-155.
+- Compaction (`worker` job `doc.compact`): enqueued by `dispatcher` when a document has more than `COMPACTION_UPDATE_THRESHOLD` (200) updates since `snapshotSeq` or more than 1 day since the last snapshot (the 1-day trigger is FH-155). Writes a new snapshot, updates `DOC#.snapshotSeq` and `snapshotKey`, sets `ttl` on older `UPD#` items (`UPDATE_TTL_AFTER_COMPACTION_SECONDS`, 3 days).
+- Client read: snapshot plus updates after `snapshotSeq`. A client whose last `seq` is below `snapshotSeq` loads the snapshot.
+- Client local copy: IndexedDB database `family-hub`, object stores `documents` (key `docId`: `snapshot`, `seq`) and `pending` (key auto: `docId`, `update`, `createdAt`). Pending updates are sent at once when online and shown as "will sync".
+- Offline: lists writable, calendar read-only. The client blocks calendar writes while offline.
+
+Audit: the `audit` Lambda reads the DynamoDB stream for `UPD#` items, applies the update to the previous state, and writes one `AUDIT#` item per changed field.
+
+Provider boundary: connectors write to `cal` as a peer (client id `cli_worker`). A provider sync writes only the fields whose value differs from the `LINK#` base. Echoes of their own pushes produce no update.
+
+Run order of one `sync.calendar` job (FH-85): take the lease; pull with the sync token; for every changed remote event and every hub event that differs from its base, call `mergeEventFields` once; write the hub side, then the Google side (patch with `If-Match`); rewrite the `LINK#` base and `baseAt`; release the lease. A job with `reason: 'hub_change'` does the same for its one `eventId`. A lease miss re-sends the job with `DelaySeconds = HUB_CHANGE_LEASE_RESEND_SECONDS`, at most `HUB_CHANGE_LEASE_RESEND_MAX` times (`attempt` is the counter). Hub events made by a profile-only member, or by an adult with no Google calendar, stay in family-hub. The Google-side "this and following" split is FH-86; the hub-side split is not in v1 (R2).
+
+Recurrence helpers (`packages/core/src/recurrence/`, FH-157): `expandRecurrence({ event, window })` with `event` typed `Pick<CalendarEvent, 'allDay' | 'startUtc' | 'endUtc' | 'startDate' | 'endDate' | 'tz' | 'recurrence'>`, and `listOccurrences({ events, window, viewerTz })`, both returning `EventOccurrence[]` (section 6). The cap is `MAX_OCCURRENCES_PER_EXPANSION`. `UNTIL` convention: for a timed event the local `23:59` of the end date converted to UTC (`FREQ=WEEKLY;UNTIL=20270201T125900Z`); for an all-day event the date (`UNTIL=20270201`). FH-70 calls `expandRecurrence` and writes no second expansion.
+
+Not in the MVP (R2): the `purge` Lambda build (household delete removes every item with `pk = HH#<hhId>` and the S3 prefix `<hhId>/`), purge of deleted tombstones, an audit read route, a time zone picker for events.
+
+## 10. API
+
+REST, JSON, base path `/api`, served by the `api` Lambda (Hono) behind CloudFront `/api/*`. Request and response schemas are Zod schemas in `packages/core/src/api/<resource>.ts`; handlers and `api-client` both derive types from them. Names below are the schema names.
+
+Common:
+- Success: status 200 (or 201 on create, 204 on empty), the body is the response schema itself (no envelope).
+- Headers in: `Authorization`, `X-Client-Id` (`cli_...`, required), `X-Adult-Confirmation` (when required). Header out: `X-Request-Id`.
+- Auth column: `public`; `user` (valid JWT, household not required); `member:<permission>`; `device:<permission>`; `member|device:<permission>`; `device` (a device principal acting on its own id).
+- Public routes and the API Gateway stage throttle (rate 20, burst 40): a 429 from the stage passes through unchanged.
+- Household routes need no household id in the path.
+
+Session and health
+
+| Method | Path | Auth | Request | Response |
+|---|---|---|---|---|
+| GET | `/api/health` | public | none | `HealthResponse` |
+| GET | `/api/session` | user | none | `SessionResponse` (a `Session`; device principals also return `deviceId`) |
+
+Household, members, profiles
+
+| Method | Path | Auth | Request | Response |
+|---|---|---|---|---|
+| POST | `/api/household` | user | `CreateHouseholdRequest` (`name`, `homeTz`, `profile`: `displayName`, `colour`) | `HouseholdResponse` (201) |
+| GET | `/api/household` | member\|device:`household:read` | none | `HouseholdResponse` (`household`, `members`: `MemberWithProfile[]`) |
+| PATCH | `/api/household` | member:`household:update` | `UpdateHouseholdRequest` (`name?`, `homeTz?`, `weekStartsOn?`) | `HouseholdResponse` |
+| POST | `/api/members` | member:`member:manage` | `CreateMemberRequest` (profile-only child: `displayName`, `colour`) | `MemberWithProfileResponse` (201) |
+| PATCH | `/api/members/{memberId}` | member:`member:manage` | `UpdateMemberRequest` (`role?`) | `MemberWithProfileResponse` |
+| DELETE | `/api/members/{memberId}` | member:`member:manage` | query `DeleteMemberQuery` (`eventsAction`: `reassign` or `delete`, `reassignTo?`) | 204 |
+| PUT | `/api/members/{memberId}/profile` | member:`profile:edit:own` or `profile:edit:any` | `UpdateProfileRequest` (`displayName`, `colour`, `avatarKey?`, `pin?`: 4 to 6 digits, accepted for an adult on their own profile, FH-101) | `MemberWithProfileResponse` |
+| POST | `/api/members/{memberId}/avatar-upload` | member:`profile:edit:own` or `profile:edit:any` | `AvatarUploadRequest` (`contentType`: `image/jpeg` or `image/png`, `sizeBytes` up to 2,000,000) | `AvatarUploadResponse` (`uploadUrl`, `avatarKey`) |
+| GET | `/api/members/{memberId}/avatar` | member\|device:`household:read` | none | 302 to a short-lived S3 URL |
+
+Invites
+
+| Method | Path | Auth | Request | Response |
+|---|---|---|---|---|
+| POST | `/api/invites` | member:`member:invite` | `CreateInviteRequest` (`expiresInHours?`, default 72) | `InviteResponse` (`inviteId`, `url`, `expiresAt`) |
+| DELETE | `/api/invites/{inviteId}` | member:`member:invite` | none | 204 |
+| GET | `/api/invites/{token}` | public | none | `InvitePreviewResponse` (`householdName`, `status`, `expiresAt`) |
+| POST | `/api/invites/{token}/accept` | user | `AcceptInviteRequest` (`profile`: `displayName`, `colour`) | `SessionResponse` |
+
+Invite link: `<webOrigin>/join/<token>`. An invite makes one new adult member. Used, expired or revoked: `INVITE_USED`, `INVITE_EXPIRED`, `INVITE_NOT_FOUND`.
+
+Invite and member rules:
+- Creating an invite revokes the earlier open one in the same transaction. `expiresInHours` is `INVITE_EXPIRES_HOURS_MIN` to `INVITE_EXPIRES_HOURS_MAX` (1 to 168, default 72).
+- A token that is not 43 base64url characters answers 404 `INVITE_NOT_FOUND` before any database read.
+- Member names are unique among people who are not removed, compared case-insensitively on trimmed text. A household holds at most `MEMBER_LIMIT` (20) such people: 400 `VALIDATION_FAILED`, `details: [{ path: 'members', issue: 'limit_reached' }]`.
+- Deleting an adult other than via the last-adult rule answers 400 `VALIDATION_FAILED` with `issue: 'adult_removal_not_supported'`. A child profile sent `pin` answers 400 `VALIDATION_FAILED` with `pin` `not_supported`.
+- Member request schemas are strict (`unrecognized_keys`). The adult profile schema gains `pin` in FH-101.
+- `GET /api/members/{id}/avatar` is read by the web app with `fetch` and shown through a `blob:` URL. `POST /api/members/{id}/avatar-upload` signs `ContentType` and `ContentLength` (at most `AVATAR_MAX_BYTES`); `PUT .../profile` checks the object with `HeadObject`.
+- Sign-in: Google sign-in uses the Cognito hosted login (authorization code with PKCE); the email code form is our own (FH-36, `USER_AUTH` flow). Cognito session validity is `AUTH_SESSION_VALIDITY_MINUTES`.
+
+Devices and tablet pairing
+
+| Method | Path | Auth | Request | Response |
+|---|---|---|---|---|
+| POST | `/api/devices/pairings` | public (rate limited) | `CreatePairingRequest` (`clientId`) | `CreatePairingResponse` (`pairingId`, `code` 6 digits, `pollSecret`, `expiresAt`) |
+| GET | `/api/devices/pairings/{pairingId}` | public, header `X-Poll-Secret` | none | `PairingStatusResponse` (`status`: `pending`, `approved`, `expired`; `deviceToken` once) |
+| POST | `/api/devices/pairings/approve` | member:`device:pair` | `ApprovePairingRequest` (`code`, `name`) | `DeviceResponse` (201) |
+| GET | `/api/devices` | member:`device:pair` | none | `DeviceListResponse` |
+| DELETE | `/api/devices/{deviceId}` | member:`device:revoke`, or `device` for its own id with `X-Adult-Confirmation` | none | 204 |
+| POST | `/api/devices/browser` | member:`household:read` | `RegisterBrowserRequest` (`name`, `push?`: `endpoint`, `p256dh`, `auth`) | `DeviceResponse` |
+| PUT | `/api/devices/{deviceId}/push-subscription` | member:`reminder:manage:own` | `PushSubscriptionRequest` | 204 |
+| DELETE | `/api/devices/{deviceId}/push-subscription` | member:`reminder:manage:own` | none | 204 |
+| POST | `/api/devices/confirm-adult` | device:`household:read` | `ConfirmAdultRequest` (`memberId`, `pin`) | `AdultConfirmationResponse` (`confirmationToken`, `expiresAt`) |
+
+Route owners: pairing routes, `GET /api/devices`, `DELETE /api/devices/{deviceId}` and the `Device` auth scheme: FH-100. `confirm-adult`: FH-57. Browser registration and push-subscription routes: FH-72. Tablet pairing code: `PAIRING_TTL_MINUTES`, polled every `PAIRING_POLL_SECONDS`; device name up to `DEVICE_NAME_MAX_LENGTH`.
+
+Documents (calendar events and list items are edited here, not through separate event or item routes)
+
+| Method | Path | Auth | Request | Response |
+|---|---|---|---|---|
+| GET | `/api/docs/{docId}` | member\|device:`event:read` for `cal`, `list:read` for lists | none | `DocumentStateResponse` (`docId`, `seq`, `snapshotSeq`, `snapshot` base64 or null, `updates`: `{ seq, update }[]`). A list with no updates returns `seq: 0` and no snapshot |
+| GET | `/api/docs/{docId}/updates` | same | query `after` (seq) | `DocumentUpdatesResponse` (`seq`, `snapshotSeq`, `updates`) |
+| POST | `/api/docs/{docId}/updates` | `event:create`, `event:edit:*`, `event:delete:*` for `cal`; `list:edit` for lists (checked by the rule check; a `cal` caller with none of the event permissions, or a list caller without `list:edit`, gets `FORBIDDEN` before the body is read) | `AppendUpdateRequest` (`update` base64) | `AppendUpdateResponse` (`seq`, `openItemCount`) |
+
+Lists
+
+| Method | Path | Auth | Request | Response |
+|---|---|---|---|---|
+| GET | `/api/lists` | member\|device:`list:read` | query `includeArchived?` | `ListListResponse` |
+| POST | `/api/lists` | member:`list:create` | `CreateListRequest` (`title` up to `LIST_TITLE_MAX_LENGTH`, `kind`) | `ListResponse` (201). Writes only the `LIST#` item |
+| PATCH | `/api/lists/{listId}` | member:`list:create` | `UpdateListRequest` (`title?`, `archived?`) | `ListResponse`. Not used by the MVP UI (R2) |
+| DELETE | `/api/lists/{listId}` | member:`list:delete` | none | 204 (starts 30-day grace; sets `deleted` on the list item and document meta) |
+
+Reminders and notification settings
+
+| Method | Path | Auth | Request | Response |
+|---|---|---|---|---|
+| GET | `/api/reminders/pending` | member:`household:read` | query `since?` | `PendingRemindersResponse` (`reminders: Reminder[]`, missed or unacknowledged). Owner FH-93 |
+| POST | `/api/reminders/{reminderId}/acknowledge` | member:`household:read` | none | 204. Owner FH-94 |
+| GET | `/api/notification-settings` | member:`reminder:manage:own` | none | `NotificationSettingsResponse` (`NotificationSettings` plus `pushStatus`: `granted`, `denied`, `unsupported`, `not_asked`) |
+| PUT | `/api/notification-settings` | member:`reminder:manage:own` | `UpdateNotificationSettingsRequest` | `NotificationSettingsResponse` |
+
+Owners: `GET /api/reminders/pending` and `GET`, `PUT /api/notification-settings`: FH-93; devices routes: FH-72. `PUT /api/notification-settings` answers `VALIDATION_FAILED` when exactly one quiet-hours time is set or start equals end. A child calling either notification-settings route gets `FORBIDDEN`.
+
+Calendar connections
+
+| Method | Path | Auth | Request | Response |
+|---|---|---|---|---|
+| GET | `/api/sync-status` | member\|device:`household:read` | none | `SyncStatusResponse` (FH-81) |
+| GET | `/api/connections` | member:`connection:manage` | none | `ConnectionListResponse` |
+| POST | `/api/connections/google/start` | member:`connection:manage` | `StartGoogleConnectRequest` (`returnPath`: a single-slash local path, else 400 `VALIDATION_FAILED`) | `StartGoogleConnectResponse` (`authorizationUrl`) |
+| GET | `/api/connections/google/callback` | public (signed `state`) | query `code`, `state` | 302 to `<webOrigin><returnPath>`. Grants missing a calendar scope: 400 `CONNECTION_SCOPES_MISSING`. Another adult of the household already connected that Google account: 400 `VALIDATION_FAILED`, issue `account_already_connected` |
+| GET | `/api/connections/{connectionId}/calendars` | member:`connection:manage` | none | `RemoteCalendarListResponse` |
+| PUT | `/api/connections/{connectionId}/calendars` | member:`connection:manage` | `SelectCalendarsRequest` (`calendars`: `{ remoteCalendarId, showOnWall }[]`) | `ConnectionResponse` |
+| POST | `/api/connections/{connectionId}/sync` | member:`connection:manage` | none | `SyncRequestedResponse` (202) |
+| DELETE | `/api/connections/{connectionId}` | member:`connection:manage` | query `removeEvents` (`true` default; `false` answers 400 `VALIDATION_FAILED`) | 204. Owner FH-160 |
+| POST | `/api/hooks/google` | public (headers `X-Goog-Channel-Id`, `X-Goog-Channel-Token`; auth by the channel token, FH-83) | none | 200 with empty body, always |
+
+List document creation: the `DOC#lst_<id>` meta is created by the append Lambda on the first update, only if the `LIST#` item exists in the principal's household; otherwise 404 `NOT_FOUND` and nothing is stored. Item titles are at most `LIST_ITEM_TITLE_MAX_LENGTH`.
+
+R2 routes (names reserved, not built in the MVP): `POST /api/exports` (`export:run`), `DELETE /api/household` (starts the 30-day grace), `POST /api/household/restore`.
+
+Web routes (not API): `/` (Today), `/week`, `/calendar`, `/lists`, `/lists/<listId>`, `/settings`, `/join/<token>`, `/screen/setup`, `/screen/tips`, `/events/new` (query `date=YYYY-MM-DD`), `/events/:eventId`, `/events/:eventId/edit`, `/auth/callback`, `/signed-out`. `/calendar` takes `?view=day|week|month&date=YYYY-MM-DD` (default `view=day`, today's date in the viewer's zone) and `?event=<eventId>&occurrence=<occurrenceKey>&reminder=<reminderId>`, which opens the event detail through `openEventDetail(eventId, occurrenceKey)` (FH-48; link owner FH-94). `/settings` is screen U18; FH-72 and FH-93 render in it. Sign-in: see invite and member rules above.
+
+## 11. Errors
+
+Response shape for every non-2xx (`ErrorResponseSchema` in `core`):
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "endUtc must be after startUtc",
+    "requestId": "7f1c0e2a-4c5b-4c1a-9a3e-0d7d5c1f2b10",
+    "details": [{ "path": "endUtc", "issue": "before_start" }]
+  }
+}
+```
+
+- `code` is stable and in `ErrorCode` (a string union in `core`). `message` is English developer text. The UI shows `messages.errors.<code>` (section 16), never `message`.
+- `details` is optional: `{ path: string; issue: string }[]` for validation, otherwise an object with named fields. Issue names in use: `before_start`, `limit_reached` (path `members`), `adult_removal_not_supported`, `not_supported` (path `pin`), `account_already_connected`, `unrecognized_keys`.
+- A 429 from the API Gateway stage throttle passes through unchanged (no `ErrorResponse` body).
+
+| Code | HTTP | Meaning |
+|---|---|---|
+| `UNAUTHENTICATED` | 401 | no or invalid credentials |
+| `TOKEN_EXPIRED` | 401 | JWT expired; client refreshes |
+| `DEVICE_REVOKED` | 401 | device token no longer valid |
+| `FORBIDDEN` | 403 | principal lacks the permission |
+| `ADULT_CONFIRMATION_REQUIRED` | 403 | tablet action needs `X-Adult-Confirmation` |
+| `ADULT_CONFIRMATION_INVALID` | 403 | wrong PIN or expired token |
+| `NOT_FOUND` | 404 | no such item, or it belongs to another household |
+| `VALIDATION_FAILED` | 400 | body, query or path failed its schema or a rule |
+| `CONFLICT` | 409 | state changed; retry after reload |
+| `HOUSEHOLD_EXISTS` | 409 | user already has a household |
+| `LAST_ADULT` | 409 | cannot remove or demote the last adult |
+| `INVITE_NOT_FOUND` | 404 | token unknown |
+| `INVITE_EXPIRED` | 410 | past `expiresAt` |
+| `INVITE_USED` | 410 | already accepted or revoked |
+| `PAIRING_EXPIRED` | 410 | code older than 10 minutes |
+| `PAIRING_CODE_INVALID` | 404 | code not found |
+| `DOCUMENT_UPDATE_REJECTED` | 422 | rule check failed on an update. Text: `That change is not allowed. Your copy was reset to the latest version.` |
+| `DOCUMENT_TOO_LARGE` | 413 | update over 256 KB. Text: `That change is too large to save.` |
+| `CONNECTION_NEEDS_REAUTH` | 409 | provider sign-in expired or revoked |
+| `PROVIDER_ERROR` | 502 | Google or CalDAV failed |
+| `PROVIDER_RATE_LIMITED` | 503 | provider quota hit |
+| `RATE_LIMITED` | 429 | too many requests |
+| `INTERNAL` | 500 | unexpected |
+| `SERVICE_UNAVAILABLE` | 503 | dependency down |
+| `NETWORK` | none (client-side) | the browser could not reach the API; never sent by the server. `messages.errors.NETWORK` |
+| `CONNECTION_SCOPES_MISSING` | 400 | the adult did not allow every calendar permission |
+
+Handlers throw `AppError(code, details?)` from `packages/core/src/errors/`; one Hono `onError` maps it to the shape above. Unknown errors become `INTERNAL` and are logged with the `requestId`. Logs are JSON, one line each, with fields `level`, `requestId`, `householdId`, `route`, `code`; no tokens, no event contents.
+
+## 12. Feature flags
+
+DECIDED: no flag service and no env-driven flags. One constant object `FEATURE_FLAGS` in `packages/core/src/config/feature-flags.ts`, changed by code and deploy:
+
+| Flag | MVP value | Meaning |
+|---|---|---|
+| `emailReminders` | `false` | email fallback for reminders (R2) |
+| `smsReminders` | `false` | SMS reminders (not planned) |
+| `guestAccess` | `false` | `guest` role and sitter view (R2) |
+| `appleCalDavSync` | `false` | Apple connector (start of R2) |
+| `householdExport` | `false` | export routes (R2) |
+
+## 13. Environment variables and configuration
+
+Lambda variables (set by CDK; read only in `apps/api/src/config/`):
+
+| Variable | Value |
+|---|---|
+| `FH_STAGE` | `dev` |
+| `FH_REGION` | `us-east-1` |
+| `FH_TABLE_NAME` | `family-hub-dev-main` |
+| `FH_DOCUMENTS_BUCKET` | documents bucket name |
+| `FH_EXPORTS_BUCKET` | exports bucket name |
+| `FH_USER_POOL_ID` | Cognito pool id |
+| `FH_USER_POOL_CLIENT_ID` | Cognito app client id |
+| `FH_WEB_ORIGIN` | `https://<id>.cloudfront.net` (empty on the first deploy) |
+| `FH_REALTIME_HTTP_ENDPOINT` | AppSync Events HTTP host name, no `https://` (stack output `RealtimeHttpHost`) |
+| `FH_JOBS_QUEUE_URL` | SQS `jobs` |
+| `FH_REMINDER_QUEUE_URL` | SQS `reminder-send` |
+| `FH_GOOGLE_CLIENT_ID_PARAM` | `/family-hub/dev/google/client-id` |
+| `FH_GOOGLE_CLIENT_SECRET_NAME` | Secrets Manager secret `family-hub-dev/google-client-secret` |
+| `FH_VAPID_PUBLIC_PARAM` | `/family-hub/dev/vapid/public-key` |
+| `FH_VAPID_PRIVATE_PARAM` | `/family-hub/dev/vapid/private-key` |
+| `FH_VAPID_SUBJECT_PARAM` | `/family-hub/dev/vapid/subject` |
+| `FH_CONNECTION_PARAM_PREFIX` | `/family-hub/dev/connections` |
+| `FH_LOG_LEVEL` | `info` |
+
+Local and test only: `FH_DYNAMODB_ENDPOINT` (DynamoDB Local URL), `FH_TEST_TABLE_NAME`, `AWS_PROFILE=<admin-profile>` (deploys only). Soak test only, read only by `e2e/soak/soak-config.ts` (FH-88): `FH_SOAK_API_URL`, `FH_SOAK_COGNITO_DOMAIN`, `FH_SOAK_CLIENT_ID`, `FH_SOAK_REFRESH_TOKEN`, `FH_SOAK_GOOGLE_REFRESH_TOKEN`, `FH_SOAK_GOOGLE_CALENDAR_ID`, `FH_SOAK_SEED`.
+
+Web: the build has no stage-specific variables. The app loads `/config.json` (a `RuntimeConfig`, section 6) at start. The Web stack writes it at deploy. The Vite dev server proxies `/api` to `FH_DEV_API_URL` and serves a local `config.json` from `apps/web/public/config.dev.json`.
+
+Reading config: each package has one `config` module that reads and validates its inputs once with Zod (`loadApiConfig`, `loadWebConfig`). No other file reads `process.env`.
+
+## 14. Tests
+
+Runner: Vitest, Playwright for e2e, CDK `assertions` for infra. Vitest projects in `vitest.config.ts`: `unit` (node), `dom` (jsdom, for `apps/web/**` and `packages/ui/**` tests; FH-14 creates it), `integration`. Root `pnpm test` runs `unit`, `dom` and `test:tools`.
+
+| Kind | Location | File name | Notes |
+|---|---|---|---|
+| Unit | next to subject | `<subject>.test.ts`, `<subject>.test.tsx` | no network, no AWS |
+| Property | next to subject | `<subject>.property.test.ts` | `fast-check`; document convergence and recurrence |
+| Integration | next to subject | `<subject>.integration.test.ts` | DynamoDB Local; run by `pnpm test:integration` |
+| Isolation | `apps/api/src/isolation/` | `<resource>.isolation.test.ts` | cross-household access for every route, channel and snapshot prefix. Every route has an entry in `ROUTE_CASES` (`apps/api/src/isolation/route-cases.ts`, FH-33), and a registry test fails for a route that has none. Cross-household queries are allow-listed there (section 7) |
+| Infra | `infra/test/` | `<name>-stack.test.ts` | budget exists, log retention, no NAT, web bucket blocks public access, no IAM `*` action, table definition matches `tableDefinition` (drift test) |
+| E2E | `e2e/tests/` | `<feature>.spec.ts` | Playwright projects `desktop` (1280x800, Chromium), `phone` (390x844, WebKit), `tablet-landscape` (1180x820, WebKit). A file named `*-offline.spec.ts` runs on `desktop` only |
+| E2E fixtures | `e2e/fixtures/` | `<name>.ts` | named for what they set up (`signed-in-household.ts`) |
+| Screenshot baselines | `e2e/screenshots/<spec>/` | `<name>-<project>.png` | created in the CI container |
+| UI drafts | `docs/ui-drafts/<change>/` | `<screen>-desktop.png`, `<screen>-phone.png`, `<screen>-tablet-landscape.png` | approved by the repository owner before build |
+| Manual test cases | `docs/testing/manual/` | `<story-id>-<slug>.md` (example `F4-tablet-setup.md`); template `0000-template.md` | device checklists (iPad, Android tablet, iPhone, Android phone). Run evidence goes to `docs/testing/runs/` |
+| Test builders | `packages/core/src/testing/` | `build-<type>.ts`, exports `build<Type>` | public via `@family-hub/core/testing` |
+| Provider fixtures | `packages/connectors/src/google/fixtures/` | `<scenario>.json` | recorded responses; no live Google in CI |
+
+- Test names state the rule: `it('keeps 8:00 across a daylight saving change')`. `describe` is the subject's export name.
+- Tests do not read the real clock; they pass a fixed `Clock`.
+- A test file that touches AWS or the network is an integration test and must say so in its name.
+- CI workflows: `ci` in `.github/workflows/ci.yml`; `deploy` listens to `workflows: [ci]`, event `push`, branch `main`; `cdk-diff` runs on pull requests; `ui-drafts` is the UI draft gate.
+
+## 15. Naming of runtime resources (quick reference)
+
+| Thing | Name |
+|---|---|
+| DynamoDB table | `family-hub-dev-main` |
+| GSIs | `gsi1`, `gsi2` |
+| S3 buckets | `family-hub-dev-documents-<account>`, `family-hub-dev-exports-<account>`. The web bucket name is CDK-generated (output `WebBucketName`) |
+| Cognito pool, domain prefix, client | `family-hub-dev`, `family-hub-dev`, `web` |
+| AppSync Events API, namespace | `family-hub-dev-events`, `household` |
+| HTTP API | `family-hub-dev-api` |
+| Lambdas | `family-hub-dev-api`, `-dispatcher`, `-worker`, `-reminder-dispatcher`, `-reminder-sender`, `-reminder-topup`, `-audit`, `-purge` (R2), `-export-nightly`, `-realtime-authorizer` |
+| Queues | `family-hub-dev-jobs`, `family-hub-dev-jobs-dlq`, `family-hub-dev-reminder-send`, `family-hub-dev-reminder-send-dlq` |
+| Job types on `jobs` | `sync.calendar`, `google.channel.renew`, `doc.compact`. `JobMessageSchema` is in `packages/core/src/jobs/job-message.ts`. `sync.calendar` has optional `reason: 'hub_change' \| 'webhook' \| 'schedule'`, `eventId` and `attempt` (integer, default 1) (FH-82). `google.channel.renew` has `householdId`, `connectionId`, `remoteCalendarId` (FH-83) |
+| Schedules | `family-hub-dev-dispatch-5min`, `family-hub-dev-reminder-1min`, `family-hub-dev-reminder-topup-daily`, `family-hub-dev-purge-daily` (R2), `family-hub-dev-export-daily` |
+| SNS topic | `family-hub-dev-alarms` |
+| Alarms | `family-hub-dev-lambda-errors`, `family-hub-dev-lambda-throttles`, `family-hub-dev-api-5xx`, `family-hub-dev-queue-depth`, `family-hub-dev-api-error-logs` |
+| IAM roles (GitHub OIDC) | `family-hub-dev-github-deploy`, `family-hub-dev-github-diff` |
+| Secrets Manager | `family-hub-dev/google-client-secret` |
+| Browser storage | `localStorage` keys `family-hub.device`, `family-hub.tipsSeen`; IndexedDB database `family-hub` |
+| Budget | `family-hub-dev-monthly` |
+| Service worker | `/sw.js`; web app manifest `/manifest.webmanifest` |
+| Cache rules | `index.html`, `sw.js`, `config.json`: `no-cache`. Hashed assets: 1 year immutable |
+
+## 16. Language (i18n)
+
+DECIDED: English (`en-AU`) only for the MVP. No i18n library.
+- All user-visible text lives in one module: `packages/core/src/messages/en.ts`, a nested `as const` object (`messages.errors.FORBIDDEN`, `messages.tablet.offlineBanner`).
+- Components read text through `t('<dotted.key>')` from `packages/core/src/messages/translate.ts`. A string literal visible to a user inside `apps/web` or `packages/ui` fails lint (`no-restricted-syntax` rule configured in the lint issue), except test files.
+- Every `ErrorCode` has `messages.errors.<code>`, including `NETWORK`. A test asserts it.
+- `packages/core/src/messages/en.ts` and `translate.ts` are created by FH-130; every issue that adds keys edits those two files.
+- Keys added by this file: `messages.errors.NETWORK`, `messages.lists.groceryPresetTitle` = "Groceries", `messages.events.changedByGoogle` = "Google" (FH-84), and `messages.reminders.*`: `pickPerson` = "Choose at least one person.", `allDayOffsets` = "All-day events can only alert on the day or 1 day before.", `pastSingle` = "This time has passed. No alert will be sent.", `pastRepeat` = "The first alert time has passed. Later repeats will still alert.", and the `body` entries of FH-71.
+- Dates and times format with `Intl.DateTimeFormat('en-AU', ...)` through helpers in `core`; no hand-built date strings.
+- Adding a second language later means a second messages file and a `t` that picks by locale; keys do not change.
+
+## 17. Still open (use the recommendation)
+
+| # | Item | Recommendation |
+|---|---|---|
+| 1 | Adult confirmation on the tablet (section 5) | DECIDED: adult profile PIN, 5-minute token |
+| 2 | Calendar archive document | None in the MVP |
+| 3 | Event `notes` as `Y.Text` | Plain string in the MVP |
+| 4 | Budget kill-switch Lambda | Skip; alerts only |
+| 5 | Lambda runtime and sizes | DECIDED: `nodejs26.x`, `arm64`, 512 MB / 256 MB |
+| 6 | Loro instead of Yjs | Stay on Yjs unless the document spike says otherwise (the `SharedDocument` interface keeps it a one-package change) |
+| 7 | Custom domain | None; every URL here uses the default CloudFront origin |
+
+## Changes since v1
+
+- Node 22 -> 26 (`nodejs26.x`, `engines >=26 <27`). `vitest.workspace.ts` -> `vitest.config.ts`, projects `unit`, `dom`, `integration`. `.mjs` tools tested with `node --test`.
+- Docs: `docs/test-cases/` -> `docs/testing/manual/` plus `docs/testing/runs/`; added `docs/spikes/`.
+- Playwright sizes: `desktop` 1280x800, `phone` 390x844, `tablet-landscape` 1180x820; `*-offline.spec.ts` runs on `desktop` only.
+- Section 2.1 constants added (tablet, PIN and pairing, lists, reminders, household, event limits, Google sync, two-way, documents). `REMINDER_LOOKAHEAD_HOURS = 48` replaced by `REMINDER_HORIZON_DAYS = 56`.
+- Section 3: stack order changed (`Web` is 2, no dependency); `FamilyHub-dev-GithubOidc` added; spike stacks; `reminder-topup` Lambda and `reminder-topup-daily` schedule; SNS topic `family-hub-dev-alarms`; Google client secret in Secrets Manager; spike SSM path; outputs `RealtimeHttpHost`, `RealtimeRealtimeHost`, `WebBucketName`, `DeployRoleArn`, `DiffRoleArn`; VAPID subject is the CloudFront URL; Lambda runtime DECIDED.
+- Section 4: token hashing drops `fhd_`; `googleEventIdFor`; colour is one of 8 palette values. New 4.1 UI tokens and tiers (from `design/tokens.css`).
+- Section 5: PIN confirmation DECIDED; screen device unpairs itself with `X-Adult-Confirmation`; device token in `localStorage`, ADR owner FH-55.
+- Section 6: `Invite`, `EventOccurrence`, `Connector`, `RemoteCalendar`, `ConnectionRef`, `PullRequest`, `PullResult`, `RemoteCalendarListResponse`, `SyncStatusResponse`; sync status values; `disconnected`; quiet-hours validity.
+- Section 7: login lock, rate limit, PIN fields, `REMTOPUP#` on `RECUR#`, `baseAt`, `fhEventId`, key builder names, cross-household queries, projectors in the append transaction, drift test.
+- Section 8: midnight refresh at 00:00 `homeTz` with 0 to 60 s delay; `entity.changed` for lists; `useSyncStatus`, `usePresence`; authorizer modes.
+- Section 9: `SharedDocument` parameter shapes, `DocumentProjector`, `AppendUpdateResponse`, tombstones never purged, daily copy tag `retention=daily`, FH-155, `sync.calendar` run order, `expandRecurrence` and `UNTIL`.
+- Section 10: `GET /api/sync-status`; `DELETE /api/connections/{id}` query; Google start and callback errors; list creation rules; invite and member rules; `pin` on the profile route; device route owners; docs routes; notification-settings validation; new web routes; stage-throttle 429.
+- Section 11: `NETWORK`, `CONNECTION_SCOPES_MISSING`; document error texts; validation issue names.
+- Sections 13 to 16: `FH_GOOGLE_CLIENT_SECRET_NAME`, `FH_SOAK_*`, CI workflow names, `ROUTE_CASES`, resource names, job message fields, message keys and `en.ts` owner (FH-130).
+- Section 17: rows 1 and 5 DECIDED. `purge` Lambda is R2.

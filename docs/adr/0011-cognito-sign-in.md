@@ -1,0 +1,25 @@
+# 0011. Sign in with Cognito and Google
+
+Status: accepted
+Date: 2026-12-30
+Decided by: the repository owner
+
+## Context
+
+Adults have Google accounts. Children can have profiles with no account. Raised in #74.
+
+## Options
+
+| Option | For | Against |
+|---|---|---|
+| Cognito user pool, Essentials tier, Google federation, email code | Free to 10,000 monthly users. Works with JWT checks | Login pages partly styleable. Settings are hard to change later |
+| Own auth in Lambda | Full control of every detail | Own email-link flow, token signing and session code |
+| Other managed auth (Clerk, Auth0, Supabase) | Managed | Another vendor and cost outside AWS |
+
+## Decision
+
+Cognito Essentials with Google federation and an email one-time code as backup. Household and role data live in DynamoDB. The tablet pairs with its own scoped device token, not Cognito.
+
+## Consequences
+
+Sign-in pages use the Cognito prefix domain. Keep identity data minimal, because custom attributes cannot be removed. The redirect from an iOS Home Screen app needs a spike check.
