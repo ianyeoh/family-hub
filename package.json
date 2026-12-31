@@ -21,6 +21,7 @@
     "perf:bundle": "node tools/check-bundle-size.mjs",
     "perf:lighthouse": "lhci autorun --config=lighthouserc.cjs",
     "e2e": "pnpm --filter @family-hub/e2e test",
+    "e2e:update-screenshots": "docker run --rm --ipc=host -v \"$PWD\":/work -w /work mcr.microsoft.com/playwright:v1.66.1-jammy sh -c \"npm install -g pnpm@12.31.0 && pnpm install --frozen-lockfile && pnpm e2e --grep @screenshot --update-snapshots\"",
     "e2e:install": "pnpm --filter @family-hub/e2e exec playwright install --with-deps chromium webkit",
     "prepare": "husky",
     "cdk:synth": "pnpm --filter @family-hub/infra exec cdk synth -c stage=dev",

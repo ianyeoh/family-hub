@@ -14,6 +14,7 @@ Closes #
 - Approved drafts: `docs/ui-drafts/<change>/`
 - Built screenshots at desktop, phone and tablet landscape: attached below
 - Agreed by the repository owner on:
+- [ ] Drafts are in docs/ui-drafts, or the label no-ui-change is set
 
 ## How it was tested
 
