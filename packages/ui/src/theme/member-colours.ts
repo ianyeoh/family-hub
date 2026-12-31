@@ -1,0 +1,19 @@
+export type MemberColourName =
+  'poppy' | 'ochre' | 'cobalt' | 'sky' | 'plum' | 'slate' | 'violet' | 'teal'
+
+export type MemberColour = { readonly name: MemberColourName; readonly hex: string }
+
+export const MEMBER_COLOURS: readonly MemberColour[] = [
+  { name: 'poppy', hex: '#a83412' },
+  { name: 'ochre', hex: '#a47500' },
+  { name: 'cobalt', hex: '#2d5d9a' },
+  { name: 'sky', hex: '#2f86c4' },
+  { name: 'plum', hex: '#9b3875' },
+  { name: 'slate', hex: '#677a99' },
+  { name: 'violet', hex: '#5b40a9' },
+  { name: 'teal', hex: '#227b62' },
+]
+
+export function resolveMemberColour(colour: string): MemberColourName | null {
+  return MEMBER_COLOURS.find(({ hex }) => hex === colour)?.name ?? null
+}

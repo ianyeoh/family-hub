@@ -1,9 +1,8 @@
 import { CircleCheck, Info, OctagonX, TriangleAlert } from 'lucide-react'
 import type { CSSProperties, ReactElement } from 'react'
 import { Toaster as Sonner, type ToasterProps } from 'sonner'
+import { useTheme } from '../theme/use-theme'
 import { Spinner } from './spinner'
-
-type ThemeName = 'system' | 'light' | 'dark'
 
 const TOAST_STYLE: CSSProperties & Record<`--${string}`, string> = {
   '--normal-bg': 'var(--surface-raised)',
@@ -15,13 +14,12 @@ const TOAST_STYLE: CSSProperties & Record<`--${string}`, string> = {
   fontFamily: 'var(--font-sans)',
 }
 
-function Toaster({
-  theme,
-  ...props
-}: Omit<ToasterProps, 'theme'> & { theme: ThemeName }): ReactElement {
+function Toaster(props: Omit<ToasterProps, 'theme'>): ReactElement {
+  const { preference } = useTheme()
+
   return (
     <Sonner
-      theme={theme}
+      theme={preference}
       className="toaster group"
       icons={{
         success: <CircleCheck className="size-(--icon-s)" />,
