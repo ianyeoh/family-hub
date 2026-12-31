@@ -5,7 +5,9 @@
     "tokens.test.ts",
     "no-hex-in-components.test.ts",
     "token-scopes.ts",
-    "contrast-ratio.ts"
+    "contrast-ratio.ts",
+    "member-contrast.test.ts",
+    "member-colours-sync.test.ts"
   ],
   "exclude": []
 }

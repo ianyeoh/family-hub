@@ -1,13 +1,18 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { toast } from 'sonner'
+import { ThemeProvider } from '../theme/theme-provider'
 import { Toaster } from './sonner'
 
 afterEach(cleanup)
 
 describe('FH-15 toaster', () => {
   it('sizes toast text from the type scale and layers it on the toast token', async () => {
-    const { container } = render(<Toaster theme="light" />)
+    const { container } = render(
+      <ThemeProvider>
+        <Toaster />
+      </ThemeProvider>,
+    )
 
     act(() => {
       toast('Saved', { description: 'Shopping list' })
@@ -20,5 +25,23 @@ describe('FH-15 toaster', () => {
     expect(description.className).toContain('text-body!')
     expect(toaster?.style.zIndex).toBe('var(--z-toast)')
     expect(toaster?.style.fontFamily).toBe('var(--font-sans)')
+  })
+
+  it('follows the stored theme preference', async () => {
+    localStorage.setItem('fh.theme', 'dark')
+    render(
+      <ThemeProvider>
+        <Toaster />
+      </ThemeProvider>,
+    )
+
+    act(() => {
+      toast('Saved')
+    })
+    await screen.findByText('Saved')
+
+    const toaster = document.querySelector('[data-sonner-toaster]')
+    expect(toaster?.getAttribute('data-sonner-theme')).toBe('dark')
+    localStorage.clear()
   })
 })
