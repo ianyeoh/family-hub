@@ -20,6 +20,8 @@ Workflow: `.github/workflows/ci.yml`, named `ci`. It runs on every pull request 
 | `axe` | `pnpm e2e --grep @axe` | #22 | live |
 | `synth` | `pnpm cdk:synth` | none yet | live |
 
+A second workflow, `.github/workflows/dependabot-report.yml`, runs after `ci` on a Dependabot pull request. It writes the changed packages, semver level, changelog link, the policy that applies and the result of each CI job to the run summary. It warns when `pnpm-lock.yaml` did not change.
+
 Each later issue adds its job to `ci.yml` and changes its row to `live`.
 
 The job names are the required checks the repository owner reads on a pull request.
