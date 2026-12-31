@@ -21,4 +21,4 @@ jobs:
       - env:
           BASE_REF: ${{ github.base_ref }}
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
-        run: node tools/check-ui-drafts.mjs --files "$(git diff --name-only "origin/$BASE_REF...HEAD" | paste -sd, -)" --labels "$LABELS"
+        run: node tools/check-ui-drafts.mjs --base "origin/$BASE_REF" --labels "$LABELS"

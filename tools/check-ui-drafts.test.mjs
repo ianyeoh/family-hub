@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
-import { hasDrafts, needsDrafts } from './check-ui-drafts.mjs'
+import { changedFiles, hasDrafts, needsDrafts } from './check-ui-drafts.mjs'
 
 const SCRIPT = new URL('./check-ui-drafts.mjs', import.meta.url).pathname
 const HOME_SCREEN = 'apps/web/src/screens/home/home-screen.tsx'
@@ -66,5 +69,92 @@ describe('F20 UI draft gate', () => {
     const result = runCli('--files', HOME_SCREEN, '--labels', 'bug,no-ui-change')
 
     assert.equal(result.status, 0)
+  })
+
+  it('ignores a directory named like a test and still checks its files', () => {
+    assert.equal(needsDrafts(['apps/web/src/x.test.d/a.tsx']), true)
+  })
+
+  it('ignores a test file whose directory is also named like a test', () => {
+    assert.equal(needsDrafts(['apps/web/src/x.test.d/a.test.tsx']), false)
+  })
+})
+
+describe('F20 UI draft gate against git', () => {
+  const git = (cwd, ...args) => {
+    const result = spawnSync(
+      'git',
+      [
+        '-c',
+        'user.name=t',
+        '-c',
+        'user.email=t@example.test',
+        '-c',
+        'commit.gpgsign=false',
+        ...args,
+      ],
+      { cwd, encoding: 'utf8' },
+    )
+    assert.equal(result.status, 0, result.stderr)
+  }
+  const write = (cwd, file) => {
+    mkdirSync(dirname(join(cwd, file)), { recursive: true })
+    writeFileSync(join(cwd, file), file)
+  }
+  const makeRepo = (before, change) => {
+    const cwd = mkdtempSync(join(tmpdir(), 'ui-drafts-'))
+    git(cwd, 'init', '-q', '-b', 'main')
+    before.forEach((file) => write(cwd, file))
+    write(cwd, 'README.md')
+    git(cwd, 'add', '.')
+    git(cwd, 'commit', '-q', '-m', 'base')
+    git(cwd, 'checkout', '-q', '-b', 'topic')
+    change(cwd)
+    git(cwd, 'add', '-A')
+    git(cwd, 'commit', '-q', '-m', 'change')
+    return cwd
+  }
+  const runIn = (cwd, base) =>
+    spawnSync(process.execPath, [SCRIPT, '--base', base, '--labels', ''], { cwd, encoding: 'utf8' })
+
+  it('fails a UI file with a non-ASCII name and no drafts', () => {
+    const cwd = makeRepo([], (dir) => write(dir, 'apps/web/src/\u00e9.tsx'))
+
+    const result = runIn(cwd, 'main')
+    rmSync(cwd, { recursive: true, force: true })
+
+    assert.equal(result.status, 1)
+  })
+
+  it('lists a non-ASCII path unquoted', () => {
+    const cwd = makeRepo([], (dir) => write(dir, 'apps/web/src/\u00e9.tsx'))
+
+    const files = changedFiles('main', cwd)
+    rmSync(cwd, { recursive: true, force: true })
+
+    assert.deepEqual(files, ['apps/web/src/\u00e9.tsx'])
+  })
+
+  it('fails when git diff fails', () => {
+    const cwd = makeRepo([], (dir) => write(dir, 'a.md'))
+
+    const result = runIn(cwd, 'missing-ref')
+    rmSync(cwd, { recursive: true, force: true })
+
+    assert.notEqual(result.status, 0)
+    assert.match(result.stderr, /git diff failed/)
+  })
+
+  it('fails a UI file moved out of UI source with no drafts', () => {
+    const cwd = makeRepo(['apps/web/src/a.tsx'], (dir) =>
+      renameSync(join(dir, 'apps/web/src/a.tsx'), join(dir, 'a.tsx')),
+    )
+
+    const files = changedFiles('main', cwd)
+    const result = runIn(cwd, 'main')
+    rmSync(cwd, { recursive: true, force: true })
+
+    assert.deepEqual([...files].sort(), ['a.tsx', 'apps/web/src/a.tsx'])
+    assert.equal(result.status, 1)
   })
 })
