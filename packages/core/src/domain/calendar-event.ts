@@ -6,8 +6,7 @@ import type { LocalDate } from './local-date'
 import type { TimeZoneId } from './time-zone-id'
 
 export type EventSource =
-  | { kind: 'native' }
-  | { kind: 'google'; connectionId: ConnectionId; remoteCalendarId: string }
+  { kind: 'native' } | { kind: 'google'; connectionId: ConnectionId; remoteCalendarId: string }
 
 export type ReminderOffsetMinutes = 0 | 15 | 60 | 1440
 

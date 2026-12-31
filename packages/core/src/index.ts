@@ -54,6 +54,14 @@ export type {
   TimedEvent,
 } from './domain/calendar-event'
 export type { ListItem } from './domain/list-item'
-export type { DocumentChange, EventFieldChanges, ItemFieldChanges } from './documents/document-change'
+export type {
+  DocumentChange,
+  EventFieldChanges,
+  ItemFieldChanges,
+} from './documents/document-change'
 export type { SharedDocument } from './documents/shared-document'
-export { createSharedDocument } from './documents/create-shared-document'
+export {
+  createSharedDocument,
+  type CreateSharedDocumentOptions,
+  type DocumentActor,
+} from './documents/create-shared-document'

@@ -13,7 +13,7 @@ export function stepClock(): Clock {
   let tick = 0
   const start = Date.parse('2026-02-01T00:00:00.000Z')
   return {
-    now: () => {
+    now: (): string => {
       tick += 1
       return new Date(start + tick * 1000).toISOString()
     },
@@ -35,9 +35,25 @@ export function deliver(target: SharedDocument, updates: Uint8Array[]): void {
 }
 
 export function buildAllDayEvent(overrides: Partial<AllDayEvent> = {}): AllDayEvent {
-  const { startUtc, endUtc, tz, ...rest } = buildCalendarEvent()
-  void startUtc
-  void endUtc
-  void tz
-  return { ...rest, allDay: true, startDate: '2026-03-01', endDate: '2026-03-02', ...overrides }
+  const base = buildCalendarEvent()
+  return {
+    id: base.id,
+    title: base.title,
+    memberId: base.memberId,
+    location: base.location,
+    notes: base.notes,
+    recurrence: base.recurrence,
+    reminders: base.reminders,
+    source: base.source,
+    createdBy: base.createdBy,
+    createdAt: base.createdAt,
+    lastChangedBy: base.lastChangedBy,
+    lastChangedAt: base.lastChangedAt,
+    deleted: base.deleted,
+    deletedAt: base.deletedAt,
+    allDay: true,
+    startDate: '2026-03-01',
+    endDate: '2026-03-02',
+    ...overrides,
+  }
 }

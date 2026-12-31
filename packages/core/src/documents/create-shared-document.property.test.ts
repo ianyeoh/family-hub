@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { toEventId, toListItemId } from '../domain/event-id'
 import { buildCalendarEvent } from '../testing/build-calendar-event'
@@ -79,10 +79,15 @@ function openCopies(kind: Kind, base: Uint8Array[]): SharedDocument[] {
   })
 }
 
-function edit(kind: Kind, ops: Op[]): { base: Uint8Array[]; copies: SharedDocument[]; sent: Uint8Array[] } {
+function edit(
+  kind: Kind,
+  ops: Op[],
+): { base: Uint8Array[]; copies: SharedDocument[]; sent: Uint8Array[] } {
   const base = baseUpdates(kind)
   const copies = openCopies(kind, base)
-  const sent = ops.map((op) => copies[op.copy]?.applyLocalChange(changeFor(kind, op)) ?? new Uint8Array())
+  const sent = ops.map(
+    (op) => copies[op.copy]?.applyLocalChange(changeFor(kind, op)) ?? new Uint8Array(),
+  )
   return { base, copies, sent }
 }
 
@@ -93,8 +98,8 @@ function sync(copies: SharedDocument[], sent: Uint8Array[]): void {
 describe(`shared document properties (seed ${String(SEED)}, ${String(RUNS)} runs)`, () => {
   const params = { seed: SEED, numRuns: RUNS }
 
-  it('ends equal on three copies after random concurrent edits', () => {
-    fc.assert(
+  it('ends equal on three copies after random concurrent edits', async () => {
+    await fc.assert(
       fc.property(kindArb, opsArb, (kind, ops) => {
         const { copies, sent } = edit(kind, ops)
         sync(copies, sent)
@@ -105,8 +110,8 @@ describe(`shared document properties (seed ${String(SEED)}, ${String(RUNS)} runs
     )
   })
 
-  it('ends equal when the same updates are applied twice', () => {
-    fc.assert(
+  it('ends equal when the same updates are applied twice', async () => {
+    await fc.assert(
       fc.property(kindArb, opsArb, (kind, ops) => {
         const { copies, sent } = edit(kind, ops)
         const [once, twice] = copies
@@ -120,9 +125,9 @@ describe(`shared document properties (seed ${String(SEED)}, ${String(RUNS)} runs
     )
   })
 
-  it('ends equal when the same updates are applied in any order', () => {
+  it('ends equal when the same updates are applied in any order', async () => {
     const keysArb = fc.array(fc.double({ noNaN: true }), { minLength: MAX_OPS, maxLength: MAX_OPS })
-    fc.assert(
+    await fc.assert(
       fc.property(kindArb, opsArb, keysArb, (kind, ops, keys) => {
         const { copies, sent } = edit(kind, ops)
         const [ordered, shuffled] = copies
@@ -139,18 +144,20 @@ describe(`shared document properties (seed ${String(SEED)}, ${String(RUNS)} runs
     )
   })
 
-  it('loads the same state from encodeState as from the full update history', () => {
-    fc.assert(
+  it('loads the same state from encodeState as from the full update history', async () => {
+    await fc.assert(
       fc.property(kindArb, opsArb, (kind, ops) => {
         const { base, copies, sent } = edit(kind, ops)
         sync(copies, sent)
         const replayed = openCopy(docIdFor(kind), 'cli_replay', MEMBER_B)
         deliver(replayed, [...base, ...sent])
+        const state = copies[0]?.encodeState()
+        if (!state) throw new Error('missing copy')
         const loaded = createSharedDocument({
           docId: docIdFor(kind),
           clock: { now: () => '2026-03-01T00:00:00.000Z' },
           actor: { memberId: MEMBER_B, clientId: 'cli_loaded' },
-          state: copies[0]?.encodeState(),
+          state,
         })
         expect(read(loaded)).toEqual(read(replayed))
       }),
