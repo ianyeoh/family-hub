@@ -21,7 +21,7 @@ expected:
   4. The event detail opens and shows the title `Smoke event 004`.
   5. The edit control is disabled and does not open the event form when selected.
   6. The throttling list shows No throttling.
-  7. The offline notice is gone and a last-updated time shows the current time.
+  7. The offline notice is gone and a last-updated time within 1 minute of the clock shows.
 evidence: screenshots after step 3 and after step 5, named MT-SMOKE-004-3.png and MT-SMOKE-004-5.png
 result: not run
 tested_by: not run

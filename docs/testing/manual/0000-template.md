@@ -9,6 +9,6 @@ steps:
 expected:
   1. <observable result>
 evidence: <which step is screenshotted, named MT-<story>-<nn>-<step>.png>
-result: pass | fail
+result: pass | fail | not run
 tested_by: <session>
 commit: <sha>

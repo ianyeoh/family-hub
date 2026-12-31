@@ -24,7 +24,7 @@ expected:
   5. The title field shows `Smoke event 003`.
   6. The start field shows the next full hour of today.
   7. Window A shows `Smoke event 003` on the Today screen.
-  8. Window B shows `Smoke event 003` at the same time as in window A, with no reload.
+  8. Window B lists `Smoke event 003` 10 seconds or less after step 7, with no reload.
   9. Both windows no longer show `Smoke event 003`.
 evidence: screenshots of window A after step 7 and of window B after step 8, named MT-SMOKE-003-7.png and MT-SMOKE-003-8.png
 result: not run

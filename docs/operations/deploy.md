@@ -4,17 +4,17 @@ The dev stage runs in `us-east-1`. Prod does not exist yet. The `prod` stage fai
 
 ## Pipeline
 
-Added by #26. The pipeline holds no AWS keys. It assumes an AWS role through GitHub OIDC.
+Planned, added by #26. None of the workflows or roles below exist yet. The pipeline will hold no AWS keys. It will assume an AWS role through GitHub OIDC.
 
-| Workflow | Trigger | What it does |
-|---|---|---|
-| `ci` | Pull request and push to `main` | Lint, typecheck, tests, build. See `ci.md` |
-| `cdk-diff` | Pull request | Assumes the read-only role `family-hub-dev-github-diff`, runs `pnpm cdk:diff` and writes the result to the job summary |
-| `deploy` | `ci` completes on a push to `main` | Assumes `family-hub-dev-github-deploy` in the `dev` environment and runs `cdk deploy` for the stacks it lists, then checks that the web origin answers |
+| Workflow | State | Trigger | What it does |
+|---|---|---|---|
+| `ci` | exists | Pull request and push to `main` | Lint, typecheck, tests, build. See `ci.md` |
+| `cdk-diff` | planned | Pull request | Assumes the read-only role `family-hub-dev-github-diff`, runs `pnpm cdk:diff` and writes the result to the job summary |
+| `deploy` | planned | `ci` completes on a push to `main` | Assumes `family-hub-dev-github-deploy` in the `dev` environment and runs `cdk deploy` for the stacks it lists, then checks that the web origin answers |
 
 - A merge to `main` deploys only when `ci` succeeds.
-- The role ARNs are the repository variables `AWS_DEPLOY_ROLE_ARN` and `AWS_DIFF_ROLE_ARN`. They are the stack outputs `DeployRoleArn` and `DiffRoleArn`.
-- The pipeline never deploys `FamilyHub-dev-GithubOidc` or `FamilyHub-dev-Budget`. An administrator deploys those by hand.
+- Planned: the role ARNs are the repository variables `AWS_DEPLOY_ROLE_ARN` and `AWS_DIFF_ROLE_ARN`. They will be the stack outputs `DeployRoleArn` and `DiffRoleArn`.
+- The pipeline will never deploy `FamilyHub-dev-GithubOidc` or `FamilyHub-dev-Budget`. An administrator deploys those by hand.
 - No stack is created per pull request.
 
 ## Preview the changes

@@ -2,7 +2,6 @@
 
 Status: proposed
 Date: 2026-12-30
-Decided by: the repository owner
 
 ## Context
 
@@ -18,7 +17,7 @@ Stored secrets are the Google client secret, push keys and one Google refresh to
 
 ## Decision
 
-SecureString parameters hold stage secrets and, for now, one parameter per linked account, cached in the Lambda.
+SecureString parameters hold stage secrets, except the Google client secret, which is in Secrets Manager. They also hold, for now, one parameter per linked account, cached in the Lambda.
 
 ## Consequences
 

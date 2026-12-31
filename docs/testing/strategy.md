@@ -14,7 +14,7 @@ A `describe` block carries the story id: `describe('F11 shared lists', ...)`. A 
 | isolation | `apps/api/src/isolation/` | `<resource>.isolation.test.ts` |
 | infra | `infra/test/` | `<name>-stack.test.ts` |
 | e2e | `e2e/tests/` | `<feature>.spec.ts`, offline cases in `<feature>-offline.spec.ts` |
-| manual | `docs/testing/manual/` | `<story-id>-<slug>.md`, smoke cases `SMOKE-<nn>-<slug>.md` |
+| manual | `docs/testing/manual/` | `<story-id>-<slug>.md`, smoke cases `SMOKE-<nnn>-<slug>.md` |
 | device | `docs/testing/manual/`, run per `release-checklist.md` | same files as manual, on the devices in `device-matrix.md` |
 
 Evidence of a manual or device run goes to `docs/testing/runs/<YYYY-MM-DD>-<commit>/`.
