@@ -21,13 +21,16 @@ No settings screen exists yet. A second open tab keeps its theme until reload, b
 
 ## Member colours
 
-`MEMBER_COLOURS` lists the eight `--member-<name>` triples of `tokens.css` in file order. `hex` is the light value and is what `Profile.colour` stores. `resolveMemberColour` maps a stored hex to a name, or `null`.
+`Profile.colour` is any lower-case `#rrggbb` that passes the rules in CONTRACTS section 4.2. There is no preset palette and no shape. A member is shown by colour, avatar (photo when set, else the initial) and name.
 
-`MemberBadge` shows a circle with the first letter, a small shape badge at its bottom right corner, a bar and the full name. Colour, shape and initial or name always show together, so colour is never the only signal, and members with the same initial differ by shape. `shape` in `MEMBER_COLOURS` is the `clip-path` of the design kit. An unknown colour uses `--neutral-chip` and `--neutral-chip-ink` and has no shape badge.
+`packages/core` holds `MemberColourSchema`, `adjustMemberColour`, `memberTextColour`, `memberTouchFill`, `memberTokens`, `colourDistance` and `suggestMemberColour`. The web app sets `--m`, `--m-soft`, `--m-ink`, `--m-on` and `--m-fill` on each member's elements from `memberTokens`. Components use only these variables. An unknown or missing colour uses `--neutral-chip` and `--neutral-chip-ink`.
+
+`MemberColourPicker` in `packages/ui` is the one colour control. It holds the saturation and brightness area, the hue slider, the hex field, the avatar preview, the adjusted note and the close-colour warning. U2, U3 and U4 use it.
+
+`MEMBER_COLOURS` (#21) is removed when #43 lands, together with the `--member-<name>` tokens, `.m-<name>` classes, `resolveMemberColour` and the shape badge of `MemberBadge`. The default colour comes from `suggestMemberColour`, not from a list.
 
 ## Checks
 
-- `member-contrast.test.ts`: ink on soft and on `--bg` at least 4.5:1, base on `--bg` and `--surface` at least 3:1, in both themes. A token missing from the dark block fails the test.
+- `member-colour.test.ts` (`core`): the fixed vectors of CONTRACTS section 4.2, and for 1,000 random colours: the adjusted colour has 3:1 on all four surfaces, the initial has 4.5:1, the touch fill has 7:1, ink on soft has 4.5:1.
 - `dark-scopes-match.test.ts`: the `prefers-color-scheme` dark block equals the `[data-theme="dark"]` block.
-- `member-colours-sync.test.ts`: the hex list matches `tokens.css`.
 - `e2e/tests/theme.spec.ts`: the `body` background follows the device and the stored value. With the app bundle held back, `data-theme` and the `body` background already match the stored value.

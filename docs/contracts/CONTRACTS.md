@@ -128,7 +128,7 @@ Deploy order and what each owns:
 | Timed event | `startUtc`, `endUtc` (instants) plus `tz` (the zone the person meant). Recurrence is expanded in `tz` so 8:00 stays 8:00 across daylight saving |
 | All-day event | `startDate`, `endDate` (inclusive local dates), no `tz`, no instants |
 | Occurrence key | timed: the original `startUtc`. All-day: the original `startDate`. Used as `RecurrenceId` |
-| Colour | `#RRGGBB`, lower-case hex, one of the 8 member palette values (section 4.1). The UI maps the stored hex to the member colour name and renders that name's token for the active theme |
+| Colour | `MemberColour`: `#rrggbb`, lower-case hex, any value that passes the member colour rules (section 4.2). One stored value serves both themes |
 | Locale | `en-AU`. Week starts per `Household.weekStartsOn` (default `1`, Monday) |
 | Binary on the wire | base64 (standard alphabet, padded) in JSON fields named `update`, `snapshot`. `snapshot` is the raw Yjs state; stored snapshots are gzip chunks |
 | Money, counts | not used in the MVP |
@@ -159,9 +159,29 @@ Source of truth: `design/tokens.css` (copied to `packages/ui/src/tokens/tokens.c
 
 - Fine-pointer values between 700 and 1239 px: meta 0.875, body 1, title 1.25, head 1.625, display 2.375 (rem). Only these five `--fs-*` sizes exist; add no sixth.
 - Spacing `--space-1` to `--space-6` (4, 8, 12, 16, 24, 32 px). Radius `--radius-s` 8 and `--radius-m` 16. Edge padding `--edge`. Layout widths `--nav-w` 248, `--rail-w` 128 (168 wall), `--tabbar-h` 64 (80 coarse).
-- Member palette (8 names, each with `--member-<name>`, `-soft`, `-ink`, set by `.m-<name>`; shared items use `.m-family`). Stored `Profile.colour` is the light-theme solid: `poppy #a83412`, `ochre #a47500`, `cobalt #2d5d9a`, `sky #2f86c4`, `plum #9b3875`, `slate #677a99`, `violet #5b40a9`, `teal #227b62`.
+- Member colours are not tokens. Each member's `Profile.colour` sets `--m`, `--m-soft`, `--m-ink`, `--m-on` and `--m-fill` on that member's elements at runtime (section 4.2). Shared items use `.m-family`.
 - Themes: light, dark (`data-theme="dark"` or the system setting). Motion tokens `--dur-1` to `--dur-3` drop to 0.01 ms under `prefers-reduced-motion`.
 - Where `design/DESIGN-LANGUAGE.md` and `design/tokens.css` differ (its colour hex values, a `rose` member colour, the tablet font table), `tokens.css` wins.
+
+### 4.2 Member colour
+
+Each member is shown by colour, avatar (photo when set, else the initial) and name. Members have no shape. Colour is never the only cue (WCAG 2.2 SC 1.4.1): small chips and dots show the initial in the member colour, or the photo where there is room.
+
+| Rule | Value |
+|---|---|
+| Stored form | `#rrggbb`, lower-case. Schema `MemberColourSchema` in `packages/core/src/domain/member-colour.ts` |
+| Surfaces | `--surface` and `--bg` in both themes: light `#fffcf7` and `#f5f0e6`, dark `#211d19` and `#171411`. The binding pair is light `--bg` and dark `--surface` |
+| Minimum contrast | 3:1 against all four surfaces (WCAG 2.2 SC 1.4.11, non-text contrast) |
+| Adjusting | `adjustMemberColour(hex)`: keep HSL hue and saturation, move lightness in steps of 0.001, nearest first, until all four checks pass. A passing colour is returned unchanged |
+| Initial text | `memberTextColour(hex)`: `#000000` or `#ffffff`, whichever has the higher contrast with the colour. Every passing colour gives at least 4.5:1 |
+| Avatar fill | Elsewhere the fill is the stored colour: black or white text on any passing colour is at least 4.5:1. On a coarse pointer (tablet and wall) the initial needs 7:1. `memberTouchFill(hex)` keeps HSL hue and saturation and moves lightness in steps of 0.001, up for black text and down for white, until the initial reaches 7:1. The ring keeps the stored colour, which carries the 3:1 rule |
+| Soft and ink | `--m-soft` is 16 % of the colour over `--surface`. `--m-ink` is the colour moved in lightness until 4.5:1 on `--m-soft` (7:1 on tablet and wall). `memberTokens(hex, theme, tier)` computes all five values |
+| Too close | `colourDistance(a, b)` is CIEDE2000. Under `MEMBER_COLOUR_MIN_DISTANCE` (10) to a member who is not removed, the form shows "Close to <name>'s colour." Save is still allowed |
+| Default | `suggestMemberColour(existing)`: of 24 hues (every 15 degrees, saturation 0.65, lightness 0.40, each adjusted), the one with the largest smallest distance to the existing colours. With no members: hue 215, `#2967bd` |
+
+- A colour that is not lower-case `#rrggbb` answers 400 `VALIDATION_FAILED`, issue `invalid_format`. A colour under 3:1 on any of the four surfaces answers issue `low_contrast`. Path is `colour` or `profile.colour`. The web form sends only adjusted values.
+- `core` holds these functions, so the API and the web app agree. Fixed test vectors: `#f2d94e` adjusts to `#a18a0c`; `#3a6fae` is unchanged; `#ffffff` adjusts to `#8a8a8a`; `#000000` adjusts to `#686868`; `#ffffff` to `#000000` is distance 100.
+- A stored colour from the eight presets of #21 stays valid when it passes. One that fails is shown adjusted and saved adjusted on the next profile save.
 
 ## 5. Roles and permissions
 
@@ -243,7 +263,7 @@ interface Member {
 interface Profile {
   memberId: MemberId
   displayName: string
-  colour: Colour
+  colour: MemberColour
   avatarKey: string | null
   hasPin: boolean
 }
@@ -775,7 +795,7 @@ Response shape for every non-2xx (`ErrorResponseSchema` in `core`):
 ```
 
 - `code` is stable and in `ErrorCode` (a string union in `core`). `message` is English developer text. The UI shows `messages.errors.<code>` (section 16), never `message`.
-- `details` is optional: `{ path: string; issue: string }[]` for validation, otherwise an object with named fields. Issue names in use: `before_start`, `limit_reached` (path `members`), `adult_removal_not_supported`, `not_supported` (path `pin`), `account_already_connected`, `unrecognized_keys`.
+- `details` is optional: `{ path: string; issue: string }[]` for validation, otherwise an object with named fields. Issue names in use: `before_start`, `invalid_format` and `low_contrast` (member colour, section 4.2), `limit_reached` (path `members`), `adult_removal_not_supported`, `not_supported` (path `pin`), `account_already_connected`, `unrecognized_keys`.
 - A 429 from the API Gateway stage throttle passes through unchanged (no `ErrorResponse` body).
 
 | Code | HTTP | Meaning |

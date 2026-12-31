@@ -57,7 +57,22 @@ Any new or changed UI is drafted as screenshots and approved by the repository o
 - Light and dark themes. Follow `prefers-color-scheme`, with a manual override. The wall dims at night.
 - Text contrast 4.5:1, large text and icons 3:1, in both themes. Dark theme uses dark grey and off-white, never pure black on pure white.
 - Danger colour appears on an icon or a thin accent, never on a paragraph.
-- Each member has one colour token pair (light and dark) and an initial or icon. The palette has 8 or more hues that stay distinct for common colour blindness. A member's colour is identical on every screen. Family-wide items use a neutral token.
+- Each member has one free colour (`Profile.colour`, CONTRACTS section 4.2), an avatar (photo when set, else the initial) and a name. Members have no shape. A member's colour is identical on every screen. Family-wide items use a neutral token.
+- A member colour has 3:1 contrast against `--surface` and `--bg` in light and dark (WCAG 2.2 SC 1.4.11). The picker adjusts lightness until it does and shows the adjusted value. Never store an unadjusted colour.
+- Initial text on a member colour is black or white, whichever has the higher contrast. Elsewhere it reaches 4.5:1 on the stored colour. On tablet and wall the fill lightness moves until the initial reaches 7:1, and the ring keeps the stored colour.
+- Drafts and components set member colours only through the `--m`, `--m-soft`, `--m-ink`, `--m-on` and `--m-fill` variables from `memberTokens`, never as a hex in markup or CSS.
+- A colour within CIEDE2000 10 of another member's shows a one-line warning. It is still allowed.
+- Colour never marks a member alone (WCAG 2.2 SC 1.4.1). Chips and dots show the initial in the member colour, or the photo where there is room, and the name where there is room.
+- The member colour picker has a saturation and brightness area, a hue slider and a hex field. The area is a 2D slider: arrow keys move 1 %, Shift with an arrow moves 10 %. The hue slider is a native range input. Pointer events cover mouse, pen and touch; the area sets `touch-action: none`.
+
+## Form actions
+
+Follows Material 3 (dialogs and full-screen forms: [m3.material.io/components/dialogs/guidelines](https://m3.material.io/components/dialogs/guidelines)) and the Apple Human Interface Guidelines (buttons: [developer.apple.com/design/human-interface-guidelines/buttons](https://developer.apple.com/design/human-interface-guidelines/buttons)): the primary action sits at the trailing end, after the secondary actions.
+
+- Tablet and desktop (700 px wide and up): the actions row sits at the bottom of the form, aligned right. The primary button is last, on the right. Secondary actions (Cancel) sit to its left. A destructive action sits at the far left, away from the primary.
+- Phone (under 700 px): the actions sit at the bottom of the form, full width, stacked. The primary is first, Cancel below it, a destructive action last.
+- One primary per form. A pending primary shows a spinner and blocks a second submit.
+- Applies to every form screen: create household (U2), add and edit person (U3), invite and join (U4), and any later form.
 
 ## Motion
 

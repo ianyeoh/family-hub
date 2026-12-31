@@ -27,11 +27,31 @@ Default: `U1/desktop.png`, `phone.png`, `tablet.png`.
 
 The default is the no-provider page (MVP). `state-providers-*` show the separator and provider buttons for one, two and three enabled providers (`dark-` files for the dark theme).
 
+## U2 Create household
+
+Redrawn for the free member colour picker and form actions (ADR 0022). Default: `U2/desktop.png`, `phone.png`, `tablet.png`.
+
+- state-adjusted
+- state-creating
+- state-empty
+- state-errors
+- state-failed
+- state-offline
+
 ## U3 People
 
-Default: `U3/desktop.png`, `phone.png`, `tablet.png`.
+Redrawn for the free member colour picker and form actions (ADR 0022). Default: `U3/desktop.png`, `phone.png`, `tablet.png`.
 
+- state-add
+- state-add-adjusted
+- state-add-close
+- state-add-duplicate
+- state-add-limit
+- state-delete
+- state-edit
 - state-edit-login
+- state-edit-me
+- state-edit-photo
 - state-reset-confirm
 - state-reset-error
 - state-reset-fresh

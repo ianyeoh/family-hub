@@ -19,7 +19,7 @@ Default is no text. Add a string only when a person would be stuck or misled wit
 | C5 | Offline and stale: state the condition and the time. Do not describe how sync works and do not reassure. |
 | C6 | Destructive confirm: a question naming the object, one line on the consequence when it is not obvious, the verb button, and Cancel. |
 | C7 | A subtitle under a title only when it adds a fact the title lacks (a date, a count, a name). |
-| C8 | Never explain colour, shape, layout or why the design is this way. |
+| C8 | Never explain colour, layout or why the design is this way. |
 | C9 | No "so", "because", "which means" or "in order to" in product text. A cause appears only inside an error. |
 | C10 | No "please", "sorry", "oops", "just", "simply", "easily", exclamation marks or emoji. |
 | C11 | One word per concept: "connection" (not wifi), "household" (not home or family plan), "Cancel" (not Keep or Dismiss). |
@@ -31,7 +31,7 @@ Default is no text. Add a string only when a person would be stuck or misled wit
 
 | Do not write | Write |
 |---|---|
-| Everyone gets a colour, a shape and an initial, so the plan reads at a glance. | (nothing) |
+| Everyone gets a colour and an initial, so the plan reads at a glance. | (nothing) |
 | Nothing planned today. Events for everyone in the family show here. Add the first one. | No events today. [Add event] |
 | We could not load your lists. Check the wifi, then try again. Lists you opened before are kept on this device. | Could not load lists. Check your connection. [Try again] |
 | Keep event | Cancel |
