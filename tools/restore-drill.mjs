@@ -52,9 +52,9 @@ function countItems(aws, table) {
   return JSON.parse(output).Count
 }
 
-function removeDrillTable(aws, drill, source) {
-  const table = waitUntilActive(aws, drill)
+export function removeDrillTable(aws, drill, source) {
   assertDrillTableName(drill, source)
+  const table = waitUntilActive(aws, drill)
   if (table.DeletionProtectionEnabled) {
     aws(['dynamodb', 'update-table', '--table-name', drill, '--no-deletion-protection-enabled'])
   }
@@ -95,16 +95,35 @@ export function runRestoreDrill(run, source, now, expectedAccount) {
   )
   const arn = restored.TableDescription.TableArn
 
+  let result
   try {
-    aws(['dynamodb', 'wait', 'table-exists', '--table-name', drill])
-    waitUntilActive(aws, drill)
-    const seconds = Math.round((Date.now() - startedAt) / 1000)
-    aws(['dynamodb', 'tag-resource', '--resource-arn', arn, '--tags', ...tagArguments()])
-    const restoredCount = countItems(aws, drill)
-    return { sourceCount, restoredCount, seconds }
-  } finally {
-    removeDrillTable(aws, drill, source)
+    result = measureCopy(aws, { drill, arn, sourceCount, startedAt })
+  } catch (error) {
+    throw withCleanupFailure(error, () => removeDrillTable(aws, drill, source), drill)
   }
+  removeDrillTable(aws, drill, source)
+  return result
+}
+
+function measureCopy(aws, { drill, arn, sourceCount, startedAt }) {
+  aws(['dynamodb', 'wait', 'table-exists', '--table-name', drill])
+  waitUntilActive(aws, drill)
+  const seconds = Math.round((Date.now() - startedAt) / 1000)
+  aws(['dynamodb', 'tag-resource', '--resource-arn', arn, '--tags', ...tagArguments()])
+  const restoredCount = countItems(aws, drill)
+  return { sourceCount, restoredCount, seconds }
+}
+
+function withCleanupFailure(error, cleanup, drill) {
+  try {
+    cleanup()
+  } catch (cleanupError) {
+    return new AggregateError(
+      [error, cleanupError],
+      `${error.message}; cleanup of ${drill} failed: ${cleanupError.message}`,
+    )
+  }
+  return error
 }
 
 function tagArguments() {
@@ -114,9 +133,20 @@ function tagArguments() {
   })
 }
 
-function readTableArgument(argv) {
+const SOURCE_TABLE_PATTERN = /^family-hub-dev-[a-z0-9-]+$/
+
+export function readTableArgument(argv) {
   const index = argv.indexOf('--table')
-  return index === -1 ? DEFAULT_TABLE : (argv[index + 1] ?? DEFAULT_TABLE)
+  if (index === -1) return DEFAULT_TABLE
+  const name = argv[index + 1] ?? ''
+  if (!SOURCE_TABLE_PATTERN.test(name) || name.startsWith(DRILL_PREFIX)) {
+    throw new Error(`Refusing source table "${name}"`)
+  }
+  return name
+}
+
+export function formatResult({ sourceCount, restoredCount, seconds }) {
+  return `source=${sourceCount} restored=${restoredCount} seconds=${seconds}`
 }
 
 async function main() {
@@ -124,14 +154,9 @@ async function main() {
   const expectedAccount = getStageConfig('dev').account
   const run = (args) => execFileSync('aws', args, { encoding: 'utf8' })
   const source = readTableArgument(process.argv.slice(2))
-  const { sourceCount, restoredCount, seconds } = runRestoreDrill(
-    run,
-    source,
-    new Date(),
-    expectedAccount,
-  )
-  console.log(`source=${sourceCount} restored=${restoredCount} seconds=${seconds}`)
-  if (sourceCount !== restoredCount) process.exit(1)
+  const result = runRestoreDrill(run, source, new Date(), expectedAccount)
+  console.log(formatResult(result))
+  if (result.sourceCount !== result.restoredCount) process.exit(1)
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) await main()

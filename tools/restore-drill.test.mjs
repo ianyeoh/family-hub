@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { assertDrillTableName, buildDrillTableName, runRestoreDrill } from './restore-drill.mjs'
+import {
+  assertDrillTableName,
+  buildDrillTableName,
+  formatResult,
+  readTableArgument,
+  removeDrillTable,
+  runRestoreDrill,
+} from './restore-drill.mjs'
 
 const SOURCE = 'family-hub-dev-main'
 const ACCOUNT = '072583796945'
@@ -58,6 +65,10 @@ describe('FH-76 restore drill table names', () => {
     assert.throws(() => assertDrillTableName(SOURCE, SOURCE))
   })
 
+  it('rejects a prefixed name that equals the source', () => {
+    assert.throws(() => assertDrillTableName(DRILL, DRILL), /Refusing/)
+  })
+
   it('rejects a name without the drill prefix', () => {
     assert.throws(() => assertDrillTableName('other-table', SOURCE))
   })
@@ -112,6 +123,57 @@ describe('FH-76 restore drill run', () => {
     assert.ok(callsTo(calls, 'update-table')[0].includes('--no-deletion-protection-enabled'))
   })
 
+  it('makes no update call when the copy has no deletion protection', () => {
+    const { run, calls } = makeRun()
+
+    runRestoreDrill(run, SOURCE, NOW, ACCOUNT)
+
+    assert.equal(callsTo(calls, 'update-table').length, 0)
+  })
+
+  it('names only the drill table in every call that changes a table', () => {
+    const { run, calls } = makeRun({ protectedTable: true })
+
+    runRestoreDrill(run, SOURCE, NOW, ACCOUNT)
+
+    assert.deepEqual(callsTo(calls, 'update-table').map(tableNameOf), [DRILL])
+    assert.deepEqual(callsTo(calls, 'delete-table').map(tableNameOf), [DRILL])
+    const tagCalls = callsTo(calls, 'tag-resource')
+    assert.deepEqual(
+      tagCalls.map((args) => args[args.indexOf('--resource-arn') + 1]),
+      [DRILL_ARN],
+    )
+    const restoreCall = callsTo(calls, 'restore-table-to-point-in-time')[0]
+    assert.equal(restoreCall[restoreCall.indexOf('--target-table-name') + 1], DRILL)
+    assert.equal(restoreCall[restoreCall.indexOf('--source-table-name') + 1], SOURCE)
+  })
+
+  it('refuses to remove a table that equals the source before any call', () => {
+    const { run, calls } = makeRun()
+
+    assert.throws(() => removeDrillTable(run, DRILL, DRILL), /Refusing/)
+
+    assert.equal(calls.length, 0)
+  })
+
+  it('reports both errors when the cleanup also fails', () => {
+    const { run } = makeRun({ failOn: 'dynamodb delete-table' })
+    const failing = (args) => {
+      if (args[1] === 'scan' && args.includes(DRILL)) throw new Error('scan failed')
+      return run(args)
+    }
+
+    assert.throws(
+      () => runRestoreDrill(failing, SOURCE, NOW, ACCOUNT),
+      (error) =>
+        error instanceof AggregateError &&
+        /scan failed/.test(error.message) &&
+        /cleanup of family-hub-dev-restore-drill-202601050907 failed: dynamodb delete-table failed/.test(
+          error.message,
+        ),
+    )
+  })
+
   it('makes no delete call when the restore itself fails', () => {
     const { run, calls } = makeRun({ failOn: 'dynamodb restore-table-to-point-in-time' })
 
@@ -152,5 +214,38 @@ describe('FH-76 restore drill run', () => {
 
     assert.equal(result.sourceCount, 3)
     assert.equal(result.restoredCount, 2)
+  })
+})
+
+describe('FH-76 restore drill arguments', () => {
+  it('uses the default source table when no argument is given', () => {
+    assert.equal(readTableArgument([]), SOURCE)
+  })
+
+  it('accepts a dev table name', () => {
+    assert.equal(readTableArgument(['--table', 'family-hub-dev-other']), 'family-hub-dev-other')
+  })
+
+  it('rejects a table outside the dev prefix', () => {
+    assert.throws(() => readTableArgument(['--table', 'prod-main']), /Refusing/)
+  })
+
+  it('rejects a drill table as the source', () => {
+    assert.throws(() => readTableArgument(['--table', DRILL]), /Refusing/)
+  })
+
+  it('rejects a flag in place of the table name', () => {
+    assert.throws(() => readTableArgument(['--table', '--foo']), /Refusing/)
+  })
+
+  it('rejects a missing table name', () => {
+    assert.throws(() => readTableArgument(['--table']), /Refusing/)
+  })
+
+  it('formats the result line', () => {
+    assert.equal(
+      formatResult({ sourceCount: 3, restoredCount: 2, seconds: 41 }),
+      'source=3 restored=2 seconds=41',
+    )
   })
 })

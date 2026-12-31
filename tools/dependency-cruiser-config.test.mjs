@@ -113,6 +113,15 @@ describe('FH-10 dependency-cruiser architecture rules', () => {
     assert.deepEqual(names, [])
   })
 
+  it('rejects tools importing infra lib', async () => {
+    const names = await violationsFor({
+      'tools/restore-drill.mjs': "import '../infra/lib/data-stack.ts'\n",
+      'infra/lib/data-stack.ts': stub,
+    })
+
+    assert.deepEqual(names, ['tools-allowed-imports'])
+  })
+
   it('rejects web importing an inner file of ui', async () => {
     const names = await violationsFor({
       'apps/web/src/main.ts': "import '../../../packages/ui/src/button'\n",

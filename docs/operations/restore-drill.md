@@ -41,9 +41,9 @@ The result must be `[]`.
 |---|---|
 | Account does not match | The profile points at another account. Nothing was called. |
 | Point-in-time recovery is not ENABLED | The table has no restorable history. Fix the data stack before anything else. |
-| Restore call failed | No copy was created and nothing was deleted. |
+| Restore call failed | The call may still have created a copy. Run the check above. |
 | Counts differ | Writes happened during the run, or the restore is incomplete. Treat the backup as unproven and run again with no writers. |
-| Cleanup failed | A copy may remain. Delete it by hand and re-run the check above. |
+| cleanup of <table> failed | The message names the copy and the original error. A copy may remain. Delete it by hand and re-run the check above. |
 
 ## Results
 
