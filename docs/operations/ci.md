@@ -18,6 +18,8 @@ Workflow: `.github/workflows/ci.yml`, named `ci`. It runs on every pull request 
 | `signed-commits` | `node tools/check-signed-commits.mjs` | #14 | live |
 | `lighthouse` | `pnpm build`, `pnpm perf:bundle` and `pnpm perf:lighthouse` | #24 | live |
 | `axe` | `pnpm e2e --grep @axe` | #22 | live |
+| `screenshots` | `pnpm e2e --grep @screenshot` in the Playwright container | #25 | live |
+| `ui-drafts` | `node tools/check-ui-drafts.mjs` | #25 | live |
 | `synth` | `pnpm cdk:synth` | none yet | live |
 
 A second workflow, `.github/workflows/dependabot-report.yml`, runs after `ci` on a Dependabot pull request. It writes the changed packages, semver level, changelog link, the policy that applies and the result of each CI job to the run summary. It warns when `pnpm-lock.yaml` did not change.
@@ -38,6 +40,12 @@ The job names are the required checks the repository owner reads on a pull reque
 | SQL dollar-quoted string (`$$`) containing `--` or `/*` | Dollar quotes are not tracked | Use a normal quoted string, or move the body to a function file |
 
 A byte order mark before a shebang is handled and not flagged.
+
+## Screenshots and UI drafts
+
+Baselines live in `e2e/screenshots/<spec>/<name>-<project>.png`, one per project: `phone`, `tablet-landscape`, `desktop`. They are made only inside the pinned container `mcr.microsoft.com/playwright:v1.66.1-jammy`, the same image the `screenshots` job runs in. `pnpm e2e:update-screenshots` regenerates them there. No tolerance is allowed (`maxDiffPixelRatio: 0`) and a failed screenshot test is not retried.
+
+`ui-drafts` is a separate workflow, `.github/workflows/ui-drafts.yml`. A pull request that changes non-test files under `apps/web/src/` or `packages/ui/src/` fails unless it adds files under `docs/ui-drafts/` or carries the label `no-ui-change`.
 
 ## Performance budgets
 

@@ -160,6 +160,30 @@ jobs:
           path: e2e/playwright-report
           retention-days: 7
 
+  screenshots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-jammy
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm e2e --grep @screenshot
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
+
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
