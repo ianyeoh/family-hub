@@ -3,12 +3,12 @@ story: SMOKE
 title: An event added on one device shows on a second device within 10 seconds (F9, C1)
 device: two desktop windows, 1280x800, Chromium, each in its own private window
 preconditions:
-  - SMOKE-002 has run. The same Google test account signs in on both windows
+  - SMOKE-002 has run. The same test login signs in on both windows
   - Event creation and deletion exist (#57, #58). The Today screen exists (#65). The realtime client exists (#56)
   - No event titled `Smoke event 003` exists
 steps:
-  1. In window A, go to the app URL and sign in with the test account.
-  2. In window B, go to the app URL and sign in with the same test account.
+  1. In window A, go to the app URL and sign in with the test login.
+  2. In window B, go to the app URL and sign in with the same test login.
   3. In window B, stay on the Today screen and do not reload it.
   4. In window A, select the add event control.
   5. In window A, enter the title `Smoke event 003`.

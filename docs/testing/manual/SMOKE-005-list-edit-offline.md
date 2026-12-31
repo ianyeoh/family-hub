@@ -3,7 +3,7 @@ story: SMOKE
 title: A list item added offline shows will sync and reaches a second device within 10 seconds of reconnecting (F11)
 device: two desktop windows, 1280x800, Chromium, each in its own private window
 preconditions:
-  - SMOKE-002 has run. The same Google test account signs in on both windows
+  - SMOKE-002 has run. The same test login signs in on both windows
   - Lists, list items and offline list edits exist (#83, #84, #85)
   - A list titled `Smoke list` exists and holds no item titled `Smoke item 005`
 steps:

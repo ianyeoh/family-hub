@@ -3,7 +3,7 @@ story: SMOKE
 title: Going offline shows the offline notice within 10 seconds and disables event edit (F6)
 device: desktop 1280x800, Chromium
 preconditions:
-  - SMOKE-002 has run. The test account is signed in on the Today screen
+  - SMOKE-002 has run. The test login is signed in on the Today screen
   - The offline and last-updated banner exists (#70). Event creation exists (#57)
   - An event titled `Smoke event 004` exists today
 steps:
