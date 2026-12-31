@@ -1,5 +1,5 @@
-import { t } from '@family-hub/core'
 import { EmptyState, ErrorState, LoadingState, StaleState } from '@family-hub/ui'
+import { galleryCopy } from './gallery-copy'
 
 const noop = (): void => undefined
 
@@ -7,21 +7,29 @@ export function StateGallery(): React.JSX.Element {
   return (
     <main className="flex flex-col gap-5 p-4">
       <EmptyState
-        title={t('states.emptyTitle')}
-        actionLabel={t('states.emptyAction')}
+        title={galleryCopy.emptyTitle}
+        actionLabel={galleryCopy.emptyAction}
         onAction={noop}
       />
-      <LoadingState label={t('states.loading')} />
+      <LoadingState label={galleryCopy.loading} />
       <ErrorState
-        title={t('states.errorTitle')}
-        hint={t('states.errorHint')}
-        details={t('states.errorDetails')}
-        retryLabel={t('states.retry')}
-        detailsLabel={t('states.details')}
+        title={galleryCopy.errorTitle}
+        hint={galleryCopy.errorHint}
+        details={galleryCopy.errorDetails}
+        retryLabel={galleryCopy.retry}
+        detailsLabel={galleryCopy.details}
         onRetry={noop}
       />
-      <StaleState label={t('states.staleNotice')} level="notice" />
-      <StaleState label={t('states.staleWarning')} level="warning" />
+      <StaleState
+        label={galleryCopy.staleNoticeLabel}
+        detail={galleryCopy.staleNoticeDetail}
+        level="notice"
+      />
+      <StaleState
+        label={galleryCopy.staleWarningLabel}
+        detail={galleryCopy.staleWarningDetail}
+        level="warning"
+      />
     </main>
   )
 }

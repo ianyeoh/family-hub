@@ -27,4 +27,18 @@ describe('FH-23 empty state', () => {
 
     expect(screen.queryByRole('button')).toBeNull()
   })
+
+  it('shows the calendar icon above the title', () => {
+    const { container } = render(<EmptyState title="No events today" />)
+
+    expect(container.querySelector('[data-icon="calendar"]')).toBeTruthy()
+  })
+
+  it('shows the plus icon inside the action button', () => {
+    render(<EmptyState title="No events today" actionLabel="Add event" />)
+
+    const button = screen.getByRole('button', { name: 'Add event' })
+
+    expect(button.querySelector('[data-icon="plus"]')).toBeTruthy()
+  })
 })
