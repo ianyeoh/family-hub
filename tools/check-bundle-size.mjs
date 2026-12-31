@@ -29,7 +29,12 @@ export function isWithinBudget(bytes, limit) {
 
 function main() {
   const { initialJsGzipBytes } = JSON.parse(readFileSync(BUDGETS_FILE, 'utf8'))
-  const bytes = sumGzipBytes(collectInitialScriptPaths(DIST_DIR))
+  const scripts = collectInitialScriptPaths(DIST_DIR)
+  if (scripts.length === 0) {
+    console.error(`no local scripts found in ${join(DIST_DIR, 'index.html')}`)
+    process.exit(1)
+  }
+  const bytes = sumGzipBytes(scripts)
   console.log(`initial JS gzip: ${bytes} bytes (limit ${initialJsGzipBytes})`)
   if (!isWithinBudget(bytes, initialJsGzipBytes)) process.exit(1)
 }
