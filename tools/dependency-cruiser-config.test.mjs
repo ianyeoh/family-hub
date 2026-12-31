@@ -141,6 +141,16 @@ describe('FH-10 dependency-cruiser architecture rules', () => {
     assert.deepEqual(names, ['crdt-only-in-core-documents'])
   })
 
+  it('rejects db importing yjs when the package entry is in a dist folder', async () => {
+    const names = await violationsFor({
+      'packages/db/src/index.ts': "import 'yjs'\n",
+      'node_modules/yjs/package.json': '{"name":"yjs","exports":{".":{"import":"./dist/yjs.mjs"}}}',
+      'node_modules/yjs/dist/yjs.mjs': 'export const value = 1\n',
+    })
+
+    assert.deepEqual(names, ['crdt-only-in-core-documents'])
+  })
+
   it('allows core documents importing yjs', async () => {
     const names = await violationsFor({
       'packages/core/src/documents/list-document.ts': "import 'yjs'\n",
