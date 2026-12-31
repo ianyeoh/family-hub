@@ -28,6 +28,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
 
   typecheck:
     runs-on: ubuntu-24.04
