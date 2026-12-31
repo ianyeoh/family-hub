@@ -17,11 +17,11 @@ description: AWS account rules and CDK safety
 ## Stacks
 
 - One CDK app in `infra/`, one stack per concern: budget, data, auth, api, realtime, web.
-- Stack names: `FamilyHub-<stage>-<Name>`. Physical names start `family-hub-<stage>-` only where a name is needed. Otherwise let CDK name it.
+- Stack names: `FamilyHub-<Stage>-<Name>` with Stage `Dev` or `Prod`. Physical names start `family-hub-<stage>-` only where a name is needed. Otherwise let CDK name it.
 - Tags on the app: `project=family-hub`, `stage`, `managed-by=cdk`, `owner=dr-eggbot`, `repo=ianyeoh/family-hub`.
 - Stateful stacks (data, auth) are separate from stateless ones.
 - Account id is pinned per stage. The deploy script checks `aws sts get-caller-identity` against it and stops on mismatch.
-- `FamilyHub-dev-Budget` is deployed first. Cap is $10 per month, alerts at 50%, 80% and 100%.
+- `FamilyHub-Dev-Budget` is deployed first. Cap is $10 per month, alerts at 50%, 80% and 100%.
 
 ## Cost
 
@@ -36,4 +36,4 @@ description: AWS account rules and CDK safety
 - Infra assertion tests cover: budget stack exists, every log group has retention, no NAT gateway, the web bucket blocks public access, no IAM `*` action.
 - Run `cdk-nag`. A suppression needs an ADR.
 - Deploys from CI use the GitHub OIDC role. Pull requests get a read-only role and run `cdk diff` only. No per-PR stacks.
-- Teardown is `cdk destroy 'FamilyHub-dev-*'`. Retained data is listed in `docs/operations/teardown.md`.
+- Teardown is `cdk destroy 'FamilyHub-Dev-*'`. Retained data is listed in `docs/operations/teardown.md`.

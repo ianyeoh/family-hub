@@ -14,7 +14,7 @@ Planned, added by #26. None of the workflows or roles below exist yet. The pipel
 
 - A merge to `main` deploys only when `ci` succeeds.
 - Planned: the role ARNs are the repository variables `AWS_DEPLOY_ROLE_ARN` and `AWS_DIFF_ROLE_ARN`. They will be the stack outputs `DeployRoleArn` and `DiffRoleArn`.
-- The pipeline will never deploy `FamilyHub-dev-GithubOidc` or `FamilyHub-dev-Budget`. An administrator deploys those by hand.
+- The pipeline will never deploy `FamilyHub-Dev-GithubOidc` or `FamilyHub-Dev-Budget`. An administrator deploys those by hand.
 - No stack is created per pull request.
 
 ## Preview the changes
@@ -36,13 +36,13 @@ AWS_PROFILE=<admin-profile> pnpm --filter @family-hub/infra exec cdk deploy <sta
 
 - The account id from the first command must match the dev account in `infra/config/stages.ts`.
 - `<admin-profile>` is an AWS profile with administrator access to the dev account. The repository owner supplies it.
-- `<stack>` is a full stack name, for example `FamilyHub-dev-Budget`. Deploy `FamilyHub-dev-Budget` before any other stack.
+- `<stack>` is a full stack name, for example `FamilyHub-Dev-Budget`. Deploy `FamilyHub-Dev-Budget` before any other stack.
 - Do not bootstrap again. The account already has the CDK bootstrap stack.
 
 ## Find the app URL
 
 ```
-AWS_PROFILE=<admin-profile> aws cloudformation describe-stacks --stack-name FamilyHub-dev-Web --query "Stacks[0].Outputs" --output table
+AWS_PROFILE=<admin-profile> aws cloudformation describe-stacks --stack-name FamilyHub-Dev-Web --query "Stacks[0].Outputs" --output table
 ```
 
 `WebOrigin` is the app URL. `WebBucketName` is the web bucket.

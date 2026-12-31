@@ -3,7 +3,7 @@ story: SMOKE
 title: Opening the app URL shows the Family Hub heading and no console errors
 device: desktop 1280x800, Chromium
 preconditions:
-  - The dev stage is deployed. The app URL is the value of output `WebOrigin` of stack `FamilyHub-dev-Web` (see `docs/operations/deploy.md`, added by #26)
+  - The dev stage is deployed. The app URL is the value of output `WebOrigin` of stack `FamilyHub-Dev-Web` (see `docs/operations/deploy.md`, added by #26)
   - The browser has no saved site data for the app URL (use a new private window)
 steps:
   1. Open a new private window and set its size to 1280x800.
