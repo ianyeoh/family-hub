@@ -26,12 +26,17 @@ export interface OriginRange {
   owner: MemberId | null
 }
 
+export interface ExistingEntity {
+  owner: MemberId | null
+}
+
 export interface ChangedValue {
   entityId: EventId | ListItemId
   field: string | null
   owner: MemberId | null
   entityCreated: boolean
   marksDeleted: boolean
+  undeletes: boolean
 }
 
 export interface DeleteRange {
@@ -46,6 +51,7 @@ export interface RuleContext {
   values: ChangedValue[]
   deleteSet: DeleteRange[]
   writtenOrigins: Set<string>
+  existing: Map<string, ExistingEntity>
 }
 
 export type DocumentRule = (context: RuleContext) => RejectReason | null
@@ -97,11 +103,28 @@ const deleteSetRule: DocumentRule = ({ deleteSet, writtenOrigins }) => {
   return covered ? null : 'delete_not_allowed'
 }
 
-const calendarRule: DocumentRule = ({ kind, principal, values }) => {
+const undeleteRule: DocumentRule = ({ values }) =>
+  values.some((value) => !value.entityCreated && value.undeletes) ? 'delete_not_allowed' : null
+
+function mayOverwrite(principal: DocumentPrincipal, prior: ExistingEntity | undefined): boolean {
+  if (!prior || holds(principal, 'event:edit:any')) return true
+  return (
+    holds(principal, 'event:edit:own') &&
+    principal.memberId !== null &&
+    prior.owner === principal.memberId
+  )
+}
+
+const calendarRule: DocumentRule = ({ kind, principal, values, existing }) => {
   if (kind !== 'calendar') return null
   const allowed = groupByEntity(values).every((group) => {
     const needs = needsOf(group)
-    if (needs === 'create') return holds(principal, 'event:create')
+    if (needs === 'create') {
+      return (
+        holds(principal, 'event:create') &&
+        mayOverwrite(principal, existing.get(group[0]?.entityId ?? ''))
+      )
+    }
     return holds(principal, needs.any) || (holds(principal, needs.own) && ownsAll(principal, group))
   })
   return allowed ? null : 'not_permitted'
@@ -113,6 +136,7 @@ const listRule: DocumentRule = ({ kind, principal, values }) =>
 export const DOCUMENT_RULES: DocumentRule[] = [
   protectedFieldRule,
   deleteSetRule,
+  undeleteRule,
   calendarRule,
   listRule,
 ]

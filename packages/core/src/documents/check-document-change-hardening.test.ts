@@ -6,24 +6,28 @@ import {
   adult,
   child,
   create,
-  eventEntry,
   eventId,
   indexOf,
   noExisting,
   principal,
-  rawChange,
 } from '../testing/check-fixtures'
 import { MEMBER_A, MEMBER_B, openCopy } from '../testing/document-copies'
 import {
   checkDocumentChange,
+  type CheckDocumentChangeResult,
   type DocumentPrincipal,
   type OriginRange,
 } from './check-document-change'
+import { eventEntry, rawChange } from './raw-document-edit'
 import type { SharedDocument } from './shared-document'
 
 const REFUSED_NOT_PERMITTED = { ok: false, reason: 'not_permitted' }
 
-function check(who: DocumentPrincipal, update: Uint8Array, ranges: OriginRange[]) {
+function check(
+  who: DocumentPrincipal,
+  update: Uint8Array,
+  ranges: OriginRange[],
+): Promise<CheckDocumentChangeResult> {
   return checkDocumentChange({
     principal: who,
     update,
@@ -52,7 +56,7 @@ function varUint(value: number): number[] {
 }
 
 function text(value: string): number[] {
-  const encoded = [...new TextEncoder().encode(value)]
+  const encoded = Array.from(value, (character) => character.charCodeAt(0))
   return [...varUint(encoded.length), ...encoded]
 }
 
@@ -196,7 +200,7 @@ describe('F6 document change check: deletions', () => {
     const { doc, ranges } = await seeded()
     const steps = [
       (raw: Y.Doc): void => {
-        eventEntry(raw).set('tags', new Y.Array<string>())
+        eventEntry(raw).set('tags', new Y.Array<unknown>())
       },
       (raw: Y.Doc): void => {
         tags(raw).push(['a'])
@@ -216,10 +220,10 @@ describe('F6 document change check: deletions', () => {
     return { doc, ranges: known }
   }
 
-  function tags(raw: Y.Doc): Y.Array<string> {
+  function tags(raw: Y.Doc): Y.Array<unknown> {
     const found = eventEntry(raw).get('tags')
     if (!(found instanceof Y.Array)) throw new Error('missing tags')
-    return found as Y.Array<string>
+    return found
   }
 
   it('refuses a delete set that names other ids than the ones written over', async () => {

@@ -8,16 +8,15 @@ import {
   create,
   device,
   deviceWithoutList,
-  eventEntry,
   eventId,
   indexOf,
   itemId,
   nobody,
   principal,
   noExisting,
-  rawChange,
 } from '../testing/check-fixtures'
 import { LIST_DOC_ID, MEMBER_A, MEMBER_B, deliver, openCopy } from '../testing/document-copies'
+import { eventEntry, rawChange } from './raw-document-edit'
 import { checkDocumentChange } from './check-document-change'
 import { DOCUMENT_RULES } from './document-rules'
 import type { SharedDocument } from './shared-document'

@@ -83,6 +83,7 @@ export {
   DOCUMENT_RULES,
   type DocumentPrincipal,
   type DocumentRule,
+  type ExistingEntity,
   type IdRange,
   type OriginRange,
   type RejectReason,

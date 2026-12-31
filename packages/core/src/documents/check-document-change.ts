@@ -8,12 +8,19 @@ import {
   type ChangedValue,
   type DeleteRange,
   type DocumentPrincipal,
+  type ExistingEntity,
   type IdRange,
   type OriginRange,
   type RejectReason,
 } from './document-rules'
 
-export type { DocumentPrincipal, IdRange, OriginRange, RejectReason } from './document-rules'
+export type {
+  DocumentPrincipal,
+  ExistingEntity,
+  IdRange,
+  OriginRange,
+  RejectReason,
+} from './document-rules'
 
 export type CheckDocumentChangeResult =
   { ok: true; newRanges: OriginRange[] } | { ok: false; reason: RejectReason }
@@ -22,6 +29,7 @@ export interface CheckDocumentChangeInput {
   principal: DocumentPrincipal
   update: Uint8Array
   lookupOrigins: (ids: IdRange[]) => Promise<(OriginRange | null)[]>
+  lookupExisting: (ids: (EventId | ListItemId)[]) => Promise<(ExistingEntity | null)[]>
 }
 
 interface Resolved {
@@ -170,8 +178,10 @@ function resolveAll(
   return done
 }
 
-function marksDeleted(item: Y.Item, resolved: Resolved): boolean {
-  return resolved.field === 'deleted' && item.content.getContent()[0] === true
+function writesDeletedFlag(item: Y.Item, resolved: Resolved): { marks: boolean; undoes: boolean } {
+  if (resolved.field !== 'deleted') return { marks: false, undoes: false }
+  const marks = item.content.getContent()[0] === true
+  return { marks, undoes: !marks }
 }
 
 function buildRanges(resolved: Map<Y.Item, Resolved>): OriginRange[] {
@@ -228,6 +238,22 @@ function singleKind(values: ChangedValue[]): DocumentKind | null {
   return kinds.values().next().value ?? null
 }
 
+async function lookupExisting(
+  resolved: Map<Y.Item, Resolved>,
+  lookup: CheckDocumentChangeInput['lookupExisting'],
+): Promise<Map<string, ExistingEntity>> {
+  const created = new Set<EventId | ListItemId>()
+  for (const value of resolved.values()) if (value.entityCreated) created.add(value.entityId)
+  const ids = [...created]
+  const found = ids.length > 0 ? await lookup(ids) : []
+  const existing = new Map<string, ExistingEntity>()
+  ids.forEach((id, index) => {
+    const prior = found[index]
+    if (prior) existing.set(id, prior)
+  })
+  return existing
+}
+
 async function evaluate(input: CheckDocumentChangeInput): Promise<OriginRange[]> {
   const { structs, ds } = decode(input.update)
   const items = localItems(structs)
@@ -239,16 +265,18 @@ async function evaluate(input: CheckDocumentChangeInput): Promise<OriginRange[]>
     external.set(idKey(id.client, id.clock), fromRange(found[index], id))
   })
   const resolved = resolveAll(items, local, external, input.principal)
-  const values = [...resolved.entries()].map(([item, value]) => ({
-    ...value,
-    marksDeleted: marksDeleted(item, value),
-  }))
+  const existing = await lookupExisting(resolved, input.lookupExisting)
+  const values = [...resolved.entries()].map(([item, value]) => {
+    const flag = writesDeletedFlag(item, value)
+    return { ...value, marksDeleted: flag.marks, undeletes: flag.undoes }
+  })
   const context = {
     principal: input.principal,
     kind: singleKind(values),
     values,
     deleteSet: deleteRanges(ds),
     writtenOrigins: writtenOrigins(items),
+    existing,
   }
   for (const rule of DOCUMENT_RULES) {
     const reason = rule(context)
