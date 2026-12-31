@@ -68,9 +68,6 @@
   --spacing-6: var(--space-6);
   --spacing-target: var(--target);
 
-  --radius-s: var(--radius-s);
-  --radius-m: var(--radius-m);
-
   --text-meta: var(--fs-meta);
   --text-body: var(--fs-body);
   --text-title: var(--fs-title);

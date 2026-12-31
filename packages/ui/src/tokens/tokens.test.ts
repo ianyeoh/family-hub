@@ -76,3 +76,13 @@ describe('FH-15 design tokens', () => {
     })
   })
 })
+
+describe('FH-15 theme', () => {
+  it('maps no custom property to itself', () => {
+    const themeCss = readFileSync(join(import.meta.dirname, 'theme.css'), 'utf8')
+
+    const selfReferences = [...themeCss.matchAll(/(--[\w-]+):\s*var\(\1\)/g)]
+
+    expect(selfReferences).toEqual([])
+  })
+})

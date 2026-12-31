@@ -11,6 +11,8 @@ const TOAST_STYLE: CSSProperties & Record<`--${string}`, string> = {
   '--normal-border': 'var(--line)',
   '--border-radius': 'var(--radius-s)',
   '--width': 'var(--toast-w)',
+  zIndex: 'var(--z-toast)',
+  fontFamily: 'var(--font-sans)',
 }
 
 function Toaster({
@@ -28,6 +30,7 @@ function Toaster({
         error: <OctagonX className="size-(--icon-s)" />,
         loading: <Spinner className="size-(--icon-s)" />,
       }}
+      toastOptions={{ classNames: { title: 'text-body!', description: 'text-body!' } }}
       style={TOAST_STYLE}
       {...props}
     />

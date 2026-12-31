@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": [
+    "tokens.test.ts",
+    "no-hex-in-components.test.ts",
+    "token-scopes.ts",
+    "contrast-ratio.ts"
+  ],
+  "exclude": []
+}

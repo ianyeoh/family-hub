@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest'
 
 const HEX_COLOUR = /#[0-9a-fA-F]{3,8}\b/
 const MIN_COMPONENT_FILES = 5
-const sourceFiles = readdirSync(import.meta.dirname).filter((name) => !/\.test\.tsx?$/.test(name))
+const componentsDir = join(import.meta.dirname, '../components')
+const sourceFiles = readdirSync(componentsDir).filter((name) => !/\.test\.tsx?$/.test(name))
 
 describe('FH-15 components use tokens only', () => {
   it('has component files to check', () => {
@@ -12,7 +13,7 @@ describe('FH-15 components use tokens only', () => {
   })
 
   it.each(sourceFiles)('has no hex colour in %s', (name) => {
-    const source = readFileSync(join(import.meta.dirname, name), 'utf8')
+    const source = readFileSync(join(componentsDir, name), 'utf8')
 
     expect(source).not.toMatch(HEX_COLOUR)
   })
