@@ -1,7 +1,7 @@
 import { CircleCheck, Info, OctagonX, TriangleAlert } from 'lucide-react'
 import type { CSSProperties, ReactElement } from 'react'
 import { Toaster as Sonner, type ToasterProps } from 'sonner'
-import { useTheme } from '../theme/use-theme'
+import { useOptionalTheme } from '../theme/use-theme'
 import { Spinner } from './spinner'
 
 const TOAST_STYLE: CSSProperties & Record<`--${string}`, string> = {
@@ -15,7 +15,7 @@ const TOAST_STYLE: CSSProperties & Record<`--${string}`, string> = {
 }
 
 function Toaster(props: Omit<ToasterProps, 'theme'>): ReactElement {
-  const { preference } = useTheme()
+  const preference = useOptionalTheme()?.preference ?? 'system'
 
   return (
     <Sonner

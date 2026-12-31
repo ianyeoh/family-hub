@@ -6,6 +6,29 @@ async function bodyBackground(page: Page): Promise<string> {
   return page.evaluate(() => getComputedStyle(document.body).backgroundColor)
 }
 
+const TRANSPARENT = 'rgba(0, 0, 0, 0)'
+
+type PageState = { theme: string | null; background: string }
+
+async function stateBeforeAppScript(page: Page): Promise<PageState | undefined> {
+  let captured: PageState | undefined
+  await page.route('**/assets/*.js', async (route) => {
+    await page.waitForFunction(
+      (transparent) =>
+        document.readyState !== 'loading' &&
+        getComputedStyle(document.body).backgroundColor !== transparent,
+      TRANSPARENT,
+    )
+    captured = await page.evaluate(() => ({
+      theme: document.documentElement.getAttribute('data-theme'),
+      background: getComputedStyle(document.body).backgroundColor,
+    }))
+    await route.continue()
+  })
+  await page.goto('/', { waitUntil: 'load' })
+  return captured
+}
+
 test.describe('FH-21 theme', () => {
   test('light and dark backgrounds differ in the token file', () => {
     expect(DARK_BACKGROUND).not.toBe(LIGHT_BACKGROUND)
@@ -26,20 +49,29 @@ test.describe('FH-21 theme', () => {
       expect(await bodyBackground(page)).toBe(LIGHT_BACKGROUND)
     })
 
-    test('stored light survives a reload with no flash of dark', async ({ page }) => {
+    test('shows light before the app script runs when light is stored', async ({ page }) => {
       await page.addInitScript(() => {
         localStorage.setItem('fh.theme', 'light')
       })
-      await page.goto('/')
-      await page.reload({ waitUntil: 'domcontentloaded' })
 
-      const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
-      expect(background).toBe(LIGHT_BACKGROUND)
+      const beforeScript = await stateBeforeAppScript(page)
+
+      expect(beforeScript).toEqual({ theme: 'light', background: LIGHT_BACKGROUND })
     })
   })
 
   test.describe('device in light mode', () => {
     test.use({ colorScheme: 'light' })
+
+    test('shows dark before the app script runs when dark is stored', async ({ page }) => {
+      await page.addInitScript(() => {
+        localStorage.setItem('fh.theme', 'dark')
+      })
+
+      const beforeScript = await stateBeforeAppScript(page)
+
+      expect(beforeScript).toEqual({ theme: 'dark', background: DARK_BACKGROUND })
+    })
 
     test('body uses the dark background when dark is stored', async ({ page }) => {
       await page.addInitScript(() => {

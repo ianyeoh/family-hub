@@ -7,7 +7,9 @@
     "token-scopes.ts",
     "contrast-ratio.ts",
     "member-contrast.test.ts",
-    "member-colours-sync.test.ts"
+    "member-colours-sync.test.ts",
+    "dark-scopes-match.test.ts",
+    "theme-colour-sync.test.ts"
   ],
   "exclude": []
 }

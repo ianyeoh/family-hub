@@ -17,6 +17,7 @@ it('exposes the shared components and helpers', async () => {
       'Input',
       'MEMBER_COLOURS',
       'MemberBadge',
+      'THEME_COLOURS',
       'ThemeProvider',
       'Spinner',
       'Toaster',

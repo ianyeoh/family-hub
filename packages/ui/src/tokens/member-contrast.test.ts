@@ -12,7 +12,7 @@ const THEMES = ['light', 'dark'] as const
 const CASES = THEMES.flatMap((theme) => MEMBER_COLOURS.map(({ name }) => ({ theme, name })))
 
 function token(theme: 'light' | 'dark', name: string): string {
-  const value = theme === 'dark' ? (scopes.dark[name] ?? scopes.base[name]) : scopes.base[name]
+  const value = scopes[theme === 'dark' ? 'dark' : 'base'][name]
   if (value === undefined) throw new Error(`missing token ${name}`)
   return value
 }

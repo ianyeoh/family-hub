@@ -44,4 +44,13 @@ describe('FH-15 toaster', () => {
     expect(toaster?.getAttribute('data-sonner-theme')).toBe('dark')
     localStorage.clear()
   })
+
+  it('shows a toast outside a theme provider', async () => {
+    render(<Toaster />)
+
+    act(() => {
+      toast('Saved outside')
+    })
+    expect(await screen.findByText('Saved outside')).toBeTruthy()
+  })
 })

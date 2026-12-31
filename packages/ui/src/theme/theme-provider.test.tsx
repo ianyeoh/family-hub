@@ -19,8 +19,18 @@ function Probe(): ReactElement {
   )
 }
 
+function stubDeviceDark(isDark: boolean): void {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: isDark && query.includes('dark'),
+    addEventListener: (): void => undefined,
+    removeEventListener: (): void => undefined,
+  }))
+}
+
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  document.head.innerHTML = ''
   cleanup()
   localStorage.clear()
   document.documentElement.removeAttribute('data-theme')
@@ -75,5 +85,53 @@ describe('FH-21 theme provider', () => {
 
   it('throws when the hook is used outside the provider', () => {
     expect(() => render(<Probe />)).toThrow('useTheme needs a ThemeProvider')
+  })
+
+  it('sets the browser bar colour to dark when the preference changes to dark', () => {
+    stubDeviceDark(false)
+    document.head.innerHTML = '<meta name="theme-color" content="#f5f0e6" />'
+    render(
+      <ThemeProvider>
+        <Probe />
+      </ThemeProvider>,
+    )
+
+    act(() => {
+      screen.getByRole('button').click()
+    })
+
+    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toBe(
+      '#171411',
+    )
+  })
+
+  it('sets the browser bar colour to dark on a dark device with nothing stored', () => {
+    stubDeviceDark(true)
+    document.head.innerHTML = '<meta name="theme-color" content="#f5f0e6" />'
+
+    render(
+      <ThemeProvider>
+        <Probe />
+      </ThemeProvider>,
+    )
+
+    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toBe(
+      '#171411',
+    )
+  })
+
+  it('keeps the light bar colour when the browser cannot report the device theme', () => {
+    vi.stubGlobal('matchMedia', undefined)
+    document.head.innerHTML = '<meta name="theme-color" content="#f5f0e6" />'
+
+    render(
+      <ThemeProvider>
+        <Probe />
+      </ThemeProvider>,
+    )
+
+    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toBe(
+      '#f5f0e6',
+    )
   })
 })

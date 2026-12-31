@@ -1,26 +1,33 @@
 import type { CSSProperties, ReactElement } from 'react'
-import { resolveMemberColour } from '../theme/member-colours'
+import { findMemberColour } from '../theme/member-colours'
 
-type BadgeTokens = { base: string; soft: string; ink: string }
+type BadgeTokens = { base: string; soft: string; ink: string; shape: string | null }
 
 const NEUTRAL_TOKENS: BadgeTokens = {
   base: 'var(--neutral-chip-ink)',
   soft: 'var(--neutral-chip)',
   ink: 'var(--neutral-chip-ink)',
+  shape: null,
 }
 
 function tokensFor(colour: string): BadgeTokens {
-  const name = resolveMemberColour(colour)
-  if (name === null) return NEUTRAL_TOKENS
+  const member = findMemberColour(colour)
+  if (member === null) return NEUTRAL_TOKENS
+  const { name, shape } = member
   return {
     base: `var(--member-${name})`,
     soft: `var(--member-${name}-soft)`,
     ink: `var(--member-${name}-ink)`,
+    shape,
   }
 }
 
 function firstLetter(displayName: string): string {
   return Array.from(displayName.trim())[0] ?? ''
+}
+
+function shape(base: string): CSSProperties {
+  return { width: 'var(--dot)', height: 'var(--dot)', backgroundColor: base }
 }
 
 function MemberBadge({
@@ -47,13 +54,23 @@ function MemberBadge({
         className="rounded-full"
         style={bar}
       />
-      <span
-        aria-hidden="true"
-        data-testid="member-badge-initial"
-        className="inline-flex shrink-0 items-center justify-center rounded-full text-body font-[number:var(--fw-medium)]"
-        style={circle}
-      >
-        {firstLetter(displayName)}
+      <span className="relative inline-flex shrink-0">
+        <span
+          aria-hidden="true"
+          data-testid="member-badge-initial"
+          className="inline-flex items-center justify-center rounded-full text-body font-[number:var(--fw-medium)]"
+          style={circle}
+        >
+          {firstLetter(displayName)}
+        </span>
+        {tokens.shape === null ? null : (
+          <span
+            aria-hidden="true"
+            data-testid="member-badge-shape"
+            className="absolute right-0 bottom-0"
+            style={{ ...shape(tokens.base), clipPath: tokens.shape }}
+          />
+        )}
       </span>
       <span className="self-center">{displayName}</span>
     </span>
