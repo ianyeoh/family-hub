@@ -180,8 +180,7 @@ describe('FH-38 alarms', () => {
 
     expect(alarms).toHaveLength(5)
     for (const alarm of alarms) {
-      expect(alarm.properties.AlarmActions).toHaveLength(1)
-      expect(JSON.stringify(alarm.properties.AlarmActions)).toMatch(/"Ref":"Topic\w+"/)
+      expect(alarm.properties.AlarmActions).toEqual([{ Ref: expect.stringMatching(/^Topic/) }])
     }
   })
 })
@@ -212,20 +211,50 @@ describe('FH-38 alarm topic in the api stack', () => {
     })
   })
 
-  it('has no wildcard allow, no other account, and denies only insecure transport', () => {
+  it('limits publishing to alarms of this stage in this account and region', () => {
+    const { template } = buildApiStack()
+    const [allow] = statementsOf(template, 'AWS::SNS::TopicPolicy')
+
+    expect(allow).toMatchObject({
+      Condition: {
+        ArnLike: {
+          'aws:SourceArn': {
+            'Fn::Join': [
+              '',
+              [
+                'arn:aws:cloudwatch:',
+                { Ref: 'AWS::Region' },
+                ':',
+                { Ref: 'AWS::AccountId' },
+                ':alarm:family-hub-dev-*',
+              ],
+            ],
+          },
+        },
+      },
+    })
+  })
+
+  it('has no * principal in any statement and no other account in the topic policy', () => {
     const { template } = buildApiStack()
     const statements = statementsOf(template, 'AWS::SNS::TopicPolicy')
-    const allows = statements.filter((statement) => statement.Effect === 'Allow')
-    const denies = statements.filter((statement) => statement.Effect === 'Deny')
+    const text = JSON.stringify(statements)
 
-    expect(JSON.stringify(allows)).not.toContain('"*"')
-    expect(JSON.stringify(allows)).not.toContain('"AWS"')
-    expect(JSON.stringify(statements)).not.toMatch(/\d{12}/)
-    expect(denies).toHaveLength(1)
-    expect(denies[0]).toMatchObject({
-      Action: 'sns:Publish',
-      Condition: { Bool: { 'aws:SecureTransport': 'false' } },
-    })
+    expect(statements.length).toBeGreaterThan(0)
+    expect(text).not.toContain('"Principal":"*"')
+    expect(text).not.toContain('"*"')
+    expect(text).not.toContain('"AWS"')
+    expect(text).not.toMatch(/\d{12}/)
+  })
+
+  it('keeps the alert email address out of every logical id', () => {
+    const { template } = buildApiStack()
+    const ids = Object.keys(template.toJSON().Resources).join(' ').toLowerCase()
+    const [localPart = '', domain = ''] = config.alertEmail.toLowerCase().split('@')
+
+    expect(localPart).not.toBe('')
+    expect(ids).not.toContain(localPart.replace(/[^a-z0-9]/g, ''))
+    expect(ids).not.toContain(domain.replace(/[^a-z0-9]/g, ''))
   })
 
   it('watches the api and authorizer functions and the api log group', () => {
