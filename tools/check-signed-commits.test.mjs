@@ -169,13 +169,59 @@ describe('F14 signed commit check', () => {
     })
   })
 
-  it('exits 2 and names the variable when GITHUB_TOKEN is missing', () => {
-    const result = spawnSync(process.execPath, ['tools/check-signed-commits.mjs'], {
-      encoding: 'utf8',
-      env: { PATH: process.env.PATH, GITHUB_REPOSITORY: 'o/r', PR_NUMBER: '1' },
-    })
+  it('fails closed when the pull request has exactly one more commit than GitHub returned', async () => {
+    const pages = [0, 1, 2].map((page) =>
+      Array.from({ length: page === 2 ? 50 : 100 }, (_, index) => verified(`c${page}-${index}`)),
+    )
+    const fetchFn = async (url) => jsonResponse(routePull(url, { commits: 251, pages }))
 
-    assert.equal(result.status, 2)
-    assert.match(result.stdout, /missing GITHUB_TOKEN/)
+    await assert.rejects(fetchPullCommits({ fetchFn, ...pullOptions }), {
+      message: 'GitHub API lists 250 of 251 commits',
+    })
   })
+
+  it('returns all commits when the pull request has exactly the 250 GitHub returned', async () => {
+    const pages = [0, 1, 2].map((page) =>
+      Array.from({ length: page === 2 ? 50 : 100 }, (_, index) => verified(`c${page}-${index}`)),
+    )
+    const fetchFn = async (url) => jsonResponse(routePull(url, { commits: 250, pages }))
+
+    const commits = await fetchPullCommits({ fetchFn, ...pullOptions })
+
+    assert.equal(commits.length, 250)
+  })
+
+  for (const [label, body] of [
+    ['is missing', {}],
+    ['is not a number', { commits: '2' }],
+  ]) {
+    it(`fails closed when the commits count on the pull request ${label}`, async () => {
+      const fetchFn = async (url) =>
+        jsonResponse(String(url).includes('/commits?') ? [verified('a'), verified('b')] : body)
+
+      await assert.rejects(fetchPullCommits({ fetchFn, ...pullOptions }), {
+        message: 'GitHub API gave no commit count',
+      })
+    })
+  }
+
+  for (const missing of ['GITHUB_TOKEN', 'GITHUB_REPOSITORY', 'PR_NUMBER']) {
+    it(`exits 1 and names the variable when ${missing} is missing`, () => {
+      const all = {
+        PATH: process.env.PATH,
+        GITHUB_TOKEN: 't',
+        GITHUB_REPOSITORY: 'o/r',
+        PR_NUMBER: '1',
+      }
+      const env = Object.fromEntries(Object.entries(all).filter(([name]) => name !== missing))
+
+      const result = spawnSync(process.execPath, ['tools/check-signed-commits.mjs'], {
+        encoding: 'utf8',
+        env,
+      })
+
+      assert.equal(result.status, 1)
+      assert.equal(result.stdout, `missing ${missing}\n`)
+    })
+  }
 })

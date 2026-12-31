@@ -47,6 +47,7 @@ export async function fetchPullCommits(options) {
     path: `/repos/${options.repository}/pulls/${options.pullNumber}`,
   })
   const commits = await fetchCommitPages(withOrigin)
+  if (!Number.isInteger(pull.commits)) throw new Error('GitHub API gave no commit count')
   if (pull.commits > commits.length) {
     throw new Error(`GitHub API lists ${commits.length} of ${pull.commits} commits`)
   }
@@ -57,7 +58,7 @@ export async function runCheck({ env, fetchFn, log }) {
   const missing = REQUIRED_VARIABLES.find((name) => !env[name])
   if (missing) {
     log(`missing ${missing}`)
-    return 2
+    return 1
   }
   try {
     const commits = await fetchPullCommits({
