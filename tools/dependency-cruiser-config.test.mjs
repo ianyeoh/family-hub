@@ -190,4 +190,13 @@ describe('FH-10 dependency-cruiser architecture rules', () => {
 
     assert.deepEqual(names, [])
   })
+
+  it('allows web importing a stylesheet that ui exports', async () => {
+    const names = await violationsFor({
+      'apps/web/src/main.ts': "import '../../../packages/ui/src/tokens/theme.css'\n",
+      'packages/ui/src/tokens/theme.css': '',
+    })
+
+    assert.deepEqual(names, [])
+  })
 })

@@ -37,6 +37,7 @@ const PUBLIC_ENTRY_ONLY = {
       '^$1/$2/',
       '^(apps|packages)/[^/]+/src/index\\.ts$',
       '^packages/core/src/testing/index\\.ts$',
+      '^packages/ui/src/tokens/[^/]+\\.css$',
     ],
   },
 }
