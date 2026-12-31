@@ -7,6 +7,7 @@ export type FakeCognito = {
   fetch: (url: string, init: RequestInit) => Promise<Response>
   requests: FakeCognitoRequest[]
   setRefresh: (outcome: 'ok' | 'revoked' | 'offline' | 'unavailable') => void
+  setRevoke: (outcome: 'ok' | 'offline') => void
   setChangePassword: (outcome: 'ok' | 'wrong') => void
   setAccessTtlSeconds: (seconds: number) => void
 }
@@ -57,6 +58,7 @@ export function createFakeCognito(
 ): FakeCognito {
   const requests: FakeCognitoRequest[] = []
   let refreshOutcome: 'ok' | 'revoked' | 'offline' | 'unavailable' = 'ok'
+  let revokeOutcome: 'ok' | 'offline' = 'ok'
   let changePasswordOutcome: 'ok' | 'wrong' = 'ok'
   let accessTtlSeconds = 3600
   let counter = 0
@@ -164,10 +166,16 @@ export function createFakeCognito(
       if (target === 'GetTokensFromRefreshToken' && refreshOutcome === 'offline') {
         return Promise.reject(new TypeError('Failed to fetch'))
       }
+      if (target === 'RevokeToken' && revokeOutcome === 'offline') {
+        return Promise.reject(new TypeError('Failed to fetch'))
+      }
       return Promise.resolve(handle(target, body))
     },
     setRefresh: (outcome) => {
       refreshOutcome = outcome
+    },
+    setRevoke: (outcome) => {
+      revokeOutcome = outcome
     },
     setChangePassword: (outcome) => {
       changePasswordOutcome = outcome

@@ -9,6 +9,7 @@ export type FakeTokenStore = TokenStore & {
   signInFailure: AuthFailureKind | null
   refreshFailure: AuthFailureKind | null
   hasTokens: boolean
+  userId: string
 }
 
 export function createFakeTokenStore(): FakeTokenStore {
@@ -19,6 +20,7 @@ export function createFakeTokenStore(): FakeTokenStore {
     signInFailure: null,
     refreshFailure: null,
     hasTokens: false,
+    userId: 'sub-mia',
     signIn: (username) => {
       store.calls.push(`signIn:${username}`)
       if (store.signInFailure !== null) return Promise.reject(new AuthFailure(store.signInFailure))
@@ -42,7 +44,7 @@ export function createFakeTokenStore(): FakeTokenStore {
       if (store.refreshFailure === null) return Promise.resolve()
       return Promise.reject(new AuthFailure(store.refreshFailure))
     },
-    getUsername: () => Promise.resolve('mia'),
+    getUser: () => Promise.resolve({ username: 'mia', userId: store.userId }),
     changePassword: (current) => {
       store.calls.push(`changePassword:${current}`)
       return Promise.resolve()

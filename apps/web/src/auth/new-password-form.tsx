@@ -27,7 +27,11 @@ export function NewPasswordForm({
     if (isPending) return
     const found = checkNewPassword(password, repeated)
     setProblem(found)
-    if (found === null) onSubmit(password)
+    if (found !== null) return
+    const submitted = password
+    setPassword('')
+    setRepeated('')
+    onSubmit(submitted)
   }
 
   return (

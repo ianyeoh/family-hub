@@ -1,6 +1,11 @@
 import { cleanup, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('./auth/token-store', async () => {
+  const { createFakeTokenStore } = await import('./testing/fake-token-store')
+  return { createTokenStore: createFakeTokenStore }
+})
+
 function stubConfig(response: Response): void {
   vi.stubGlobal('fetch', () => Promise.resolve(response))
 }

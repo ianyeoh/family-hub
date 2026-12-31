@@ -241,4 +241,88 @@ describe('FH-41 session', () => {
     expect(await screen.findByText('signedOut')).toBeTruthy()
     expect(window.localStorage.length).toBe(0)
   })
+
+  it('does not show another user cached session after a new sign-in fails to load offline', async () => {
+    const earlier: SessionResponse = { ...SESSION, userId: 'sub-ana', householdId: 'hh-ana' }
+    window.localStorage.setItem(
+      'family-hub.last-session',
+      JSON.stringify({ userId: 'sub-ana', session: earlier }),
+    )
+    const tokens = createFakeTokenStore()
+    tokens.userId = 'sub-ben'
+    mount(tokens, fakeApi([new ApiError(null, 'NETWORK')]).api)
+    await screen.findByText('signedOut')
+
+    await act(() => current().signIn('ben', 'a password'))
+
+    await waitFor(() => {
+      expect(current().state.status).toBe('error')
+    })
+    expect(JSON.stringify(current().state)).not.toContain('hh-ana')
+  })
+
+  it('does not use the cached session right after sign-in even for the same user', async () => {
+    window.localStorage.setItem(
+      'family-hub.last-session',
+      JSON.stringify({ userId: 'sub-mia', session: SESSION }),
+    )
+    const tokens = createFakeTokenStore()
+    mount(tokens, fakeApi([new ApiError(null, 'NETWORK')]).api)
+    await screen.findByText('signedOut')
+
+    await act(() => current().signIn('mia', 'a password'))
+
+    await waitFor(() => {
+      expect(current().state.status).toBe('error')
+    })
+  })
+
+  it('does not show another user cached session when the stored tokens belong to someone else', async () => {
+    window.localStorage.setItem(
+      'family-hub.last-session',
+      JSON.stringify({ userId: 'sub-ana', session: SESSION }),
+    )
+    const tokens = createFakeTokenStore()
+    tokens.restoreOutcome = 'unavailable'
+    tokens.userId = 'sub-ben'
+    mount(tokens, fakeApi([new ApiError(null, 'NETWORK')]).api)
+
+    expect(await screen.findByText('error')).toBeTruthy()
+  })
+
+  it('forgets the cached session and clears local data when the stored session ended', async () => {
+    window.localStorage.setItem(
+      'family-hub.last-session',
+      JSON.stringify({ userId: 'sub-mia', session: SESSION }),
+    )
+    const tokens = createFakeTokenStore()
+    tokens.restoreOutcome = 'ended'
+    let cleared = 0
+    mount(tokens, fakeApi([SESSION]).api, () => {
+      cleared += 1
+      return Promise.resolve()
+    })
+
+    await screen.findByText('signedOut')
+
+    expect(cleared).toBe(1)
+    expect(window.localStorage.getItem('family-hub.last-session')).toBeNull()
+    expect(tokens.calls).toContain('signOut')
+  })
+
+  it('forgets the cached session and clears local data after a second 401', async () => {
+    const tokens = createFakeTokenStore()
+    tokens.restoreOutcome = 'signedIn'
+    let cleared = 0
+    mount(tokens, fakeApi([new ApiError(401, 'UNAUTHENTICATED')]).api, () => {
+      cleared += 1
+      return Promise.resolve()
+    })
+
+    await screen.findByText('signedOut')
+
+    expect(cleared).toBe(1)
+    expect(window.localStorage.getItem('family-hub.last-session')).toBeNull()
+    expect(tokens.calls).toContain('signOut')
+  })
 })

@@ -128,7 +128,6 @@ export function SignInScreen({
     }
     if (result.step === 'session') return
     setFailure(result.failure)
-    if (result.failure === 'wrong' || result.failure === 'invalidPassword') setPassword('')
     const isInline = ['wrong', 'locked', 'tempExpired', 'invalidPassword'].includes(result.failure)
     if (!isInline) setStep('failed')
   }
@@ -180,7 +179,9 @@ export function SignInScreen({
         isOffline={!isOnline}
         isPending={isPending}
         onSubmit={() => {
-          run(() => onSignIn(username.trim(), password))
+          const submitted = password
+          setPassword('')
+          run(() => onSignIn(username.trim(), submitted))
         }}
       />
       <ProviderButtons

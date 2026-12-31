@@ -48,4 +48,4 @@ ADRs are English, short, and link the issue that raised them.
 | [0019](0019-budget-filters-by-service.md) | Filter the dev budget by service | accepted | 2026-12-31 |
 | [0020](0020-cdk-nag-suppressions-auth.md) | cdk-nag suppressions for the auth stack | proposed | 2026-12-31 |
 | [0021](0021-cdk-nag-suppressions-api.md) | cdk-nag suppressions for the api and web stacks | proposed | 2026-12-31 |
-| [0022](0022-keep-refresh-token-in-local-storage.md) | Keep the refresh token in local storage | proposed | 2026-12-31 |
+| [0023](0023-keep-refresh-token-in-local-storage.md) | Keep the refresh token in local storage | proposed | 2026-12-31 |

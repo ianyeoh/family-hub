@@ -112,6 +112,23 @@ describe('FH-41 sign-in screen', () => {
     expect(screen.getByRole('button', { name: 'Sign in' }).hasAttribute('disabled')).toBe(false)
   })
 
+  it('clears the password when sign-in is locked', async () => {
+    mount({}, [{ step: 'failed', failure: 'locked' }])
+
+    fillAndSubmit('mia', 'nope')
+
+    await screen.findByText('Too many attempts')
+    expect(fieldValue('Password')).toBe('')
+  })
+
+  it('clears the password as soon as it is submitted', () => {
+    mount({ onSignIn: () => new Promise<SignInResult>(() => undefined) })
+
+    fillAndSubmit('mia', 'pw')
+
+    expect(fieldValue('Password')).toBe('')
+  })
+
   it('shows the temporary password expired callout', async () => {
     mount({}, [{ step: 'failed', failure: 'tempExpired' }])
 
@@ -302,6 +319,18 @@ describe('FH-41 sign-in screen new password', () => {
     await waitFor(() => {
       expect(calls.newPassword).toEqual(['a much longer password'])
     })
+  })
+
+  it('clears both new password fields once the password is sent', async () => {
+    reachNewPassword({ onNewPassword: () => new Promise<SignInResult>(() => undefined) })
+    await screen.findByRole('heading', { name: 'Choose a new password' })
+
+    typeInto('New password', 'a much longer password')
+    typeInto('Confirm new password', 'a much longer password')
+    fireEvent.click(screen.getByRole('button', { name: 'Save password' }))
+
+    expect(fieldValue('New password')).toBe('')
+    expect(fieldValue('Confirm new password')).toBe('')
   })
 
   it('shows the 12 character hint under the new password field', async () => {
