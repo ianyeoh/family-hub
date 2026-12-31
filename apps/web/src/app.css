@@ -1,8 +1,7 @@
 :root {
-  color-scheme: light;
-  font-family: system-ui, sans-serif;
-  background: #f5f0e6;
-  color: #1c1b18;
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--ink);
 }
 
 html,
@@ -21,33 +20,33 @@ body,
 
 .app-shell > main {
   flex: 1;
-  padding: 16px;
+  padding: var(--space-4);
 }
 
 .app-nav {
   display: flex;
-  gap: 8px;
-  padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
-  border-top: 1px solid #cfc7b6;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4) calc(var(--space-2) + env(safe-area-inset-bottom));
+  border-top: var(--border-w) solid var(--line);
 }
 
 .app-nav a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 16px;
+  min-height: var(--target);
+  padding: 0 var(--space-4);
   color: inherit;
-  border-radius: 8px;
+  border-radius: var(--radius-s);
 }
 
 .app-nav a[aria-current='page'] {
-  background: #1f5c4f;
-  color: #fffcf7;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .app-nav a:focus-visible {
-  outline: 2px solid #1f5c4f;
-  outline-offset: 2px;
+  outline: var(--ring-w) solid var(--accent);
+  outline-offset: var(--ring-offset);
 }
 
 @media (min-width: 768px) {
@@ -56,16 +55,12 @@ body,
   }
 
   .app-shell > main {
-    padding: 24px;
+    padding: var(--space-5);
   }
 
   .app-nav {
-    padding: 8px 24px;
+    padding: var(--space-2) var(--space-5);
     border-top: 0;
-    border-bottom: 1px solid #cfc7b6;
-  }
-
-  .app-nav a {
-    min-height: 56px;
+    border-bottom: var(--border-w) solid var(--line);
   }
 }
