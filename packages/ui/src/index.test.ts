@@ -7,6 +7,10 @@ it('exposes the shared components and helpers', async () => {
     [
       'Button',
       'Dialog',
+      'EmptyState',
+      'ErrorState',
+      'LoadingState',
+      'StaleState',
       'DialogClose',
       'DialogContent',
       'DialogDescription',

@@ -12,6 +12,16 @@ export const appRoutes: RouteObject[] = [
           Component: (await import('./screens/home/home-screen')).HomeScreen,
         }),
       },
+      ...(import.meta.env.DEV
+        ? [
+            {
+              path: '/__states',
+              lazy: async () => ({
+                Component: (await import('./dev/state-gallery')).StateGallery,
+              }),
+            },
+          ]
+        : []),
     ],
   },
 ]

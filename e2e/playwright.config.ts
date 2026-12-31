@@ -11,11 +11,18 @@ export default defineConfig({
     trace: 'retain-on-failure',
     reducedMotion: 'reduce',
   },
-  webServer: {
-    command: 'pnpm --filter @family-hub/web build && pnpm --filter @family-hub/web preview',
-    url: 'http://127.0.0.1:4173',
-    reuseExistingServer: false,
-  },
+  webServer: [
+    {
+      command: 'pnpm --filter @family-hub/web build && pnpm --filter @family-hub/web preview',
+      url: 'http://127.0.0.1:4173',
+      reuseExistingServer: false,
+    },
+    {
+      command: 'pnpm --filter @family-hub/web dev --host 127.0.0.1 --port 5174',
+      url: 'http://127.0.0.1:5174',
+      reuseExistingServer: false,
+    },
+  ],
   projects: [
     {
       name: 'desktop',
