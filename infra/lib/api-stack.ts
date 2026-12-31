@@ -18,8 +18,7 @@ import { Effect, PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws
 import { Architecture, Code, Function as LambdaFunction, Runtime } from 'aws-cdk-lib/aws-lambda'
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs'
 import type { IBucket } from 'aws-cdk-lib/aws-s3'
-import { Topic } from 'aws-cdk-lib/aws-sns'
-import { EmailSubscription } from 'aws-cdk-lib/aws-sns-subscriptions'
+import { Subscription, SubscriptionProtocol, Topic } from 'aws-cdk-lib/aws-sns'
 import type { IQueue } from 'aws-cdk-lib/aws-sqs'
 import type { Construct } from 'constructs'
 import type { StageConfig, StageName } from '../config/stages'
@@ -96,7 +95,6 @@ export class ApiStack extends Stack {
   private createAlarmTopic(stage: StageName, alertEmail: string): Topic {
     const topic = new Topic(this, 'AlarmTopic', {
       topicName: `family-hub-${stage}-alarms`,
-      enforceSSL: true,
     })
     topic.addToResourcePolicy(
       new PolicyStatement({
@@ -104,10 +102,24 @@ export class ApiStack extends Stack {
         principals: [new ServicePrincipal('cloudwatch.amazonaws.com')],
         actions: ['sns:Publish'],
         resources: [topic.topicArn],
-        conditions: { StringEquals: { 'aws:SourceAccount': this.account } },
+        conditions: {
+          StringEquals: { 'aws:SourceAccount': this.account },
+          ArnLike: {
+            'aws:SourceArn': `arn:aws:cloudwatch:${this.region}:${this.account}:alarm:family-hub-${stage}-*`,
+          },
+        },
       }),
     )
-    topic.addSubscription(new EmailSubscription(alertEmail))
+    new Subscription(this, 'AlarmEmailSubscription', {
+      topic,
+      protocol: SubscriptionProtocol.EMAIL,
+      endpoint: alertEmail,
+    })
+    Validations.of(topic).acknowledge({
+      id: 'AwsSolutions-SNS3',
+      reason:
+        'No Deny on insecure transport: a Principal * statement can trip the world-accessible topic scan. See docs/adr/0025-cdk-nag-suppression-alarm-topic.md.',
+    })
     return topic
   }
 

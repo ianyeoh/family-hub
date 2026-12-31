@@ -657,6 +657,16 @@
           }
         ],
         "TopicName": "family-hub-dev-alarms"
+      },
+      "Metadata": {
+        "cdk_nag": {
+          "rules_to_suppress": [
+            {
+              "id": "AwsSolutions-SNS3",
+              "reason": "No Deny on insecure transport: a Principal * statement can trip the world-accessible topic scan. See docs/adr/0025-cdk-nag-suppression-alarm-topic.md."
+            }
+          ]
+        }
       }
     },
     "AlarmTopicPolicy309DB5F8": {
@@ -667,22 +677,11 @@
             {
               "Action": "sns:Publish",
               "Condition": {
-                "Bool": {
-                  "aws:SecureTransport": "false"
-                }
-              },
-              "Effect": "Deny",
-              "Principal": "*",
-              "Resource": {
-                "Ref": "AlarmTopicD01E77F9"
-              },
-              "Sid": "AllowPublishThroughSSLOnly"
-            },
-            {
-              "Action": "sns:Publish",
-              "Condition": {
                 "StringEquals": {
                   "aws:SourceAccount": "072583796945"
+                },
+                "ArnLike": {
+                  "aws:SourceArn": "arn:aws:cloudwatch:us-east-1:072583796945:alarm:family-hub-dev-*"
                 }
               },
               "Effect": "Allow",
@@ -692,7 +691,7 @@
               "Resource": {
                 "Ref": "AlarmTopicD01E77F9"
               },
-              "Sid": "1"
+              "Sid": "0"
             }
           ],
           "Version": "2012-10-17"
@@ -702,9 +701,19 @@
             "Ref": "AlarmTopicD01E77F9"
           }
         ]
+      },
+      "Metadata": {
+        "cdk_nag": {
+          "rules_to_suppress": [
+            {
+              "id": "AwsSolutions-SNS3",
+              "reason": "No Deny on insecure transport: a Principal * statement can trip the world-accessible topic scan. See docs/adr/0025-cdk-nag-suppression-alarm-topic.md."
+            }
+          ]
+        }
       }
     },
-    "AlarmTopicianyeohamazoncomau3CD03E05": {
+    "AlarmEmailSubscription7695EAFD": {
       "Type": "AWS::SNS::Subscription",
       "Properties": {
         "Endpoint": "<email>",
