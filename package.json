@@ -5,6 +5,7 @@
   "scripts": {
     "depcruise": "depcruise apps packages infra e2e tools --config .dependency-cruiser.cjs",
     "check:steering": "node tools/check-steering-pointers.mjs",
+    "check:workspaces": "node tools/check-workspace-typecheck.mjs",
     "check:no-comments": "node tools/check-no-comments.mjs",
     "check:signed-commits": "node tools/check-signed-commits.mjs",
     "lint": "eslint . && prettier --check .",
