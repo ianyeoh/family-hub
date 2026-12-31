@@ -18,7 +18,7 @@ Data is small and keyed by household. A VPC would add a NAT gateway at about $33
 
 ## Decision
 
-One on-demand DynamoDB table behind a typed data layer in `packages/db`. Every key starts with the household id. Snapshots and the nightly export go to S3.
+One on-demand DynamoDB table behind a typed data layer in `packages/db`. Every key starts with the household id. The nightly export and the daily document copy go to S3. Document snapshots are DynamoDB items (ADR 0017).
 
 ## Consequences
 
