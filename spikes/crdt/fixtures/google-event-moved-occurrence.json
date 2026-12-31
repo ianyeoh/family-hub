@@ -1,0 +1,25 @@
+{
+  "eventId": "evt_google_weekly",
+  "google": {
+    "id": "g7k2q9weeklypiano",
+    "summary": "Piano lesson",
+    "location": "",
+    "description": "",
+    "start": { "dateTime": "2027-03-01T09:00:00.000Z", "timeZone": "UTC" },
+    "end": { "dateTime": "2027-03-01T10:00:00.000Z", "timeZone": "UTC" },
+    "recurrence": ["RRULE:FREQ=WEEKLY;BYDAY=MO"],
+    "instances": [
+      {
+        "originalStartTime": "2027-03-29T09:00:00.000Z",
+        "status": "confirmed",
+        "start": { "dateTime": "2027-03-29T10:00:00.000Z" },
+        "end": { "dateTime": "2027-03-29T11:00:00.000Z" }
+      },
+      {
+        "originalStartTime": "2027-04-19T09:00:00.000Z",
+        "status": "cancelled"
+      }
+    ]
+  },
+  "retitled": "Piano lesson (Anna)"
+}

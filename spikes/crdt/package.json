@@ -1,0 +1,20 @@
+{
+  "name": "fh-crdt-spike",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "fractional-indexing": "4.0.0",
+    "loro-crdt": "1.21.4",
+    "yjs": "13.6.33"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "fast-check": "5.0.1",
+    "tsx": "4.23.18",
+    "vitest": "5.1.2"
+  }
+}
