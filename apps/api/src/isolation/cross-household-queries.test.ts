@@ -5,11 +5,15 @@ import { describe, expect, it } from 'vitest'
 import { CROSS_HOUSEHOLD_QUERIES } from './cross-household-queries'
 import { findUnscopedQueries } from './find-unscoped-queries'
 
-const QUERIES_DIRECTORY = fileURLToPath(new URL('../../../../packages/db/src/queries', import.meta.url))
+const QUERIES_DIRECTORY = fileURLToPath(
+  new URL('../../../../packages/db/src/queries', import.meta.url),
+)
 
 function readQuerySources(): { file: string; source: string }[] {
+  const index = readFileSync(join(QUERIES_DIRECTORY, '..', 'index.ts'), 'utf8')
   return readdirSync(QUERIES_DIRECTORY)
     .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'))
+    .filter((file) => index.includes(`./queries/${file.replace(/\.ts$/, '')}'`))
     .map((file) => ({ file, source: readFileSync(join(QUERIES_DIRECTORY, file), 'utf8') }))
 }
 

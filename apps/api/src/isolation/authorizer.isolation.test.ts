@@ -31,7 +31,10 @@ describe('authorizer isolation', () => {
     for (const routeCase of ROUTE_CASES) {
       const isPublic = routeCase.access === 'public'
 
-      expect(isPublicRoute(routeCase.method, routeCase.path), `${routeCase.method} ${routeCase.path}`).toBe(isPublic)
+      expect(
+        isPublicRoute(routeCase.method, routeCase.path),
+        `${routeCase.method} ${routeCase.path}`,
+      ).toBe(isPublic)
       expect(await allowedWithoutToken(routeCase)).toBe(isPublic)
     }
   })
