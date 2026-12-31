@@ -74,3 +74,9 @@
   --text-head: var(--fs-head);
   --text-display: var(--fs-display);
 }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}

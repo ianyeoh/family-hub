@@ -9,8 +9,14 @@ export {
   DialogTitle,
   DialogTrigger,
 } from './components/dialog'
+export { MemberBadge } from './components/member-badge'
 export { Input } from './components/input'
 export { Toaster } from './components/sonner'
 export { Spinner } from './components/spinner'
+export { applyStoredTheme } from './theme/apply-stored-theme'
+export { MEMBER_COLOURS, resolveMemberColour } from './theme/member-colours'
+export { THEME_COLOURS } from './theme/theme-colour'
+export { ThemeProvider } from './theme/theme-provider'
+export { useTheme } from './theme/use-theme'
 export { cn } from './lib/class-names'
 export { toast } from 'sonner'

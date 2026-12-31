@@ -15,10 +15,17 @@ it('exposes the shared components and helpers', async () => {
       'DialogTitle',
       'DialogTrigger',
       'Input',
+      'MEMBER_COLOURS',
+      'MemberBadge',
+      'THEME_COLOURS',
+      'ThemeProvider',
       'Spinner',
       'Toaster',
+      'applyStoredTheme',
       'cn',
+      'resolveMemberColour',
       'toast',
+      'useTheme',
     ].sort(),
   )
 })

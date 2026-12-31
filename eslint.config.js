@@ -87,6 +87,10 @@ export default tseslint.config(
     rules: { 'no-unused-vars': 'off', '@typescript-eslint/no-unused-vars': 'off' },
   },
   {
+    files: ['apps/web/public/*.js'],
+    languageOptions: { globals: globals.browser },
+  },
+  {
     files: ['**/*.{js,mjs,cjs}', 'tools/**'],
     languageOptions: { globals: globals.node },
     rules: { 'no-console': 'off' },
