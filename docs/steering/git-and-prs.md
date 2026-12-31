@@ -32,4 +32,4 @@ description: Branches, commits, pull requests
 - CI must pass: lint, typecheck, unit, integration, e2e, coverage floor, dependency cruise, secret scan, audit.
 - At least one review from someone other than the author. See `agent-workflow.md`.
 - Rebase on `main` before opening and before merge. Squash-merge so history reads one commit per change.
-- The repository owner merges. Agents never merge.
+- For the rest of M0 the repository owner has delegated review and merging to the agent. The agent merges only after an independent reviewer passes, every CI job is green, there is no conflict and the commits are signed. Dependabot pull requests follow `docs/operations/dependency-updates.md`.
