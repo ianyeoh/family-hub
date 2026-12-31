@@ -57,7 +57,7 @@ Any new or changed UI is drafted as screenshots and approved by the repository o
 - Light and dark themes. Follow `prefers-color-scheme`, with a manual override. The wall dims at night.
 - Text contrast 4.5:1, large text and icons 3:1, in both themes. Dark theme uses dark grey and off-white, never pure black on pure white.
 - Danger colour appears on an icon or a thin accent, never on a paragraph.
-- Each member has one free colour (`Profile.colour`, CONTRACTS section 4.2), an avatar (photo when set, else the initial) and a name. Members have no shape. A member's colour is identical on every screen. Family-wide items use a neutral token.
+- Each member has one free colour (`Profile.colour`, CONTRACTS section 4.2), an avatar (photo when set, else the initial) and a name. Members have no shape. The stored colour is the ring and name colour on every screen. On touch devices the avatar fill may be lightened or darkened to reach 7:1 for the initial. Family-wide items use a neutral token.
 - A member colour has 3:1 contrast against `--surface` and `--bg` in light and dark (WCAG 2.2 SC 1.4.11). The picker adjusts lightness until it does and shows the adjusted value. Never store an unadjusted colour.
 - Initial text on a member colour is black or white, whichever has the higher contrast. Elsewhere it reaches 4.5:1 on the stored colour. On tablet and wall the fill lightness moves until the initial reaches 7:1, and the ring keeps the stored colour.
 - Drafts and components set member colours only through the `--m`, `--m-soft`, `--m-ink`, `--m-on` and `--m-fill` variables from `memberTokens`, never as a hex in markup or CSS.

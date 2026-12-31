@@ -29,13 +29,13 @@ The default is the no-provider page (MVP). `state-providers-*` show the separato
 
 ## U2 Create household
 
-Redrawn for the free member colour picker and form actions (ADR 0022). Default: `U2/desktop.png`, `phone.png`, `tablet.png`.
+Redrawn for the free member colour picker and form actions (ADR 0022). Default: `U2/desktop.png`, `phone.png`, `tablet.png` (Household name empty with the placeholder "Smith home").
 
 - state-adjusted
 - state-creating
-- state-empty
 - state-errors
 - state-failed
+- state-filled
 - state-offline
 
 ## U3 People
