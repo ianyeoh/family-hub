@@ -31,4 +31,5 @@ All documentation lives here. Add every new document to this list in the same ch
 | `operations/ci.md` | The CI jobs, their commands and which issue adds each |
 | `operations/dependency-updates.md` | The Monday update schedule, the merge policy, the audit gate and what to do when it fails |
 | `operations/secret-scanning.md` | How to install gitleaks, the pinned version and what to do after a leak |
+| `operations/restore-drill.md` | How to run the DynamoDB point-in-time restore drill, what a failure means and the results table |
 | `operations/palisade.md` | The Palisade slats that can touch this project and what the project does about each |
