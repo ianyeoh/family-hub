@@ -1,13 +1,44 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { App, Validations } from 'aws-cdk-lib'
 import { Match, Template } from 'aws-cdk-lib/assertions'
 import { AwsSolutionsChecks } from 'cdk-nag'
 import { describe, expect, it } from 'vitest'
 import { getStageConfig } from '../config/stages'
 import { applyAppTags } from '../lib/app-tags'
-import { BudgetStack } from '../lib/budget-stack'
+import { BUDGETED_SERVICES, BudgetStack } from '../lib/budget-stack'
 import { buildStackName } from '../lib/stack-name'
 
 const config = getStageConfig('dev')
+
+const DESIGN_SERVICE_NAMES: ReadonlyArray<{ mention: RegExp; service: string }> = [
+  { mention: /\bLambda\b/, service: 'AWS Lambda' },
+  { mention: /API Gateway/, service: 'Amazon API Gateway' },
+  { mention: /DynamoDB/, service: 'Amazon DynamoDB' },
+  { mention: /\bS3\b/, service: 'Amazon Simple Storage Service' },
+  { mention: /CloudFront/, service: 'Amazon CloudFront' },
+  { mention: /Cognito/, service: 'Amazon Cognito' },
+  { mention: /\bSES\b/, service: 'Amazon Simple Email Service' },
+  { mention: /AppSync/, service: 'AWS AppSync' },
+  { mention: /CloudWatch|log retention/, service: 'AmazonCloudWatch' },
+  { mention: /\bKMS\b/, service: 'AWS Key Management Service' },
+  { mention: /\bSQS\b/, service: 'Amazon Simple Queue Service' },
+  { mention: /\bSNS\b/, service: 'Amazon Simple Notification Service' },
+  { mention: /EventBridge/, service: 'Amazon EventBridge' },
+  { mention: /Secrets Manager/, service: 'AWS Secrets Manager' },
+  { mention: /\bSSM\b|Parameter Store/, service: 'AWS Systems Manager' },
+]
+
+function readDesignText(): string {
+  const root = join(__dirname, '..', '..', 'docs')
+  return ['adr', 'contracts']
+    .flatMap((folder) =>
+      readdirSync(join(root, folder))
+        .filter((name) => name.endsWith('.md'))
+        .map((name) => readFileSync(join(root, folder, name), 'utf8')),
+    )
+    .join('\n')
+}
 
 function buildBudgetApp(): { app: App; stack: BudgetStack; template: Template } {
   const app = new App()
@@ -38,12 +69,27 @@ describe('F16 budget stack', () => {
     })
   })
 
-  it('filters the budget to the project=family-hub cost allocation tag', () => {
+  it('filters the budget to the services the project uses, not to a cost allocation tag', () => {
     const { template } = buildBudgetApp()
 
     template.hasResourceProperties('AWS::Budgets::Budget', {
-      Budget: Match.objectLike({ CostFilters: { TagKeyValue: ['user:project$family-hub'] } }),
+      Budget: Match.objectLike({
+        CostFilters: {
+          Service: BUDGETED_SERVICES,
+        },
+      }),
     })
+    expect(JSON.stringify(template.toJSON())).not.toContain('TagKeyValue')
+  })
+
+  it('lists every AWS service the design documents name', () => {
+    const designText = readDesignText()
+
+    const missing = DESIGN_SERVICE_NAMES.filter(
+      ({ mention, service }) => mention.test(designText) && !BUDGETED_SERVICES.includes(service),
+    ).map(({ service }) => service)
+
+    expect(missing).toEqual([])
   })
 
   it('alerts at 50, 80 and 100 percent of actual spend', () => {
