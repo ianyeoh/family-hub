@@ -8,7 +8,7 @@ Workflow: `.github/workflows/ci.yml`, named `ci`. It runs on every pull request 
 | `typecheck` | `pnpm typecheck` | #8 | live |
 | `unit` | `pnpm test` | #8 | live |
 | `integration` | `pnpm test:integration` | #8 | live |
-| `e2e` | `pnpm e2e` | #8 | live |
+| `e2e` | `pnpm e2e --grep-invert "@axe\|@screenshot"` | #8 | live |
 | `build` | `pnpm build` | #8 | live |
 | `no-comment` | `pnpm check:no-comments` | #9 | live |
 | `depcruise` | none yet | #10 | planned |
@@ -17,7 +17,7 @@ Workflow: `.github/workflows/ci.yml`, named `ci`. It runs on every pull request 
 | `coverage` | none yet | #13 | planned |
 | `signed-commits` | none yet | #14 | planned |
 | `lighthouse` | none yet | #24 | planned |
-| `axe` | none yet | #22 | planned |
+| `axe` | `pnpm e2e --grep @axe` | #22 | live |
 
 Each later issue adds its job to `ci.yml` and changes its row to `live`.
 

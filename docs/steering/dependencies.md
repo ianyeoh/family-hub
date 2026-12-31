@@ -7,7 +7,7 @@ description: Adding, pinning and auditing dependencies
 # Dependencies
 
 - Prefer the platform and the standard library. Do not add a package for a few lines.
-- A new dependency needs, in the PR: what it replaces, weekly downloads, last release date, licence, and install size. Licence must be MIT, Apache-2.0, BSD or ISC. Open source only.
+- A new dependency needs, in the PR: what it replaces, weekly downloads, last release date, licence, and install size. Licence must be MIT, Apache-2.0, BSD or ISC. A dev dependency that never ships to users may also be MPL-2.0; its files are used unmodified. Open source only.
 - Pin exact versions. No `^` or `~`. Commit `pnpm-lock.yaml`. Install with `--frozen-lockfile` in CI.
 - Add to the one package that uses it. Shared dev tools go in the root.
 - Runtime packages in Lambdas are bundled and tree-shaken. Check bundle size after adding.

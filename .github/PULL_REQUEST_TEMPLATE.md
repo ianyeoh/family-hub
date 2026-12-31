@@ -31,4 +31,5 @@ Closes #
 - [ ] Commits are signed
 - [ ] Docs and `docs/README.md` updated, ADR added if a decision was made
 - [ ] No secrets or real personal data
+- [ ] expectAccessible runs on every changed screen
 - [ ] Reviewed and adversarially reviewed by sessions other than the author
