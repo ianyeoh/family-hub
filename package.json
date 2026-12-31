@@ -23,6 +23,7 @@
     "e2e:install": "pnpm --filter @family-hub/e2e exec playwright install --with-deps chromium webkit",
     "prepare": "husky",
     "cdk:synth": "pnpm --filter @family-hub/infra exec cdk synth -c stage=dev",
+    "deploy:web": "pnpm --filter @family-hub/infra exec tsx scripts/manual-deploy.mjs",
     "cdk:diff": "pnpm --filter @family-hub/infra exec cdk diff -c stage=dev"
   },
   "packageManager": "pnpm@12.31.0",
