@@ -12,13 +12,13 @@ Several people and the tablet edit one list or event at once, online or offline,
 
 | Option | For | Against |
 |---|---|---|
-| Open-source CRDT (Yjs, Loro, Automerge) | Per-field merge. Offline edits merge in any order and twice | Updates are opaque to a role check. Library choice open |
+| Open-source CRDT (Yjs, Loro, Automerge) | Per-field merge. Offline edits merge in any order and twice | Updates are opaque to a role check |
 | Server-side field merge | Simple. Trivial audit log | No text merge or presence |
 | Operational transform (ShareDB) | Proven for text | Needs a long-running server |
 
 ## Decision
 
-Shared lists and events are CRDT documents from an open-source library. The ADR written for the shared document library chooses it. The server validates every write by role and household.
+Shared lists and events are CRDT documents from an open-source library. The library is Yjs, chosen after the comparison in `docs/spikes/FH-26-compare-yjs-loro-scripted-clients.md`. The server validates every write by role and household.
 
 ## Consequences
 
