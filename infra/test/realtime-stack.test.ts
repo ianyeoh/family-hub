@@ -50,6 +50,8 @@ describe('F46 realtime stack', () => {
     template.hasResourceProperties('AWS::AppSync::Api', {
       EventConfig: Match.objectLike({
         ConnectionAuthModes: [{ AuthType: 'AWS_LAMBDA' }],
+        DefaultSubscribeAuthModes: [{ AuthType: 'AWS_LAMBDA' }],
+        DefaultPublishAuthModes: [{ AuthType: 'AWS_LAMBDA' }, { AuthType: 'AWS_IAM' }],
       }),
     })
   })

@@ -42,19 +42,36 @@ describe('F46 realtime authorizer', () => {
     expect(result.isAuthorized).toBe(false)
   })
 
-  it('rejects a member token that fails verification', async () => {
-    const result = await authorizerFor(makeWorld())(eventOf(MEMBER_TOKEN, 'EVENT_CONNECT'))
+  it('rejects a member token that fails verification before any household lookup', async () => {
+    const world = makeWorld()
+    const lookedUp: string[] = []
+    const authorize = createRealtimeAuthorizer({
+      ...depsOf(world),
+      findHouseholdOfMember: (userId) => {
+        lookedUp.push(userId)
+        return Promise.resolve({ householdId: HOUSEHOLD_A, memberId: 'mem_x' })
+      },
+    })
 
-    expect(result.isAuthorized).toBe(false)
+    const result = await authorize(eventOf(MEMBER_TOKEN, 'EVENT_CONNECT'))
+
+    expect({ result, lookedUp, codes: world.logs.map((entry) => entry.code) }).toEqual({
+      result: { isAuthorized: false },
+      lookedUp: [],
+      codes: ['INVALID_TOKEN'],
+    })
   })
 
-  it('rejects a member who belongs to no household', async () => {
+  it('rejects a member who belongs to no household and logs NO_HOUSEHOLD', async () => {
     const world = makeWorld()
     world.orphans.add(MEMBER_JWT)
 
     const result = await authorizerFor(world)(eventOf(MEMBER_TOKEN, 'EVENT_CONNECT'))
 
-    expect(result.isAuthorized).toBe(false)
+    expect({ result, codes: world.logs.map((entry) => entry.code) }).toEqual({
+      result: { isAuthorized: false },
+      codes: ['NO_HOUSEHOLD'],
+    })
   })
 
   it('accepts a member connecting', async () => {
