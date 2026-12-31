@@ -10,6 +10,8 @@ The api function reads and writes documents in the documents bucket. S3 object a
 
 The web stack writes `config.json` with `BucketDeployment`. CDK creates one shared Lambda and role for it. The role uses the managed policy `AWSLambdaBasicExecutionRole`, wildcard S3 actions (`s3:GetObject*`, `s3:DeleteObject*`, `s3:Abort*`, `s3:List*`) on the web bucket and the CDK assets bucket, and a runtime that CDK sets. cdk-nag reports `AwsSolutions-IAM4`, `AwsSolutions-IAM5` and `AwsSolutions-L1` for it.
 
+The same deployment role holds `cloudfront:GetInvalidation` and `cloudfront:CreateInvalidation` on `*`. `BucketDeployment` grants both when given a distribution and does not accept a narrower resource, so the wildcard stays. The statements allow only invalidations, which cannot read or change content.
+
 ## Options
 
 | Option | For | Against |

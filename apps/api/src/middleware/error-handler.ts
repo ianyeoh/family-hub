@@ -43,10 +43,13 @@ export function errorResponse(requestId: string, failure: Failure): Response {
   })
 }
 
-const MAX_CAUSE_LENGTH = 200
+const CAUSE_CATEGORIES: Record<string, string> = {
+  SyntaxError: 'request body not valid JSON',
+}
+const DEFAULT_CAUSE_CATEGORY = 'unexpected failure'
 
 function describeCause(error: Error): string {
-  return `${error.name}: ${error.message}`.slice(0, MAX_CAUSE_LENGTH)
+  return `${error.name}: ${CAUSE_CATEGORIES[error.name] ?? DEFAULT_CAUSE_CATEGORY}`
 }
 
 export const onError: ErrorHandler<AppEnv> = (error, c) => {

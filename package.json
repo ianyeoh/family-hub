@@ -11,7 +11,7 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit && pnpm -r --if-present typecheck",
-    "test": "vitest run --project unit --project dom && pnpm test:tools",
+    "test": "vitest run --project unit --project infra --project dom && pnpm test:tools",
     "test:tools": "node --test tools/*.test.mjs infra/scripts/*.test.mjs",
     "test:secrets": "node --test tools/integration/*.integration.test.mjs",
     "test:coverage": "vitest run --coverage",

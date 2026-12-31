@@ -41,9 +41,20 @@ const unitProject = {
       '**/*.integration.test.ts',
       'tools/**',
       'e2e/**',
+      'infra/**',
       'apps/web/**/*.test.{ts,tsx}',
       'packages/ui/**/*.test.{ts,tsx}',
     ],
+  },
+}
+
+const infraProject = {
+  test: {
+    name: 'infra',
+    environment: 'node',
+    testTimeout: 30_000,
+    include: ['infra/**/*.test.ts'],
+    exclude: ['**/node_modules/**', '**/dist/**', '**/*.integration.test.ts'],
   },
 }
 
@@ -68,5 +79,5 @@ const integrationProject = {
 }
 
 export default defineConfig({
-  test: { projects: [unitProject, domProject, integrationProject], coverage },
+  test: { projects: [unitProject, infraProject, domProject, integrationProject], coverage },
 })

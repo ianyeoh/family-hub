@@ -20,6 +20,7 @@ function build(logs: LogEntry[] = []): Hono<AppEnv> {
   app.get('/unknown', () => {
     throw new Error('database password is hunter2')
   })
+  app.post('/body', async (c) => c.json(await c.req.json()))
   app.get('/fine', (c) => c.text('ok'))
   app.onError(onError)
   return app
@@ -73,9 +74,19 @@ describe('error handler', () => {
       householdId: null,
       route: 'GET /unknown',
       code: 'INTERNAL',
-      cause: 'Error: database password is hunter2',
+      cause: 'Error: unexpected failure',
     })
     expect(logs[1]).toMatchObject({ level: 'info', code: null, cause: null })
+  })
+
+  it('logs only the error name and a fixed category when a JSON body fails to parse', async () => {
+    const logs: LogEntry[] = []
+    const app = build(logs)
+
+    await app.request('/body', { method: 'POST', body: '{"pin": secret-value-123' })
+
+    expect(logs[0]?.cause).toBe('SyntaxError: request body not valid JSON')
+    expect(JSON.stringify(logs)).not.toContain('secret-value-123')
   })
 
   it('skips log lines below the threshold', async () => {
