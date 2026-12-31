@@ -12,8 +12,8 @@ Run it from `infra/` with `AWS_PROFILE=<admin-profile>` and `-c stage=dev`. Reta
 
 | Resource | Stack | Where to find the name | State |
 |---|---|---|---|
-| DynamoDB table `family-hub-dev-main` | `FamilyHub-Dev-Data` | Table name | not yet created |
-| Bucket `family-hub-dev-documents-<account>` | `FamilyHub-Dev-Data` | Bucket name | not yet created |
+| DynamoDB table `family-hub-dev-main` | `FamilyHub-Dev-Data` | Output `TableName` | not yet created |
+| Bucket `family-hub-dev-documents-<account>` | `FamilyHub-Dev-Data` | Output `DocumentsBucketName` | not yet created |
 | Bucket `family-hub-dev-exports-<account>` | `FamilyHub-Dev-Data` | Bucket name | not yet created |
 | Cognito user pool `family-hub-dev` | `FamilyHub-Dev-Auth` | User pool id | not yet created |
 | Web bucket (generated name) | `FamilyHub-Dev-Web` | Output `WebBucketName` | created |
