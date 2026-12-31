@@ -24,6 +24,7 @@ All documentation lives here. Add every new document to this list in the same ch
 | `testing/quarantine.md` | Quarantined flaky tests, each with issue, owner and date |
 | `operations/teardown.md` | How to remove the stacks and what data is retained |
 | `operations/deploy.md` | How to preview changes and deploy by hand, and the deferred pipeline design |
+| `operations/manual-deploy.md` | How the dev stage is deployed by hand: the order, the publish script and the Palisade checks |
 | `operations/commit-signing.md` | How a developer sets up SSH commit signing |
 | `operations/ci.md` | The CI jobs, their commands and which issue adds each |
 | `operations/dependency-updates.md` | The Monday update schedule, the audit gate and what to do when it fails |
