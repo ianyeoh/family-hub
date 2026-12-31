@@ -19,8 +19,8 @@ Decided by: the repository owner
 
 ## Decision
 
-Filter the budget by `Service`: AWS Lambda, Amazon API Gateway, Amazon DynamoDB, Amazon Simple Storage Service, Amazon CloudFront, Amazon Cognito and Amazon Simple Email Service. The limit stays at USD 10 per month with alerts at 50%, 80% and 100%. The stack tags stay in place. Revisit the filter when the payer activates the `project` tag.
+Filter the budget by `Service`: AWS Lambda, Amazon API Gateway, Amazon DynamoDB, Amazon Simple Storage Service, Amazon CloudFront, Amazon Cognito, Amazon Simple Email Service, AWS AppSync, AmazonCloudWatch, AWS Key Management Service, Amazon Simple Queue Service, Amazon Simple Notification Service, Amazon EventBridge, CloudWatch Events, AWS Secrets Manager and AWS Systems Manager. The list is the exported constant `BUDGETED_SERVICES` in `infra/lib/budget-stack.ts`, and a test checks that every service the ADRs and contracts name is in it. The limit stays at USD 10 per month with alerts at 50%, 80% and 100%. The stack tags stay in place. Revisit the filter when the payer activates the `project` tag.
 
 ## Consequences
 
-The budget can over-count when another project in the shared account uses the same services, so alerts may fire early. They do not fire late. A new service the project adopts must be added to the filter list. Supersedes the tag filter in ADR 0015.
+The budget counts only the services in the list. Spend on any other service is not counted. It also counts other projects' use of the listed services in this shared account, so it over-counts and alerts can fire early. A new service the project adopts must be added to `BUDGETED_SERVICES`. Supersedes the tag filter in ADR 0015.

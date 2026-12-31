@@ -10,7 +10,7 @@ export interface BudgetStackProps extends StackProps {
 
 const ALERT_THRESHOLD_PERCENTAGES = [50, 80, 100]
 
-const BUDGETED_SERVICES = [
+export const BUDGETED_SERVICES = [
   'AWS Lambda',
   'Amazon API Gateway',
   'Amazon DynamoDB',
@@ -18,6 +18,15 @@ const BUDGETED_SERVICES = [
   'Amazon CloudFront',
   'Amazon Cognito',
   'Amazon Simple Email Service',
+  'AWS AppSync',
+  'AmazonCloudWatch',
+  'AWS Key Management Service',
+  'Amazon Simple Queue Service',
+  'Amazon Simple Notification Service',
+  'Amazon EventBridge',
+  'CloudWatch Events',
+  'AWS Secrets Manager',
+  'AWS Systems Manager',
 ]
 
 export class BudgetStack extends Stack {

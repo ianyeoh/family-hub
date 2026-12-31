@@ -18,7 +18,16 @@
               "Amazon Simple Storage Service",
               "Amazon CloudFront",
               "Amazon Cognito",
-              "Amazon Simple Email Service"
+              "Amazon Simple Email Service",
+              "AWS AppSync",
+              "AmazonCloudWatch",
+              "AWS Key Management Service",
+              "Amazon Simple Queue Service",
+              "Amazon Simple Notification Service",
+              "Amazon EventBridge",
+              "CloudWatch Events",
+              "AWS Secrets Manager",
+              "AWS Systems Manager"
             ]
           },
           "TimeUnit": "MONTHLY"

@@ -1,6 +1,6 @@
 # 0015. Use a shared AWS dev account with a $10 monthly cap
 
-Status: accepted
+Status: accepted, budget filter superseded by [0019](0019-budget-filters-by-service.md)
 Date: 2026-12-30
 Decided by: the repository owner
 
