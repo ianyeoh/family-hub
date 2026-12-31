@@ -19,7 +19,7 @@ All documentation lives here. Add every new document to this list in the same ch
 | `testing/device-matrix.md` | The real devices, orientations and settings for the release run |
 | `testing/release-checklist.md` | The checks run before each release |
 | `testing/manual/SMOKE-001-open-today.md` | Smoke case: open the app URL |
-| `testing/manual/SMOKE-002-sign-in-google.md` | Smoke case: sign in with Google |
+| `testing/manual/SMOKE-002-sign-in-password.md` | Smoke case: sign in with a username and password |
 | `testing/manual/SMOKE-003-event-appears-on-second-device.md` | Smoke case: an event reaches a second device |
 | `testing/manual/SMOKE-004-offline-notice.md` | Smoke case: offline notice and disabled event edit |
 | `testing/manual/SMOKE-005-list-edit-offline.md` | Smoke case: offline list item reaches a second device |
