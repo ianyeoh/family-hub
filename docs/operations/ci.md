@@ -13,7 +13,7 @@ Workflow: `.github/workflows/ci.yml`, named `ci`. It runs on every pull request 
 | `no-comment` | `pnpm check:no-comments` | #9 | live |
 | `depcruise` | none yet | #10 | planned |
 | `secrets` | `pnpm test:secrets` and gitleaks scan | #11 | live |
-| `audit` | none yet | #12 | planned |
+| `audit` | `pnpm audit --prod --audit-level=high` | #12 | live |
 | `coverage` | none yet | #13 | planned |
 | `signed-commits` | none yet | #14 | planned |
 | `lighthouse` | none yet | #24 | planned |
