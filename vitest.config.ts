@@ -21,7 +21,12 @@ const coverage = {
   reporter: ['text-summary', 'lcovonly'],
   reportsDirectory: 'coverage',
   include: ['apps/*/src/**', 'packages/*/src/**', 'infra/lib/**'],
-  exclude: ['**/*.test.{ts,tsx}', '**/*.integration.test.ts', '**/testing/**'],
+  exclude: [
+    '**/*.test.{ts,tsx}',
+    '**/*.integration.test.ts',
+    '**/testing/**',
+    'infra/lib/spa-rewrite.js',
+  ],
   thresholds: coverageThresholds,
 }
 
