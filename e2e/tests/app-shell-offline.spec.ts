@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../fixtures/app-test'
 
 test.describe('app shell offline', () => {
   test('app shell activates a service worker for scope root after load', async ({ page }) => {

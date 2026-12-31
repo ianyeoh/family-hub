@@ -15,6 +15,10 @@ describe('F15 stage config', () => {
     })
   })
 
+  it('enables no federated sign-in provider when stage is dev', () => {
+    expect(getStageConfig('dev').signInProviders).toEqual([])
+  })
+
   it('throws StageNotConfiguredError with the stage in the message when stage is prod', () => {
     expect(() => getStageConfig('prod')).toThrow(StageNotConfiguredError)
     expect(() => getStageConfig('prod')).toThrow('Stage "prod" has no account yet')
