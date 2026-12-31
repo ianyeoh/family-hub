@@ -25,6 +25,7 @@ export default tseslint.config(
       '**/cdk.out/**',
       '**/playwright-report/**',
       '**/test-results/**',
+      'spikes/**',
     ],
   },
   eslint.configs.recommended,
