@@ -5,7 +5,7 @@ Workflow: `.github/workflows/ci.yml`, named `ci`. It runs on every pull request 
 | Job name | Command | Added by | Status |
 |---|---|---|---|
 | `lint` | `pnpm lint` | #8 | live |
-| `typecheck` | `pnpm typecheck` | #8 | live |
+| `typecheck` | `pnpm check:workspaces` and `pnpm typecheck` | #8 | live |
 | `unit` | `pnpm test` | #8 | live |
 | `integration` | `pnpm test:integration` | #8 | live |
 | `e2e` | `pnpm e2e --grep-invert "@axe\|@screenshot"` | #8 | live |
