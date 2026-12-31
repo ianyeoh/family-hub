@@ -9,7 +9,9 @@
     "member-contrast.test.ts",
     "member-colours-sync.test.ts",
     "dark-scopes-match.test.ts",
-    "theme-colour-sync.test.ts"
+    "theme-colour-sync.test.ts",
+    "theme-utilities.test.ts",
+    "compile-theme.ts"
   ],
   "exclude": []
 }

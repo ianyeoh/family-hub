@@ -14,7 +14,10 @@ function DialogOverlay({
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
-      className={cn('fixed inset-0 z-(--z-dialog) bg-scrim', className)}
+      className={cn(
+        'fixed inset-0 z-(--z-dialog) bg-scrim data-[state=closed]:animate-scrim-out data-[state=open]:animate-scrim-in motion-reduce:animate-none',
+        className,
+      )}
       {...props}
     />
   )
@@ -34,7 +37,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          'fixed top-1/2 left-1/2 z-(--z-dialog) grid w-full max-w-[min(var(--dialog-w),calc(100%-var(--edge)*2))] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-(--radius-m) border-(length:--border-w) border-line bg-surface-raised p-5 text-ink shadow-(--shadow-1) outline-none',
+          'fixed top-1/2 left-1/2 z-(--z-dialog) grid w-full max-w-[min(var(--dialog-w),calc(100%-var(--edge)*2))] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-(--radius-m) border-(length:--border-w) border-line bg-surface-raised p-5 text-ink shadow-(--shadow-1) outline-none data-[state=closed]:animate-dialog-out data-[state=open]:animate-dialog-in motion-reduce:animate-none',
           className,
         )}
         {...props}

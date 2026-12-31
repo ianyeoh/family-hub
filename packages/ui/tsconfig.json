@@ -8,6 +8,8 @@
     "src/tokens/member-contrast.test.ts",
     "src/tokens/member-colours-sync.test.ts",
     "src/tokens/dark-scopes-match.test.ts",
-    "src/tokens/theme-colour-sync.test.ts"
+    "src/tokens/theme-colour-sync.test.ts",
+    "src/tokens/theme-utilities.test.ts",
+    "src/tokens/compile-theme.ts"
   ]
 }

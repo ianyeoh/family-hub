@@ -86,3 +86,9 @@ describe('FH-15 theme', () => {
     expect(selfReferences).toEqual([])
   })
 })
+
+describe.each(['light', 'dark'] as const)('FH-139 toast chip in %s theme', (theme) => {
+  it('gives background text on the ink fill at least 7:1', () => {
+    expect(ratio(theme, '--bg', '--ink')).toBeGreaterThanOrEqual(KEY_TEXT_MIN_RATIO)
+  })
+})

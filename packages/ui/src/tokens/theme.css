@@ -3,6 +3,42 @@
 @source "../";
 
 @theme inline {
+  --color-*: initial;
+  --breakpoint-*: initial;
+  --breakpoint-sm: 700px;
+  --breakpoint-lg: 1240px;
+
+  --animate-dialog-in: dialog-in var(--dur-3) var(--ease-out);
+  --animate-dialog-out: dialog-out var(--dur-2) var(--ease-out) forwards;
+  --animate-scrim-in: scrim-in var(--dur-3) var(--ease-out);
+  --animate-scrim-out: scrim-out var(--dur-2) var(--ease-out) forwards;
+
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-2));
+    }
+  }
+
+  @keyframes dialog-out {
+    to {
+      opacity: 0;
+      transform: translateY(var(--space-2));
+    }
+  }
+
+  @keyframes scrim-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes scrim-out {
+    to {
+      opacity: 0;
+    }
+  }
+
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-sunk: var(--surface-sunk);
