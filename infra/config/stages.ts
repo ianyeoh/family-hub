@@ -1,6 +1,10 @@
 import { StageNotConfiguredError, UnknownStageError } from './stage-errors'
 
-export type StageName = 'dev' | 'prod'
+export const STAGE_NAMES = ['dev', 'prod'] as const
+
+export type StageName = (typeof STAGE_NAMES)[number]
+
+export const STAGE_LABELS: Record<StageName, string> = { dev: 'Dev', prod: 'Prod' }
 
 export interface StageConfig {
   account: string
