@@ -79,6 +79,10 @@ export default tseslint.config(
     },
   },
   {
+    files: ['infra/lib/spa-rewrite.js'],
+    rules: { 'no-unused-vars': 'off', '@typescript-eslint/no-unused-vars': 'off' },
+  },
+  {
     files: ['**/*.{js,mjs,cjs}', 'tools/**'],
     languageOptions: { globals: globals.node },
     rules: { 'no-console': 'off' },
