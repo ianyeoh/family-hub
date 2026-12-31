@@ -183,6 +183,21 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm depcruise
 
+  lighthouse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm perf:bundle
+      - run: pnpm perf:lighthouse
+
   secrets:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

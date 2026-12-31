@@ -79,6 +79,10 @@ export default tseslint.config(
     },
   },
   {
+    files: ['lighthouserc.cjs'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
     files: ['infra/lib/spa-rewrite.js'],
     rules: { 'no-unused-vars': 'off', '@typescript-eslint/no-unused-vars': 'off' },
   },

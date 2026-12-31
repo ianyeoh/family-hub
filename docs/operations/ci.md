@@ -16,7 +16,7 @@ Workflow: `.github/workflows/ci.yml`, named `ci`. It runs on every pull request 
 | `audit` | `pnpm audit --prod --audit-level=high` | #12 | live |
 | `coverage` | `pnpm check:coverage-floor` and `pnpm test:coverage` | #13 | live |
 | `signed-commits` | none yet | #14 | planned |
-| `lighthouse` | none yet | #24 | planned |
+| `lighthouse` | `pnpm build`, `pnpm perf:bundle` and `pnpm perf:lighthouse` | #24 | live |
 | `axe` | `pnpm e2e --grep @axe` | #22 | live |
 
 Each later issue adds its job to `ci.yml` and changes its row to `live`.
@@ -35,3 +35,11 @@ The job names are the required checks the repository owner reads on a pull reque
 | SQL dollar-quoted string (`$$`) containing `--` or `/*` | Dollar quotes are not tracked | Use a normal quoted string, or move the body to a function file |
 
 A byte order mark before a shebang is handled and not flagged.
+
+## Performance budgets
+
+`tools/performance-budgets.json` is the only place the budget numbers live. `pnpm perf:bundle` gzips the scripts and modulepreload links that `apps/web/dist/index.html` loads and compares the sum with `initialJsGzipBytes`. `pnpm perf:lighthouse` runs Lighthouse three times on the built app with simulated mobile throttling (150 ms RTT, 1638.4 Kbps, 4x CPU) and asserts the median run against `lcpMs`, `cls` and `tbtMs` at level `error`.
+
+Lighthouse cannot measure INP in a page-load run, so total blocking time stands in for the INP budget. INP is checked on the tablet in the release checklist.
+
+Raising a budget needs an ADR in `docs/adr/`. Without Chrome on the machine, set `CHROME_PATH` to the Playwright Chromium path.
