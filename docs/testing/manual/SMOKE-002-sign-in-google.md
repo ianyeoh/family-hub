@@ -3,7 +3,7 @@ story: SMOKE
 title: Signing in with Google lands on the Today screen
 device: desktop 1280x800, Chromium
 preconditions:
-  - The dev stage is deployed with the auth stack (#36). The app URL is the value of output `WebOrigin` of stack `FamilyHub-dev-Web`
+  - The dev stage is deployed with the auth stack (#36). The app URL is the value of output `WebOrigin` of stack `FamilyHub-Dev-Web`
   - Sign-in with Google exists (#41) and the household exists for the test account (#43)
   - A Google test account that belongs to no real family. The tester has its password
   - The browser has no saved site data for the app URL (use a new private window)
