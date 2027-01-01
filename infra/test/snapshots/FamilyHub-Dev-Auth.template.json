@@ -96,7 +96,7 @@
         "PreventUserExistenceErrors": "ENABLED",
         "RefreshTokenRotation": {
           "Feature": "ENABLED",
-          "RetryGracePeriodSeconds": 0
+          "RetryGracePeriodSeconds": 10
         },
         "RefreshTokenValidity": 43200,
         "SupportedIdentityProviders": [

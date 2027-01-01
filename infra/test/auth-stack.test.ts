@@ -148,7 +148,7 @@ describe('F36 auth stack', () => {
     const template = buildAuthTemplate()
 
     template.hasResourceProperties('AWS::Cognito::UserPoolClient', {
-      RefreshTokenRotation: { Feature: 'ENABLED', RetryGracePeriodSeconds: 0 },
+      RefreshTokenRotation: { Feature: 'ENABLED', RetryGracePeriodSeconds: 10 },
     })
   })
 

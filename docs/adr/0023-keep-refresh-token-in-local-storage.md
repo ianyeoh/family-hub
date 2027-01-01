@@ -32,7 +32,7 @@ A password change in the app calls `ChangePassword` only. It does not call `Glob
 
 ## Refresh-token rotation
 
-Rotation is on for the web client with a grace period of 0 seconds, the shortest Cognito allows. Each refresh returns a new refresh token and revokes the old one at once, so a second use of the old token fails and the session ends. The refresh token validity stays at 30 days. The sign-in code stores the token from the refresh response in place of the old one, and a test in `apps/web/src/auth/token-store.test.ts` covers that.
+Rotation is on for the web client with a grace period of 10 seconds. Each refresh returns a new refresh token and revokes the old one after the grace period, so a use of the old token after that fails and the session ends. The grace period is not 0 because the access and id tokens live in memory only, so every tab that loads refreshes at once with the same stored refresh token, and the sign-in library has no lock across tabs. With 0 seconds the second of two tabs refreshing together, or a retry after a lost response, is rejected and can end the session. 10 seconds lets those retries succeed and keeps most of the protection against a stolen token. The refresh token validity stays at 30 days. The sign-in code stores the token from the refresh response in place of the old one, and a test in `apps/web/src/auth/token-store.test.ts` covers that, the second use of the old token, and two refreshes started together.
 
 ## Consequences
 

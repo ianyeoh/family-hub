@@ -9,8 +9,8 @@ type Harness = { fake: FakeCognito; store: TokenStore }
 
 const created: TokenStore[] = []
 
-function harness(users: Parameters<typeof createFakeCognito>[0]): Harness {
-  const fake = createFakeCognito(users, () => Math.floor(Date.now() / 1000))
+function harness(users: Parameters<typeof createFakeCognito>[0], shared?: FakeCognito): Harness {
+  const fake = shared ?? createFakeCognito(users, () => Math.floor(Date.now() / 1000))
   const store = createTokenStore({
     userPoolId: 'us-east-1_test',
     clientId: 'client',
@@ -306,5 +306,65 @@ describe('FH-41 token store user and revocation', () => {
   it('keeps the placeholder access token revocable', () => {
     expect(EXPIRED_ACCESS_TOKEN.split('.')[1]).toBeDefined()
     expect(atob(EXPIRED_ACCESS_TOKEN.split('.')[1] ?? '')).toContain('origin_jti')
+  })
+})
+
+describe('FH-201 refresh token rotation', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+  })
+
+  afterEach(() => {
+    for (const store of created.splice(0)) store.dispose()
+    window.localStorage.clear()
+  })
+
+  it('stores the new refresh token after a refresh', async () => {
+    const { fake, store } = harness({ mia: 'ok' })
+    fake.rotateRefreshTokens()
+    await store.signIn('mia', PASSWORD)
+
+    await store.refresh()
+
+    expect(persistedText()).toContain('refresh-mia-1')
+    expect(persistedText()).not.toContain('"refresh-mia"')
+  })
+
+  it('ends the session when the old refresh token is used again', async () => {
+    const { fake, store } = harness({ mia: 'ok' })
+    fake.rotateRefreshTokens()
+    await store.signIn('mia', PASSWORD)
+    await store.refresh()
+    const reloaded = harness({ mia: 'ok' }, fake)
+    window.localStorage.setItem(
+      'CognitoIdentityServiceProvider.client.mia.refreshToken',
+      'refresh-mia',
+    )
+
+    const outcome = await reloaded.store.restore()
+
+    expect(outcome).toBe('ended')
+    expect(window.localStorage.length).toBe(0)
+  })
+
+  it('keeps a valid session when two refreshes start together and the first write lands first', async () => {
+    const { fake } = harness({ mia: 'ok' })
+    fake.rotateRefreshTokens()
+    await harness({ mia: 'ok' }, fake).store.signIn('mia', PASSWORD)
+    fake.holdRefreshResponses(2)
+    const restoreOne = harness({ mia: 'ok' }, fake).store.restore()
+    const restoreTwo = harness({ mia: 'ok' }, fake).store.restore()
+    await vi.waitFor(() => {
+      const sent = fake.requests.filter((request) => request.target === 'GetTokensFromRefreshToken')
+      expect(sent).toHaveLength(2)
+    })
+
+    fake.releaseRefreshResponse(0)
+    expect(await restoreOne).toBe('signedIn')
+    fake.releaseRefreshResponse(1)
+
+    expect(await restoreTwo).toBe('signedIn')
+    expect(persistedText()).toMatch(/refresh-mia-\d/)
+    expect(persistedText()).not.toContain('"refresh-mia"')
   })
 })
