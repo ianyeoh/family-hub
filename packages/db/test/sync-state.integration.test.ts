@@ -97,4 +97,23 @@ describe('FH-75 markSyncStateRemoving', () => {
     ).rejects.toMatchObject({ code: 'NOT_FOUND' })
     expect(await readItem(householdId, connectionId)).toBeUndefined()
   })
+
+  it('does not let another household mark the item removing', async () => {
+    const householdId = newHouseholdId()
+    const connectionId = newConnectionId()
+    await putSyncState(ctx, householdId, {
+      connectionId,
+      remoteCalendarId: CALENDAR,
+      status: 'pending',
+      nextActionAt: '2027-01-01T16:39:10.000Z',
+    })
+
+    await expect(
+      markSyncStateRemoving(ctx, newHouseholdId(), connectionId, CALENDAR),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    expect(await readItem(householdId, connectionId)).toMatchObject({
+      status: 'pending',
+      gsi2pk: 'SYNCDUE#202701011635',
+    })
+  })
 })

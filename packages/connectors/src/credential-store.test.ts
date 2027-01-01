@@ -64,6 +64,24 @@ describe('FH-75 createSsmCredentialStore', () => {
     expect(client.calls).toEqual([])
   })
 
+  it('keeps a credential out of reach of another household with the same connection id', async () => {
+    const { client, store } = setup()
+    const other = Object.assign({}, REF, {
+      householdId: toHouseholdId('hh_01HZX3K9M2Q7R8S5T6V0W1XY2B'),
+    })
+    await store.write(REF, SECRET)
+
+    await expect(store.read(other)).resolves.toBeNull()
+    await store.write(other, 'other-household-value')
+    await store.remove(other)
+
+    const names = client.calls.map((call) => call.input['Name'])
+    expect(names[1]).not.toBe(PATH)
+    expect(names[2]).not.toBe(PATH)
+    expect(names[3]).not.toBe(PATH)
+    expect(client.parameters.get(PATH)).toBe(SECRET)
+  })
+
   it('refuses to write an empty credential', async () => {
     const { client, store } = setup()
 
