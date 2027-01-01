@@ -1,4 +1,4 @@
-import { test as base } from '@playwright/test'
+import { test as base } from './app-test'
 
 const FROZEN_TIME = new Date('2026-01-05T09:00:00.000Z')
 

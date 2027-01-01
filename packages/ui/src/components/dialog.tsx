@@ -2,6 +2,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import type { ComponentProps, ReactElement } from 'react'
 import { cn } from '../lib/class-names'
+import { FormFooter } from './form-footer'
 
 const Dialog = DialogPrimitive.Root
 const DialogTrigger = DialogPrimitive.Trigger
@@ -65,14 +66,8 @@ function DialogHeader({ className, ...props }: ComponentProps<'div'>): ReactElem
   )
 }
 
-function DialogFooter({ className, ...props }: ComponentProps<'div'>): ReactElement {
-  return (
-    <div
-      data-slot="dialog-footer"
-      className={cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
-      {...props}
-    />
-  )
+function DialogFooter(props: ComponentProps<typeof FormFooter>): ReactElement {
+  return <FormFooter data-slot="dialog-footer" {...props} />
 }
 
 function DialogTitle({

@@ -23,7 +23,7 @@ describe('FH-21 member colours', () => {
     expect(resolveMemberColour(first?.hex.toUpperCase() ?? '')).toBeNull()
   })
 
-  it('gives every member a different shape', () => {
-    expect(new Set(MEMBER_COLOURS.map(({ shape }) => shape)).size).toBe(8)
+  it('gives no member a shape', () => {
+    expect(MEMBER_COLOURS.every((member) => !('shape' in member))).toBe(true)
   })
 })

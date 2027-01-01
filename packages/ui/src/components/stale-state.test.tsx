@@ -6,9 +6,9 @@ describe('FH-23 stale state', () => {
   afterEach(cleanup)
 
   it.each(['notice', 'warning'] as const)('shows the label at the %s level', (level) => {
-    render(<StaleState label="Last updated 9:38 am" level={level} />)
+    render(<StaleState label="Last updated 2 minutes ago" level={level} />)
 
-    expect(screen.getByText('Last updated 9:38 am')).toBeTruthy()
+    expect(screen.getByText('Last updated 2 minutes ago')).toBeTruthy()
   })
 
   it('uses the info icon for a notice', () => {
