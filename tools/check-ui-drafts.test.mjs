@@ -160,27 +160,31 @@ describe('F20 UI draft gate against git', () => {
 })
 
 describe('pill radius check', () => {
-  it.each([
+  for (const source of [
     'border-radius: 50%;',
     'border-radius:50%',
     "style={{ borderRadius: '50%' }}",
     'className="rounded-[50%]"',
     'className="rounded-(--radius-round)"',
     'border-radius: var(--radius-round);',
-  ])('flags a percentage radius: %s', (source) => {
-    assert.equal(findPercentRadius(source), true)
-  })
+  ]) {
+    it(`flags a percentage radius: ${source}`, () => {
+      assert.equal(findPercentRadius(source), true)
+    })
+  }
 
-  it.each([
+  for (const source of [
     '--radius-round: 50%;',
     '--radius-pill: 9999px;',
     'border-radius: var(--radius-pill);',
     'className="rounded-(--radius-pill)"',
     'className="rounded-(--radius-s)"',
     'width: 50%;',
-  ])('accepts a token or pixel radius: %s', (source) => {
-    assert.equal(findPercentRadius(source), false)
-  })
+  ]) {
+    it(`accepts a token or pixel radius: ${source}`, () => {
+      assert.equal(findPercentRadius(source), false)
+    })
+  }
 
   it('exits 1 naming a UI file that rounds by percentage', () => {
     const cwd = mkdtempSync(join(tmpdir(), 'ui-radius-'))
