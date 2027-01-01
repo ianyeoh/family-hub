@@ -35,6 +35,7 @@ function buildAlarms(queueCount: number): Template {
     httpApiId: 'api-id-1',
     queues,
     logGroup: new LogGroup(stack, 'Logs'),
+    cleanupLogGroup: new LogGroup(stack, 'CleanupLogs'),
   })
   return Template.fromStack(stack)
 }
@@ -126,7 +127,7 @@ describe('FH-38 alarms', () => {
   it('creates no queue alarm without queues', () => {
     const template = buildAlarms(0)
 
-    template.resourceCountIs('AWS::CloudWatch::Alarm', 4)
+    template.resourceCountIs('AWS::CloudWatch::Alarm', 5)
     template.resourcePropertiesCountIs(
       'AWS::CloudWatch::Alarm',
       { AlarmName: 'family-hub-dev-queue-depth' },
@@ -152,12 +153,29 @@ describe('FH-38 alarms', () => {
     })
   })
 
+  it('alarms on a failed invite cleanup result in the cleanup log group', () => {
+    const template = buildAlarms(0)
+
+    template.hasResourceProperties('AWS::Logs::MetricFilter', {
+      FilterPattern: '{ $.code = "INVITE_CLEANUP" && $.result = "failed" }',
+      MetricTransformations: [
+        { MetricNamespace: 'FamilyHub/dev', MetricName: 'InviteCleanupFailed', MetricValue: '1' },
+      ],
+    })
+    expect(alarmNamed(template, 'family-hub-dev-invite-cleanup-failed')).toMatchObject({
+      Namespace: 'FamilyHub/dev',
+      MetricName: 'InviteCleanupFailed',
+      Statistic: 'Sum',
+      Threshold: 1,
+    })
+  })
+
   it('sends every alarm to the topic', () => {
     const template = buildAlarms(2)
     const alarms = resourcesOf(template, 'AWS::CloudWatch::Alarm')
     const [topicId] = Object.keys(template.findResources('AWS::SNS::Topic'))
 
-    expect(alarms).toHaveLength(5)
+    expect(alarms).toHaveLength(6)
     for (const alarm of alarms) {
       expect(alarm.properties.AlarmActions).toEqual([{ Ref: topicId }])
     }
@@ -239,7 +257,7 @@ describe('FH-38 alarm topic in the api stack', () => {
   it('watches the api and authorizer functions and the api log group', () => {
     const { template } = buildApiStack()
 
-    template.resourceCountIs('AWS::CloudWatch::Alarm', 5)
+    template.resourceCountIs('AWS::CloudWatch::Alarm', 6)
     template.hasResourceProperties('AWS::Logs::MetricFilter', {
       LogGroupName: { Ref: Match.stringLikeRegexp('^ApiLogGroup') },
     })

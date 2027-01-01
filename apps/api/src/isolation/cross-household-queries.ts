@@ -8,5 +8,6 @@ export const CROSS_HOUSEHOLD_QUERIES: readonly string[] = [
   'findFoundInviteByUsername',
   'listHouseholdIds',
   'listCleanupFoundInvites',
+  'userHasHousehold',
   'deleteUnfinishedInviteUsers',
 ]

@@ -23,6 +23,7 @@ import { ApiAlarms } from './api-alarms'
 import { createAlarmTopic } from './alarm-topic'
 import { createApiFunction } from './api-function'
 import { createAuthorizerFunction } from './authorizer-function'
+import { createCleanupFunction } from './cleanup-function'
 import { createLogGroup } from './lambda-support'
 import { createJobsQueues, createWorkerFunction } from './worker-function'
 
@@ -82,6 +83,12 @@ export class ApiStack extends Stack {
       realtimeApiArn,
       codePath: path.join(lambdaDistPath, 'worker'),
     })
+    const cleanupFunction = createCleanupFunction(this, {
+      stage,
+      table,
+      userPool,
+      codePath: path.join(lambdaDistPath, 'cleanup-invite-users'),
+    })
     const authorizerFunction = createAuthorizerFunction(this, {
       stage,
       userPool,
@@ -93,10 +100,11 @@ export class ApiStack extends Stack {
     new ApiAlarms(this, 'Alarms', {
       stage,
       topic: createAlarmTopic(this, stage, config.alertEmail),
-      functions: [apiFunction, authorizerFunction],
+      functions: [apiFunction, authorizerFunction, cleanupFunction],
       httpApiId: this.httpApi.apiId,
       queues,
       logGroup: apiFunction.logGroup,
+      cleanupLogGroup: cleanupFunction.logGroup,
     })
 
     new CfnOutput(this, 'ApiEndpoint', { value: this.httpApi.apiEndpoint })

@@ -46,3 +46,15 @@ export function policyStatementsFor(
       return Array.isArray(document.Statement) ? document.Statement.map(asRecord) : []
     })
 }
+
+export function roleStatementsOf(
+  template: Template,
+  rolePrefix: string,
+): Record<string, unknown>[] {
+  return resourcesOf(template, 'AWS::IAM::Policy')
+    .filter((policy) => JSON.stringify(policy.properties.Roles).includes(`"${rolePrefix}`))
+    .flatMap((policy) => {
+      const statements = asRecord(policy.properties.PolicyDocument).Statement
+      return Array.isArray(statements) ? statements.map(asRecord) : []
+    })
+}
