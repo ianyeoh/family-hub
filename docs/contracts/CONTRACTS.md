@@ -549,6 +549,8 @@ Cognito for invites (FH-148). The pool schema (#36) gets one custom string attri
 
 `ListUsers` is not used: every lookup is `AdminGetUser` on `claimedUsername` (`join`, revoke, cleanup) or on the `username` claim of the access token (`accept`). `AdminDeleteUser` treats `UserNotFoundException` as success. The API Lambda timeout is under 5 minutes; the 5-minute pending-claim cleanup relies on it.
 
+The cleanup job has one known window of a few milliseconds. It reads the login, re-reads the invite, then calls `AdminDeleteUser`. If a concurrent revoke deletes that login and a new claim creates one under the same username inside the window, the job deletes the new login, because it checked `custom:inviteId` and `claimantSub` on the earlier read. Cognito has no conditional delete, and the job only touches claims older than 5 minutes, so the window is accepted.
+
 Consistency rules:
 - Document write = one transaction: update `DOC#` to `seq = prev + 1` with condition `seq = prev` (or `attribute_not_exists(pk)` when the document has no `DOC#` yet), put `UPD#`, put the new `YR#` ranges. A cancelled transaction (lost race) is retried. The write never loads the document (section 9).
 - Reminder claim: conditional update `state = scheduled` to `claimed`. Sent only by the winner.

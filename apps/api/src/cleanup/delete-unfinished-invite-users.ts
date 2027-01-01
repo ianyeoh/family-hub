@@ -12,6 +12,7 @@ export interface CleanupLogEntry {
   code: 'INVITE_CLEANUP'
   inviteId: string | null
   result: CleanupResult
+  errorClass: string | null
 }
 
 export interface CleanupDeps {
@@ -78,6 +79,10 @@ async function processClaim(
   return finish(store, fresh, action, household)
 }
 
+function errorClassOf(cause: unknown): string {
+  return cause instanceof Error ? cause.constructor.name : typeof cause
+}
+
 function emptySummary(): CleanupSummary {
   return { deleted: 0, released: 0, skipped: 0, failed: 0 }
 }
@@ -87,27 +92,32 @@ export async function deleteUnfinishedInviteUsers(
   now: IsoInstant,
 ): Promise<CleanupSummary> {
   const summary = emptySummary()
-  const record = (inviteId: string | null, result: CleanupResult): void => {
+  const record = (inviteId: string | null, result: CleanupResult, cause?: unknown): void => {
     summary[result] += 1
     deps.writeLog({
       level: result === 'failed' ? 'error' : 'info',
       code: 'INVITE_CLEANUP',
       inviteId,
       result,
+      errorClass: cause === undefined ? null : errorClassOf(cause),
     })
   }
-  const households = await deps.store.listHouseholdIds().catch(() => {
-    record(null, 'failed')
+  const households = await deps.store.listHouseholdIds().catch((cause: unknown) => {
+    record(null, 'failed', cause)
     return []
   })
   for (const scope of [...households, FOUND_SCOPE]) {
-    const claims = await deps.store.listClaims(scope).catch(() => {
-      record(null, 'failed')
+    const claims = await deps.store.listClaims(scope).catch((cause: unknown) => {
+      record(null, 'failed', cause)
       return []
     })
     for (const claim of claims) {
-      const result = await processClaim(deps, claim, now).catch((): CleanupResult => 'failed')
-      if (result !== null) record(claim.id, result)
+      let failure: unknown
+      const result = await processClaim(deps, claim, now).catch((cause: unknown): CleanupResult => {
+        failure = cause
+        return 'failed'
+      })
+      if (result !== null) record(claim.id, result, failure)
     }
   }
   return summary
