@@ -1,0 +1,1 @@
+export const AUDIT_RETENTION_SECONDS = 30 * 24 * 60 * 60
