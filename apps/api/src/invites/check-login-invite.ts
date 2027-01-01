@@ -1,4 +1,10 @@
-import { AppError, getInviteStatus, inviteRef, type Invite } from '@family-hub/core'
+import {
+  AppError,
+  getInviteStatus,
+  InvalidEntityIdError,
+  inviteRef,
+  type Invite,
+} from '@family-hub/core'
 import { findInviteByToken, getInvite, type DbContext } from '@family-hub/db'
 import type { IdentityProvider } from './identity-provider'
 
@@ -7,7 +13,12 @@ const FOUND_PREFIX = 'found/'
 async function readNamedInvite(ctx: DbContext, ref: string): Promise<Invite | null> {
   if (ref.startsWith(FOUND_PREFIX)) return findInviteByToken(ctx, ref.slice(FOUND_PREFIX.length))
   const [householdId = '', inviteId = ''] = ref.split('/')
-  return getInvite(ctx, householdId, inviteId).catch(() => null)
+  return getInvite(ctx, householdId, inviteId).catch(ignoreMalformedRef)
+}
+
+function ignoreMalformedRef(error: unknown): null {
+  if (error instanceof InvalidEntityIdError) return null
+  throw error
 }
 
 export async function checkLoginInvite(

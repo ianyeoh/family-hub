@@ -1,17 +1,10 @@
 import { App, Validations } from 'aws-cdk-lib'
-import { Match, Template } from 'aws-cdk-lib/assertions'
+import { Match } from 'aws-cdk-lib/assertions'
 import { AwsSolutionsChecks } from 'cdk-nag'
 import { describe, expect, it } from 'vitest'
-import { applyAppTags } from '../lib/app-tags'
+import { buildAuthTemplate } from './support/build-auth-template'
 import { AuthStack } from '../lib/auth-stack'
 import { buildStackName } from '../lib/stack-name'
-
-function buildAuthTemplate(): Template {
-  const app = new App()
-  applyAppTags(app, 'dev')
-  const stack = new AuthStack(app, buildStackName('dev', 'Auth'), { stage: 'dev' })
-  return Template.fromStack(stack)
-}
 
 describe('F36 auth stack', () => {
   it('creates the user pool family-hub-dev on the Essentials plan', () => {
@@ -155,37 +148,6 @@ describe('F36 auth stack', () => {
     const template = buildAuthTemplate()
 
     template.hasResourceProperties('AWS::Cognito::UserPoolClient', { AuthSessionValidity: 5 })
-  })
-
-  it('defines the inviteId attribute as the only custom attribute, immutable', () => {
-    const template = buildAuthTemplate()
-
-    template.hasResourceProperties('AWS::Cognito::UserPool', {
-      Schema: [
-        {
-          Name: 'inviteId',
-          AttributeDataType: 'String',
-          Mutable: false,
-          StringAttributeConstraints: { MinLength: '1', MaxLength: '2048' },
-        },
-      ],
-    })
-  })
-
-  it('reads email, email_verified and name on the web client, and not custom:inviteId', () => {
-    const template = buildAuthTemplate()
-
-    template.hasResourceProperties('AWS::Cognito::UserPoolClient', {
-      ReadAttributes: ['email', 'email_verified', 'name'],
-    })
-  })
-
-  it('writes email and name on the web client, and not custom:inviteId', () => {
-    const template = buildAuthTemplate()
-
-    template.hasResourceProperties('AWS::Cognito::UserPoolClient', {
-      WriteAttributes: ['email', 'name'],
-    })
   })
 
   it('outputs UserPoolId, UserPoolClientId and UserPoolArn', () => {
