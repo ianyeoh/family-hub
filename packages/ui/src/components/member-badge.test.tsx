@@ -9,16 +9,6 @@ function colourOf(name: string): string {
   return MEMBER_COLOURS.find((entry) => entry.name === name)?.hex ?? ''
 }
 
-function shapeOf(name: string): string {
-  return MEMBER_COLOURS.find((entry) => entry.name === name)?.shape ?? ''
-}
-
-function parsedClipPath(shape: string): string {
-  const probe = document.createElement('span')
-  probe.style.clipPath = shape
-  return probe.style.clipPath
-}
-
 describe('FH-21 member badge', () => {
   it('shows the display name as text and its first letter in the circle', () => {
     render(<MemberBadge displayName="Robin" colour={colourOf('teal')} />)
@@ -51,16 +41,14 @@ describe('FH-21 member badge', () => {
     expect(screen.getByTestId('member-badge-initial').textContent).toBe('🦊')
   })
 
-  it('draws a shape badge in the member colour', () => {
-    render(<MemberBadge displayName="Robin" colour={colourOf('teal')} />)
+  it('draws no shape for a member', () => {
+    const { container } = render(<MemberBadge displayName="Robin" colour={colourOf('teal')} />)
 
-    const shape = screen.getByTestId('member-badge-shape')
-    expect(shape.getAttribute('aria-hidden')).toBe('true')
-    expect(shape.style.backgroundColor).toBe('var(--member-teal)')
-    expect(shape.style.clipPath).toBe(parsedClipPath(shapeOf('teal')))
+    expect(screen.queryByTestId('member-badge-shape')).toBeNull()
+    expect(container.querySelector('[style*="clip-path"]')).toBeNull()
   })
 
-  it('gives two members with the same initial different shapes', () => {
+  it('tells two members with the same initial apart by colour and name', () => {
     render(
       <>
         <MemberBadge displayName="Poppy" colour={colourOf('poppy')} />
@@ -68,14 +56,17 @@ describe('FH-21 member badge', () => {
       </>,
     )
 
-    const [poppy, plum] = screen.getAllByTestId('member-badge-shape')
-    expect(poppy?.style.clipPath).not.toBe('')
-    expect(poppy?.style.clipPath).not.toBe(plum?.style.clipPath)
+    const [poppy, plum] = screen.getAllByTestId('member-badge-initial')
+    expect(poppy?.textContent).toBe(plum?.textContent)
+    expect(poppy?.style.color).not.toBe(plum?.style.color)
   })
 
-  it('draws no shape badge when the colour is unknown', () => {
-    render(<MemberBadge displayName="Robin" colour="#123456" />)
+  it('rounds the initial and the bar with the pill token', () => {
+    render(<MemberBadge displayName="Robin" colour={colourOf('teal')} />)
 
-    expect(screen.queryByTestId('member-badge-shape')).toBeNull()
+    expect(screen.getByTestId('member-badge-initial').className).toContain(
+      'rounded-(--radius-pill)',
+    )
+    expect(screen.getByTestId('member-badge-bar').className).toContain('rounded-(--radius-pill)')
   })
 })

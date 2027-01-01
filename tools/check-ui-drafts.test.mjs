@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
-import { changedFiles, hasDrafts, needsDrafts } from './check-ui-drafts.mjs'
+import { changedFiles, findPercentRadius, hasDrafts, needsDrafts } from './check-ui-drafts.mjs'
 
 const SCRIPT = new URL('./check-ui-drafts.mjs', import.meta.url).pathname
 const HOME_SCREEN = 'apps/web/src/screens/home/home-screen.tsx'
@@ -156,5 +156,66 @@ describe('F20 UI draft gate against git', () => {
 
     assert.deepEqual([...files].sort(), ['a.tsx', 'apps/web/src/a.tsx'])
     assert.equal(result.status, 1)
+  })
+})
+
+describe('pill radius check', () => {
+  for (const source of [
+    'border-radius: 50%;',
+    'border-radius:50%',
+    "style={{ borderRadius: '50%' }}",
+    'className="rounded-[50%]"',
+    'className="rounded-(--radius-round)"',
+    'border-radius: var(--radius-round);',
+  ]) {
+    it(`flags a percentage radius: ${source}`, () => {
+      assert.equal(findPercentRadius(source), true)
+    })
+  }
+
+  for (const source of [
+    '--radius-round: 50%;',
+    '--radius-pill: 9999px;',
+    'border-radius: var(--radius-pill);',
+    'className="rounded-(--radius-pill)"',
+    'className="rounded-(--radius-s)"',
+    'width: 50%;',
+  ]) {
+    it(`accepts a token or pixel radius: ${source}`, () => {
+      assert.equal(findPercentRadius(source), false)
+    })
+  }
+
+  it('exits 1 naming a UI file that rounds by percentage', () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'ui-radius-'))
+    const file = 'apps/web/src/chip.css'
+    mkdirSync(dirname(join(cwd, file)), { recursive: true })
+    writeFileSync(join(cwd, file), '.chip { border-radius: 50%; }')
+
+    const result = spawnSync(
+      process.execPath,
+      [SCRIPT, '--files', `${file},${DRAFT}`, '--labels', ''],
+      { cwd, encoding: 'utf8' },
+    )
+    rmSync(cwd, { recursive: true, force: true })
+
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /apps\/web\/src\/chip\.css: use --radius-pill, not a % radius/)
+  })
+
+  it('exits 0 for a UI file that uses the pill token', () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'ui-radius-'))
+    const file = 'apps/web/src/chip.css'
+    mkdirSync(dirname(join(cwd, file)), { recursive: true })
+    writeFileSync(join(cwd, file), '.chip { border-radius: var(--radius-pill); }')
+
+    const result = spawnSync(
+      process.execPath,
+      [SCRIPT, '--files', `${file},${DRAFT}`, '--labels', ''],
+      { cwd, encoding: 'utf8' },
+    )
+    rmSync(cwd, { recursive: true, force: true })
+
+    assert.equal(result.status, 0)
   })
 })

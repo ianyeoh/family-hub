@@ -95,6 +95,28 @@ describe('FH-15 dialog layout parts', () => {
     expect(footer?.getAttribute('data-slot')).toBe('dialog-footer')
     expect(footer?.className).toContain('footer-extra')
   })
+  it('lays out the footer like a form footer with the primary action last on the right', () => {
+    render(
+      <Dialog open>
+        <DialogContent closeLabel="Dismiss">
+          <DialogTitle>Title</DialogTitle>
+          <DialogDescription>Body</DialogDescription>
+          <DialogFooter>
+            <button type="button">Cancel</button>
+            <button type="submit">Save</button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>,
+    )
+
+    const classes = (
+      screen.getByRole('button', { name: 'Save' }).parentElement?.className ?? ''
+    ).split(/\s+/)
+
+    expect(classes).toContain('sm:flex-row')
+    expect(classes).toContain('sm:justify-end')
+    expect(classes).toContain('flex-col-reverse')
+  })
 })
 
 describe('FH-139 dialog motion', () => {
