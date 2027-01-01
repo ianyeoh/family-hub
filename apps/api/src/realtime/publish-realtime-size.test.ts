@@ -43,4 +43,26 @@ describe('publishRealtimeMessage payload size', () => {
 
     expect(bodyOf(fetch).events[0]).toBe(JSON.stringify(message))
   })
+
+  it('keeps the update when the serialized message is exactly 204,800 bytes', async () => {
+    const { fetch, deps } = setup(ok)
+    const overhead = Buffer.byteLength(JSON.stringify(docUpdate('')))
+    const message = docUpdate('A'.repeat(204_800 - overhead))
+    expect(Buffer.byteLength(JSON.stringify(message))).toBe(204_800)
+
+    await publish(deps, message)
+
+    expect(bodyOf(fetch).events[0]).toBe(JSON.stringify(message))
+  })
+
+  it('sends update null when the serialized message is 204,801 bytes', async () => {
+    const { fetch, deps } = setup(ok)
+    const overhead = Buffer.byteLength(JSON.stringify(docUpdate('')))
+    const message = docUpdate('A'.repeat(204_801 - overhead))
+    expect(Buffer.byteLength(JSON.stringify(message))).toBe(204_801)
+
+    await publish(deps, message)
+
+    expect(sentOf(fetch).payload.update).toBeNull()
+  })
 })

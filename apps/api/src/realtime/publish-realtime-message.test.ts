@@ -36,7 +36,10 @@ describe('publishRealtimeMessage', () => {
     expect(authorization).toMatch(
       /^AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE\/\d{8}\/us-east-1\/appsync\/aws4_request/,
     )
-    expect(authorization).toContain('SignedHeaders=')
+    const signed = /SignedHeaders=([^,]*)/.exec(authorization)?.[1]?.split(';') ?? []
+    expect(signed).toEqual(
+      expect.arrayContaining(['host', 'content-type', 'x-amz-date', 'x-amz-content-sha256']),
+    )
     expect(headers.get('x-amz-date')).toMatch(/^\d{8}T\d{6}Z$/)
   })
 
