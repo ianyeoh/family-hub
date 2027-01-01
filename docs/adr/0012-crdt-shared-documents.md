@@ -23,3 +23,5 @@ Shared lists and events are CRDT documents from an open-source library. The libr
 ## Consequences
 
 Google and Apple calendars keep the last change per field. Only `packages/core` imports the library. A 30-day audit trail and a real delete are kept outside the document.
+
+Each live copy of a document needs its own `clientId`. Two live copies with one `clientId` write conflicting operations that Yjs cannot merge. The library gets a 32-bit number hashed from the `clientId` string by code point.

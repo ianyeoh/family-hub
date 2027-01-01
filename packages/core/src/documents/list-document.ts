@@ -5,7 +5,14 @@ import type { ListItemId } from '../domain/event-id'
 import type { ListItem } from '../domain/list-item'
 import type { DocumentChange } from './document-change'
 import { compareText, type DocumentOps } from './document-ops'
-import { insertEntry, liveEntry, markDeleted, setFields, type Stamper } from './entry-writer'
+import {
+  assertEditable,
+  insertEntry,
+  liveEntry,
+  markDeleted,
+  setFields,
+  type Stamper,
+} from './entry-writer'
 import { readItem } from './item-reader'
 import { initListLayout } from './list-document-layout'
 
@@ -31,6 +38,7 @@ function createItem(items: Items, stamp: Stamper, item: ListItem): void {
 type ItemEdit = Extract<DocumentChange, { kind: 'item.edit' }>
 
 function editItem(items: Items, stamp: Stamper, change: ItemEdit): void {
+  assertEditable(change.fields)
   const entry = liveEntry(items, change.itemId)
   if (!entry) return
   setFields(entry, change.fields)
@@ -58,9 +66,17 @@ function applyItemChange(items: Items, stamp: Stamper, change: DocumentChange): 
   }
 }
 
+function readable(id: string, entry: Y.Map<unknown>): ListItem[] {
+  try {
+    return [readItem(id, entry)]
+  } catch {
+    return []
+  }
+}
+
 function readItems(items: Items): ListItem[] {
   return [...items.entries()]
-    .map(([id, entry]) => readItem(id, entry))
+    .flatMap(([id, entry]) => readable(id, entry))
     .sort((left, right) => compareText(left.order, right.order) || compareText(left.id, right.id))
 }
 

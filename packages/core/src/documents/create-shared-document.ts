@@ -1,9 +1,11 @@
 import * as Y from 'yjs'
 import type { CalendarEvent } from '../domain/calendar-event'
+import { AppError } from '../errors/app-error'
 import type { Clock } from '../domain/clock'
 import type { MemberId } from '../domain/ids'
 import type { ListItem } from '../domain/list-item'
 import { createCalendarOps } from './calendar-document'
+import { numericClientId } from './client-id'
 import { documentKindOf } from './document-kind'
 import type { DocumentOps } from './document-ops'
 import type { Stamper } from './entry-writer'
@@ -22,22 +24,19 @@ export interface CreateSharedDocumentOptions {
   state?: Uint8Array
 }
 
-const FNV_OFFSET = 2166136261
-const FNV_PRIME = 16777619
-
-function numericClientId(clientId: string): number {
-  let hash = FNV_OFFSET
-  for (const char of clientId) {
-    hash = Math.imul(hash ^ char.charCodeAt(0), FNV_PRIME)
-  }
-  return hash >>> 0
-}
-
 function openDoc(options: CreateSharedDocumentOptions): Y.Doc {
   const doc = new Y.Doc()
   doc.clientID = numericClientId(options.actor.clientId)
   if (options.state) Y.applyUpdate(doc, options.state)
   return doc
+}
+
+function applyUpdate(doc: Y.Doc, update: Uint8Array): void {
+  try {
+    Y.applyUpdate(doc, update)
+  } catch {
+    throw new AppError('VALIDATION_FAILED', [{ path: 'update', issue: 'not decodable' }])
+  }
 }
 
 function stamper(clock: Clock, actor: DocumentActor): Stamper {
@@ -79,7 +78,7 @@ export function createSharedDocument(options: CreateSharedDocumentOptions): Shar
         ops.apply(change)
       }),
     applyRemoteUpdate: (update): void => {
-      if (update.length > 0) Y.applyUpdate(doc, update)
+      if (update.length > 0) applyUpdate(doc, update)
     },
     encodeState: (): Uint8Array => Y.encodeStateAsUpdate(doc),
     readCalendarEvents: (): CalendarEvent[] => ops.events(),
