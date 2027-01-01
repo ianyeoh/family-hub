@@ -151,6 +151,11 @@ export {
   type CheckDocumentInvariantsResult,
   type InvariantViolation,
 } from './documents/check-document-invariants'
+export {
+  describeDocumentChanges,
+  type AuditValue,
+  type FieldChange,
+} from './documents/describe-document-changes'
 export { planInvariantRepairs } from './documents/plan-invariant-repairs'
 export { SCHEMA_VERSION } from './documents/schema-version'
 export { CALENDAR_DOC_ID } from './documents/document-kind'

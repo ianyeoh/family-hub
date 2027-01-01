@@ -21,6 +21,7 @@ export {
 export { findMembershipByUserId, type Membership } from './queries/find-membership-by-user-id'
 export { documentKey } from './keys/document-key'
 export { updateKey } from './keys/update-key'
+export { auditKey } from './keys/audit-key'
 export { listKey } from './keys/list-key'
 export { rateLimitKey } from './keys/rate-limit-key'
 export { originRangeKey } from './keys/origin-range-key'

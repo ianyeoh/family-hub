@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseStreamEvent } from './parse-stream-event'
+import { parseStreamEvent, parseUpdateInserts } from './parse-stream-event'
 
 const HH = 'hh_01HZX3K9M2Q7R8S5T6V0W1XY2Z'
 
@@ -16,6 +16,7 @@ const validImage = {
   update: { B: 'AQID' },
   clientId: { S: 'cli_a' },
   by: { NULL: true },
+  at: { S: '2026-02-01T00:00:00.000Z' },
 }
 
 describe('F185 parseStreamEvent', () => {
@@ -28,6 +29,7 @@ describe('F185 parseStreamEvent', () => {
         update: new Uint8Array([1, 2, 3]),
         by: null,
         clientId: 'cli_a',
+        at: '2026-02-01T00:00:00.000Z',
       },
     ])
   })
@@ -54,5 +56,21 @@ describe('F185 parseStreamEvent', () => {
 
   it('rejects an event with no records array', () => {
     expect(() => parseStreamEvent({})).toThrow()
+  })
+})
+
+describe('F78 parseUpdateInserts', () => {
+  it('marks an insert with a malformed household id as undecodable', () => {
+    const [parsed] = parseUpdateInserts(insert({ ...validImage, hhId: { S: 'not-an-id' } }))
+
+    expect(parsed).toEqual({ undecodableKey: 'UPD#cal#000000000001' })
+  })
+
+  it('returns the record of a valid insert', () => {
+    const [parsed] = parseUpdateInserts(insert(validImage))
+
+    expect(parsed).toMatchObject({
+      record: { docId: 'cal', seq: 3, at: '2026-02-01T00:00:00.000Z' },
+    })
   })
 })

@@ -41,6 +41,10 @@ export function requireClaimedAt(claimedAt: string): string {
   return CLAIMED_AT.test(claimedAt) ? claimedAt : invalid('claimedAt')
 }
 
+export function requireAuditAt(at: string): string {
+  return CLAIMED_AT.test(at) ? at : invalid('at')
+}
+
 export function requireDocumentId(docId: string): string {
   return docId === 'cal' || isEntityId('lst', docId) ? docId : invalid('docId')
 }
