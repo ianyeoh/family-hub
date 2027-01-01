@@ -78,6 +78,7 @@ export {
   checkDocumentChange,
   type CheckDocumentChangeInput,
   type CheckDocumentChangeResult,
+  type Reassignment,
 } from './documents/check-document-change'
 export {
   DOCUMENT_RULES,
