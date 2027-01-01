@@ -14,12 +14,15 @@ import {
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations'
 import type { IUserPool, IUserPoolClient } from 'aws-cdk-lib/aws-cognito'
 import type { ITable } from 'aws-cdk-lib/aws-dynamodb'
-import { PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam'
+import { Effect, PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam'
 import { Architecture, Code, Function as LambdaFunction, Runtime } from 'aws-cdk-lib/aws-lambda'
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs'
 import type { IBucket } from 'aws-cdk-lib/aws-s3'
+import { Subscription, SubscriptionProtocol, Topic } from 'aws-cdk-lib/aws-sns'
+import type { IQueue } from 'aws-cdk-lib/aws-sqs'
 import type { Construct } from 'constructs'
 import type { StageConfig, StageName } from '../config/stages'
+import { ApiAlarms } from './api-alarms'
 
 export const DEFAULT_LAMBDA_DIST_PATH = path.join(import.meta.dirname, '../../apps/api/dist')
 
@@ -76,8 +79,48 @@ export class ApiStack extends Stack {
       codePath: path.join(lambdaDistPath, 'authorizer'),
     })
     this.httpApi = this.createHttpApi({ stage, apiFunction, authorizerFunction })
+    const queues: IQueue[] = []
+    new ApiAlarms(this, 'Alarms', {
+      stage,
+      topic: this.createAlarmTopic(stage, config.alertEmail),
+      functions: [apiFunction, authorizerFunction],
+      httpApiId: this.httpApi.apiId,
+      queues,
+      logGroup: apiFunction.logGroup,
+    })
 
     new CfnOutput(this, 'ApiEndpoint', { value: this.httpApi.apiEndpoint })
+  }
+
+  private createAlarmTopic(stage: StageName, alertEmail: string): Topic {
+    const topic = new Topic(this, 'AlarmTopic', {
+      topicName: `family-hub-${stage}-alarms`,
+    })
+    topic.addToResourcePolicy(
+      new PolicyStatement({
+        effect: Effect.ALLOW,
+        principals: [new ServicePrincipal('cloudwatch.amazonaws.com')],
+        actions: ['sns:Publish'],
+        resources: [topic.topicArn],
+        conditions: {
+          StringEquals: { 'aws:SourceAccount': this.account },
+          ArnLike: {
+            'aws:SourceArn': `arn:aws:cloudwatch:${this.region}:${this.account}:alarm:family-hub-${stage}-*`,
+          },
+        },
+      }),
+    )
+    new Subscription(this, 'AlarmEmailSubscription', {
+      topic,
+      protocol: SubscriptionProtocol.EMAIL,
+      endpoint: alertEmail,
+    })
+    Validations.of(topic).acknowledge({
+      id: 'AwsSolutions-SNS3',
+      reason:
+        'No Deny on insecure transport: a Principal * statement can trip the world-accessible topic scan. See docs/adr/0025-cdk-nag-suppression-alarm-topic.md.',
+    })
+    return topic
   }
 
   private createLogGroup(id: string, name: string): LogGroup {
