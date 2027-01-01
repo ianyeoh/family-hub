@@ -327,6 +327,18 @@
                   ]
                 ]
               }
+            },
+            {
+              "Action": [
+                "cognito-idp:AdminCreateUser",
+                "cognito-idp:AdminSetUserPassword",
+                "cognito-idp:AdminGetUser",
+                "cognito-idp:AdminDeleteUser"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "FamilyHub-Dev-Auth:ExportsOutputFnGetAttUserPool6BA7E5F2Arn686ACC00"
+              }
             }
           ],
           "Version": "2012-10-17"

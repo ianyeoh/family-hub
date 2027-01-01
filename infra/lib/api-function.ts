@@ -18,6 +18,12 @@ const TABLE_ACTIONS = [
   'dynamodb:BatchWriteItem',
   'dynamodb:ConditionCheckItem',
 ]
+const COGNITO_ACTIONS = [
+  'cognito-idp:AdminCreateUser',
+  'cognito-idp:AdminSetUserPassword',
+  'cognito-idp:AdminGetUser',
+  'cognito-idp:AdminDeleteUser',
+]
 const INDEX_NAMES = ['gsi1', 'gsi2']
 const OBJECT_ACTIONS = ['s3:GetObject', 's3:PutObject', 's3:DeleteObject']
 const API_MEMORY_MB = 512
@@ -79,6 +85,9 @@ export function createApiFunction(
       actions: ['appsync:EventPublish'],
       resources: [`${realtimeApiArn}/channelNamespace/household`],
     }),
+  )
+  role.addToPolicy(
+    new PolicyStatement({ actions: COGNITO_ACTIONS, resources: [userPool.userPoolArn] }),
   )
   Validations.of(role).acknowledge({
     id: 'AwsSolutions-IAM5',

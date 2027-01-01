@@ -31,7 +31,6 @@ describe('F36 auth stack', () => {
       UsernameConfiguration: { CaseSensitive: false },
       AliasAttributes: ['email'],
       AutoVerifiedAttributes: [],
-      Schema: Match.absent(),
       UsernameAttributes: Match.absent(),
     })
   })
@@ -158,10 +157,35 @@ describe('F36 auth stack', () => {
     template.hasResourceProperties('AWS::Cognito::UserPoolClient', { AuthSessionValidity: 5 })
   })
 
-  it('defines no custom attributes', () => {
+  it('defines the inviteId attribute as the only custom attribute, immutable', () => {
     const template = buildAuthTemplate()
 
-    template.hasResourceProperties('AWS::Cognito::UserPool', { Schema: Match.absent() })
+    template.hasResourceProperties('AWS::Cognito::UserPool', {
+      Schema: [
+        {
+          Name: 'inviteId',
+          AttributeDataType: 'String',
+          Mutable: false,
+          StringAttributeConstraints: { MinLength: '1', MaxLength: '2048' },
+        },
+      ],
+    })
+  })
+
+  it('reads email, email_verified and name on the web client, and not custom:inviteId', () => {
+    const template = buildAuthTemplate()
+
+    template.hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      ReadAttributes: ['email', 'email_verified', 'name'],
+    })
+  })
+
+  it('writes email and name on the web client, and not custom:inviteId', () => {
+    const template = buildAuthTemplate()
+
+    template.hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      WriteAttributes: ['email', 'name'],
+    })
   })
 
   it('outputs UserPoolId, UserPoolClientId and UserPoolArn', () => {

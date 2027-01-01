@@ -39,6 +39,17 @@
             ]
           }
         },
+        "Schema": [
+          {
+            "AttributeDataType": "String",
+            "Mutable": false,
+            "Name": "inviteId",
+            "StringAttributeConstraints": {
+              "MaxLength": "2048",
+              "MinLength": "1"
+            }
+          }
+        ],
         "SmsVerificationMessage": "The verification code to your new account is {####}",
         "UserPoolName": "family-hub-dev",
         "UserPoolTags": {
@@ -94,6 +105,11 @@
         "GenerateSecret": false,
         "IdTokenValidity": 60,
         "PreventUserExistenceErrors": "ENABLED",
+        "ReadAttributes": [
+          "email",
+          "email_verified",
+          "name"
+        ],
         "RefreshTokenRotation": {
           "Feature": "ENABLED",
           "RetryGracePeriodSeconds": 10
@@ -109,7 +125,11 @@
         },
         "UserPoolId": {
           "Ref": "UserPool6BA7E5F2"
-        }
+        },
+        "WriteAttributes": [
+          "email",
+          "name"
+        ]
       },
       "Metadata": {
         "cdk_nag": {
@@ -164,6 +184,17 @@
       },
       "Export": {
         "Name": "FamilyHub-Dev-Auth:ExportsOutputRefUserPoolWebClient4C9370B02E2C9FF9"
+      }
+    },
+    "ExportsOutputFnGetAttUserPool6BA7E5F2Arn686ACC00": {
+      "Value": {
+        "Fn::GetAtt": [
+          "UserPool6BA7E5F2",
+          "Arn"
+        ]
+      },
+      "Export": {
+        "Name": "FamilyHub-Dev-Auth:ExportsOutputFnGetAttUserPool6BA7E5F2Arn686ACC00"
       }
     }
   },

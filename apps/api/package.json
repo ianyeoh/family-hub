@@ -5,6 +5,7 @@
   "type": "module",
   "dependencies": {
     "@aws-crypto/sha256-js": "5.2.0",
+    "@aws-sdk/client-cognito-identity-provider": "3.1199.0",
     "@aws-sdk/client-sqs": "3.1199.0",
     "@aws-sdk/credential-provider-node": "3.973.4",
     "@family-hub/connectors": "workspace:*",

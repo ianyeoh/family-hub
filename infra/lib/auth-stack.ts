@@ -8,7 +8,9 @@ import {
 } from 'aws-cdk-lib'
 import {
   AccountRecovery,
+  ClientAttributes,
   FeaturePlan,
+  StringAttribute,
   UserPool,
   type UserPoolClient,
   UserPoolEmail,
@@ -21,6 +23,7 @@ export interface AuthStackProps extends StackProps {
 }
 
 const MIN_PASSWORD_LENGTH = 12
+const INVITE_ID_MAX_LENGTH = 2048
 
 export class AuthStack extends Stack {
   readonly userPool: UserPool
@@ -46,6 +49,9 @@ export class AuthStack extends Stack {
         requireSymbols: false,
         tempPasswordValidity: Duration.days(1),
       },
+      customAttributes: {
+        inviteId: new StringAttribute({ minLen: 1, maxLen: INVITE_ID_MAX_LENGTH, mutable: false }),
+      },
       accountRecovery: AccountRecovery.NONE,
       email: UserPoolEmail.withCognito(),
       removalPolicy: RemovalPolicy.RETAIN,
@@ -61,6 +67,15 @@ export class AuthStack extends Stack {
       idTokenValidity: Duration.hours(1),
       refreshTokenValidity: Duration.days(30),
       refreshTokenRotationGracePeriod: Duration.seconds(10),
+      readAttributes: new ClientAttributes().withStandardAttributes({
+        email: true,
+        emailVerified: true,
+        fullname: true,
+      }),
+      writeAttributes: new ClientAttributes().withStandardAttributes({
+        email: true,
+        fullname: true,
+      }),
       authSessionValidity: Duration.minutes(5),
       preventUserExistenceErrors: true,
       enableTokenRevocation: true,

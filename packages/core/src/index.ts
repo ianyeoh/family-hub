@@ -23,7 +23,40 @@ export type { TimeZoneId } from './domain/time-zone-id'
 export type { Household } from './domain/household'
 export type { Member } from './domain/member'
 export type { Profile } from './domain/profile'
-export type { Invite } from './domain/invite'
+export {
+  getInviteStatus,
+  inviteRef,
+  isInviteExpired,
+  type Invite,
+  type InviteKind,
+  type InviteStatus,
+  type StoredInviteStatus,
+} from './domain/invite'
+export {
+  FEDERATED_USERNAME_PREFIXES,
+  INVITE_EXPIRES_HOURS_DEFAULT,
+  INVITE_EXPIRES_HOURS_MAX,
+  INVITE_EXPIRES_HOURS_MIN,
+  JOIN_CALLS_PER_HOUR,
+} from './config/invite'
+export { checkUsername, type UsernameProblem } from './auth/username'
+export { isInviteToken } from './auth/invite-token'
+export {
+  AcceptInviteRequestSchema,
+  CreateInviteRequestSchema,
+  InvitePreviewResponseSchema,
+  InviteResponseSchema,
+  JoinInviteRequestSchema,
+  JoinInviteResponseSchema,
+} from './api/invites'
+export type {
+  AcceptInviteRequest,
+  CreateInviteRequest,
+  InvitePreviewResponse,
+  InviteResponse,
+  JoinInviteRequest,
+  JoinInviteResponse,
+} from './api/invites'
 export { AppError, type ErrorDetails, type ValidationDetail } from './errors/app-error'
 export {
   ERROR_CODES,

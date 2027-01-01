@@ -98,6 +98,32 @@ describe('FH-37 api stack', () => {
     ])
   })
 
+  it('grants the api role the four invite Cognito actions on the pool ARN only', () => {
+    const { template } = build()
+    const statements = statementsOf(template, 'AWS::IAM::Policy').filter((statement) =>
+      JSON.stringify(statement.Action).includes('cognito-idp'),
+    )
+
+    expect(statements).toHaveLength(1)
+    const [statement] = statements
+    expect(statement?.Effect).toBe('Allow')
+    expect([statement?.Action].flat().sort()).toEqual([
+      'cognito-idp:AdminCreateUser',
+      'cognito-idp:AdminDeleteUser',
+      'cognito-idp:AdminGetUser',
+      'cognito-idp:AdminSetUserPassword',
+    ])
+    expect(JSON.stringify(statement?.Resource)).toContain('GetAttUserPool')
+    expect(JSON.stringify(statement?.Resource)).not.toContain('*')
+  })
+
+  it('keeps the api timeout under five minutes', () => {
+    const functions = resourcesOf(build().template, 'AWS::Lambda::Function')
+    const api = functions.find((item) => item.properties.FunctionName === 'family-hub-dev-api')
+
+    expect(Number(api?.properties.Timeout)).toBeLessThan(300)
+  })
+
   it('gives every route an authoriser', () => {
     const routes = resourcesOf(build().template, 'AWS::ApiGatewayV2::Route')
 
