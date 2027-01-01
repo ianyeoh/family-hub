@@ -46,6 +46,11 @@
   --dot: 12px;
   --check: 28px;
   --edge: 16px;
+  --pad-page-y: 16px;
+  --pad-card: 16px;
+  --gap-field: 16px;
+  --gap-section: 24px;
+  --column: 44rem;
   --nav-w: 248px;
   --rail-w: 128px;
   --tabbar-h: 64px;
@@ -278,6 +283,9 @@
 @media (min-width: 700px) {
   :root {
     --edge: 24px;
+    --pad-page-y: 24px;
+    --pad-card: 24px;
+    --gap-section: 32px;
     --hour-h: 56px;
     --month-cell-h: 112px;
   }
@@ -285,6 +293,7 @@
 
 @media (min-width: 1240px) {
   :root {
+    --pad-page-y: 32px;
     --fs-title: 1.25rem;
     --fs-head: 1.75rem;
     --fs-display: 2.75rem;
@@ -317,6 +326,7 @@
     --dot: 16px;
     --check: 56px;
     --edge: 24px;
+    --pad-page-y: 24px;
     --tabbar-h: 80px;
     --ring-w: 4px;
     --aside-w: 22rem;
