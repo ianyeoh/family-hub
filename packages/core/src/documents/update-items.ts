@@ -65,7 +65,7 @@ export function indexLocal(items: Y.Item[]): LocalIndex {
 export function externalIds(items: Y.Item[], local: LocalIndex): IdRange[] {
   const wanted = new Map<string, IdRange>()
   for (const item of items) {
-    const refs = [item.origin, isId(item.parent) ? item.parent : null]
+    const refs = [item.origin, item.rightOrigin, isId(item.parent) ? item.parent : null]
     for (const ref of refs) {
       if (ref && !local(ref)) {
         wanted.set(idKey(ref.client, ref.clock), { client: ref.client, clock: ref.clock })
