@@ -60,6 +60,13 @@ export { findFoundInviteByUsername } from './invites/find-found-invite-by-userna
 export { listHouseholdIds } from './invites/list-household-ids'
 export { listCleanupFoundInvites, listCleanupMemberInvites } from './invites/list-cleanup-invites'
 export { getInvite } from './invites/read-invite'
+export {
+  clearClaimKeys,
+  releasePendingClaim,
+  type CleanupClaimStatus,
+} from './invites/cleanup-claim'
+export { rereadInvite } from './invites/reread-invite'
+export { userHasHousehold } from './invites/user-has-household'
 export { putFoundInvite } from './invites/put-invite'
 export { countJoinCall } from './invites/count-join-call'
 export {
