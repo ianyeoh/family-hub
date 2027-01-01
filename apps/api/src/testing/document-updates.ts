@@ -19,11 +19,16 @@ function stepClock(): { now: () => string } {
   }
 }
 
-export function openDocument(docId: string, memberId: string, state?: Uint8Array): SharedDocument {
+export function openDocument(
+  docId: string,
+  memberId: string,
+  state?: Uint8Array,
+  clientId: string = newId('cli'),
+): SharedDocument {
   return createSharedDocument({
     docId,
     clock: stepClock(),
-    actor: { memberId: toMemberId(memberId), clientId: newId('cli') },
+    actor: { memberId: toMemberId(memberId), clientId },
     ...(state === undefined ? {} : { state }),
   })
 }
