@@ -10,4 +10,5 @@ export const CROSS_HOUSEHOLD_QUERIES: readonly string[] = [
   'listCleanupFoundInvites',
   'userHasHousehold',
   'deleteUnfinishedInviteUsers',
+  'listDocumentTargets',
 ]

@@ -12,6 +12,7 @@ export const SNAPSHOT_CHUNK_BYTES = 300_000
 const MAX_CHUNKS = 1000
 
 export interface DynamoSnapshotStore extends SnapshotStore {
+  readCompressed(address: SnapshotAddress): Promise<Uint8Array | null>
   expire(address: SnapshotAddress, ttl: number): Promise<void>
 }
 
@@ -41,6 +42,15 @@ async function readChunkItems(
   })
 }
 
+async function readJoinedChunks(
+  ctx: DbContext,
+  address: SnapshotAddress,
+): Promise<Uint8Array | null> {
+  const items = await readChunkItems(ctx, address)
+  if (items.length === 0) return null
+  return new Uint8Array(Buffer.concat(items.map((item) => readBytes(item, 'data'))))
+}
+
 async function putChunk(
   ctx: DbContext,
   address: SnapshotAddress,
@@ -65,11 +75,10 @@ async function putChunk(
 
 export function createDynamoSnapshotStore(ctx: DbContext): DynamoSnapshotStore {
   return {
+    readCompressed: (address) => readJoinedChunks(ctx, address),
     read: async (address): Promise<Uint8Array | null> => {
-      const items = await readChunkItems(ctx, address)
-      if (items.length === 0) return null
-      const joined = Buffer.concat(items.map((item) => readBytes(item, 'data')))
-      return new Uint8Array(gunzipSync(joined))
+      const joined = await readJoinedChunks(ctx, address)
+      return joined === null ? null : new Uint8Array(gunzipSync(joined))
     },
     write: async ({ bytes, ...address }): Promise<void> => {
       const chunks = chunksOf(new Uint8Array(gzipSync(bytes)))

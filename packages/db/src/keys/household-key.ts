@@ -5,8 +5,14 @@ export interface ItemKey {
   sk: string
 }
 
+const PARTITION_PREFIX = 'HH#'
+
 export function householdPartition(householdId: string): string {
-  return `HH#${toHouseholdId(householdId)}`
+  return `${PARTITION_PREFIX}${toHouseholdId(householdId)}`
+}
+
+export function householdIdFromPartition(partition: string): string {
+  return toHouseholdId(partition.slice(PARTITION_PREFIX.length))
 }
 
 export function householdKey(householdId: string): ItemKey {

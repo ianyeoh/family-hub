@@ -19,6 +19,7 @@ const WorkerEnvSchema = z.object({
   FH_TABLE_NAME: nonEmpty,
   FH_JOBS_QUEUE_URL: nonEmpty,
   FH_REALTIME_HTTP_ENDPOINT: nonEmpty,
+  FH_DOCUMENTS_BUCKET: nonEmpty,
   AWS_REGION: nonEmpty,
 })
 
@@ -51,6 +52,7 @@ export interface WorkerConfig {
   region: string
   jobsQueueUrl: string
   realtimeHttpEndpoint: string
+  documentsBucket: string
 }
 
 export interface ProjectorConfig {
@@ -102,6 +104,7 @@ export function loadWorkerConfig(env: Env): WorkerConfig {
     region: parsed.AWS_REGION,
     jobsQueueUrl: parsed.FH_JOBS_QUEUE_URL,
     realtimeHttpEndpoint: parsed.FH_REALTIME_HTTP_ENDPOINT,
+    documentsBucket: parsed.FH_DOCUMENTS_BUCKET,
   }
 }
 

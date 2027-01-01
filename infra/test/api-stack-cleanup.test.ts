@@ -17,7 +17,7 @@ describe('FH-197 cleanup function', () => {
   it('runs every 15 minutes', () => {
     const { template } = buildApiStack()
 
-    template.resourceCountIs('AWS::Events::Rule', 1)
+    template.resourceCountIs('AWS::Events::Rule', 2)
     template.hasResourceProperties('AWS::Events::Rule', {
       ScheduleExpression: 'rate(15 minutes)',
       State: 'ENABLED',
