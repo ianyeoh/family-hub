@@ -10,6 +10,7 @@ All documentation lives here. Add every new document to this list in the same ch
 | `spikes/` | Result notes of the spikes, one file per spike. See [spikes](spikes/) |
 | `spikes/FH-26-compare-yjs-loro-scripted-clients.md` | Result of the Yjs and Loro comparison on scripted clients |
 | `spikes/FH-111-lambda-append-cold-start-2000-events.md` | Result of the append and compaction timing with a 2,000-event calendar |
+| `design/layout.md` | The single-column layout pattern, its sizes, what is allowed inside a row and the apps it draws on |
 | `design/theming.md` | How light, dark and member colours are applied and tested |
 | `ui-drafts/<change>/` | Approved draft screenshots per UI change |
 | `testing/manual/` | Manual test cases. Start from `testing/manual/0000-template.md` |

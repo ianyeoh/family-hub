@@ -33,6 +33,7 @@ Any new or changed UI is drafted as screenshots and approved by the repository o
 
 ## Layout and type
 
+- One column of content at every size. No two-column screens. Layout rules: `docs/design/layout.md`.
 - Design phone first, then widen. No horizontal scroll from 320 to 1280 px wide.
 - Spacing scale is 4, 8, 12, 16, 24, 32 px. Nothing else.
 - Edge padding: 16 px on phone, 24 px on tablet and wall.

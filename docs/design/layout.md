@@ -1,0 +1,67 @@
+# Layout
+
+One column of content on every screen and every size. The app chrome (side nav, rail, tab bar) is navigation, not content, and stays.
+
+## Pattern
+
+Single column, one task per screen, drill-down navigation.
+
+- A list page and an edit page are two screens. Opening a row pushes the edit screen. A back link at the top left returns to the list. No list beside an editor.
+- A form is one column of full-width fields. Label above the field. Fields keep the order of the task, top to bottom.
+- A screen does not carry an aside. Something that needs a second panel gets its own screen or moves behind a row that opens it.
+- A section is a heading and a divider, never a second column.
+- Form width is capped at 40 rem. A list width is capped at 44 rem. The column sits at the left edge of the content area, under the page title, at every size.
+- A sign-in, join or set-up screen is one centred card, 28 rem wide on desktop and 36 rem on a touch tablet. On a phone the card drops its border and fills the width.
+- The primary action sits bottom right of the form on tablet and desktop and is full width on a phone. The sign-in card keeps its full-width button.
+
+## Sizes
+
+| Size | Content | Primary action |
+|---|---|---|
+| Phone, below 700 px | One column, full width, scrolls | Full width, below the last field |
+| Tablet, 700 px and up | One column, capped, left under the title | Bottom right of the form |
+| Desktop, 1240 px and up | Same column beside the side nav | Bottom right of the form |
+
+## Allowed inside a row
+
+These are parts of one row, not columns:
+
+- A leading icon or avatar, then the text of the row (Google Calendar event rows, list rows).
+- A trailing control, count or chevron.
+- A control group that reads as one field, such as the date and time of an event or the colour area with its hue slider.
+
+## Not allowed
+
+- Two fields side by side.
+- A preview or summary floating beside a field.
+- A list pane beside a detail pane.
+- A marketing or progress panel beside a form. Progress is a step bar above the title.
+
+## Apps this draws on
+
+| App | What it does | Taken |
+|---|---|---|
+| iOS Settings, Contacts, Reminders | On iPhone each level is one full-screen list. A row pushes the next screen with a back title top left. Contact edit is one grouped column: photo, then fields one per row. | Drill-down, back link, one field per row |
+| Google Calendar on web | Event edit is one column of icon-led rows with Save bottom right. | Icon rows, Save bottom right |
+| Google Contacts on web | Create and edit is one column form with fields stacked. | Stacked fields |
+| Todoist | Task and list views are one centred column with a capped width. Settings open as single pages. | Capped column |
+| Cozi | Lists and calendar are separate screens reached from one nav. | One screen per list |
+| Linear and Notion settings | A nav on the left and one column of 640 to 720 px for the page. Sections are headings with dividers. | Capped column, sections by heading |
+
+These pattern notes come from product knowledge. Only the Google Calendar help page was fetched.
+
+## Colour picker
+
+The picker is one column: the colour area, the hue slider, a full-width Hex field. A colour that was adjusted for contrast shows one line under the field: `Adjusted from #f2d94e for contrast.` The Hex field holds the stored colour. There is no second swatch, no arrow and no avatar preview beside the field. The avatar in the page shows the result.
+
+## Screens
+
+| Screen | Layout |
+|---|---|
+| U1 sign in | One centred card |
+| U2 create household | One centred card, step bar above the title |
+| U3 people | People list, then one edit screen per person |
+| U4 join by invite | One centred card |
+| U9 event form | One column of icon rows |
+| U11 lists | One column list |
+| U12 one list | One column list, back link to Lists |
