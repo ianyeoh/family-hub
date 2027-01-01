@@ -7,6 +7,8 @@
     "@family-hub/api-client": "workspace:*",
     "@family-hub/core": "workspace:*",
     "@family-hub/ui": "workspace:*",
+    "amazon-cognito-identity-js": "10.1.0",
+    "lucide-react": "1.96.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router": "7.18.8"

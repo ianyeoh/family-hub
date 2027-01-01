@@ -1,0 +1,321 @@
+.auth-page {
+  min-height: 100dvh;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  padding: 15dvh var(--space-4) var(--space-5);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 28rem;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+
+@media (min-width: 700px) {
+  .auth-page {
+    align-items: center;
+    padding: var(--space-5);
+  }
+
+  .auth-card {
+    box-sizing: border-box;
+    padding: var(--space-5);
+    border: var(--border-w) solid var(--line);
+    border-radius: var(--radius-m);
+    background: var(--surface);
+  }
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.auth-brand-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--avatar-m);
+  height: var(--avatar-m);
+  border-radius: var(--radius-s);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.auth-brand-name {
+  font-size: var(--fs-title);
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-head);
+}
+
+.auth-heading {
+  margin: 0;
+  max-width: 20ch;
+  font-size: var(--fs-head);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-head);
+  letter-spacing: var(--tracking-head);
+}
+
+.auth-hint {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--ink-2);
+}
+
+.auth-state-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.auth-state-icon {
+  width: var(--icon-l);
+  height: var(--icon-l);
+}
+
+.auth-state-icon[data-tone='danger'] {
+  color: var(--danger);
+}
+
+.auth-state-icon[data-tone='warning'] {
+  color: var(--warn);
+}
+
+.auth-state-icon[data-tone='ok'] {
+  color: var(--ok);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.auth-form button[data-slot='button'] {
+  width: 100%;
+}
+
+.auth-form button[data-slot='button'][aria-disabled='true'] {
+  background: var(--surface-sunk);
+  color: var(--ink-disabled);
+  cursor: not-allowed;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.field-label {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-body);
+}
+
+.field-control {
+  position: relative;
+  display: flex;
+}
+
+.field-control input[type='password'],
+.field-control input[type='text'] {
+  padding-right: calc(var(--target) + var(--space-1));
+}
+
+.field-toggle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.field-toggle:focus-visible {
+  outline: var(--ring-w) solid var(--accent);
+  outline-offset: calc(var(--ring-offset) * -1);
+}
+
+.field-toggle svg {
+  width: var(--icon-m);
+  height: var(--icon-m);
+}
+
+.field-hint,
+.field-error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-body);
+  color: var(--ink-2);
+}
+
+.field-error-icon {
+  flex: none;
+  width: var(--icon-m);
+  height: var(--icon-m);
+  color: var(--danger);
+}
+
+.callout {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-left: var(--border-w-accent) solid var(--info);
+  border-radius: var(--radius-s);
+  background: var(--info-soft);
+  color: var(--ink);
+}
+
+.callout[data-tone='danger'] {
+  border-left-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.callout[data-tone='warning'] {
+  border-left-color: var(--warn);
+  background: var(--warn-soft);
+}
+
+.callout-icon {
+  flex: none;
+  width: var(--icon-m);
+  height: var(--icon-m);
+  color: var(--info);
+}
+
+.callout[data-tone='danger'] .callout-icon {
+  color: var(--danger);
+}
+
+.callout[data-tone='warning'] .callout-icon {
+  color: var(--warn);
+}
+
+.callout-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.callout-title {
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-body);
+}
+
+.callout-hint {
+  font-size: var(--fs-meta);
+  line-height: var(--lh-body);
+}
+
+.provider-group {
+  margin-top: calc(var(--space-1) * -1);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.provider-separator {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink-2);
+  font-size: var(--fs-meta);
+}
+
+.provider-separator::before,
+.provider-separator::after {
+  content: '';
+  flex: 1;
+  height: var(--border-w);
+  background: var(--line);
+}
+
+.provider-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--target);
+  padding: 0 var(--space-4);
+  border: var(--border-w) solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: #ffffff;
+  color: #1f1f1f;
+  font: inherit;
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+}
+
+.provider-button[data-provider='apple'] {
+  border-color: #000000;
+  background: #000000;
+  color: #ffffff;
+}
+
+.provider-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.provider-button:focus-visible {
+  outline: var(--ring-w) solid var(--accent);
+  outline-offset: var(--ring-offset);
+}
+
+.loading-page {
+  display: flex;
+  min-height: 100dvh;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 28rem;
+}
+
+.settings-heading {
+  margin: 0;
+  font-size: var(--fs-head);
+  line-height: var(--lh-head);
+}
+
+.settings-subheading {
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-title);
+  line-height: var(--lh-head);
+}
+
+.form-status {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}

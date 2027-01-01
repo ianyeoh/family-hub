@@ -1,0 +1,6 @@
+{
+  "apiBaseUrl": "",
+  "cognitoUserPoolId": "us-east-1_devpool",
+  "cognitoClientId": "devclientid",
+  "signInProviders": []
+}

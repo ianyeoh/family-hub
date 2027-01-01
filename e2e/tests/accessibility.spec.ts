@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../fixtures/app-test'
 
 import { expectAccessible } from '../fixtures/expect-accessible'
 

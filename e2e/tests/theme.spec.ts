@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from '../fixtures/app-test'
 import { DARK_BACKGROUND, LIGHT_BACKGROUND } from '../fixtures/token-background'
 
 async function bodyBackground(page: Page): Promise<string> {

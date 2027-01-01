@@ -23,6 +23,7 @@ All documentation lives here. Add every new document to this list in the same ch
 | `testing/manual/SMOKE-003-event-appears-on-second-device.md` | Smoke case: an event reaches a second device |
 | `testing/manual/SMOKE-004-offline-notice.md` | Smoke case: offline notice and disabled event edit |
 | `testing/manual/SMOKE-005-list-edit-offline.md` | Smoke case: offline list item reaches a second device |
+| `testing/manual/F3-sign-in.md` | Manual cases for sign-in, sign-out, password manager fill and lockout |
 | `testing/quarantine.md` | Quarantined flaky tests, each with issue, owner and date |
 | `operations/teardown.md` | How to remove the stacks and what data is retained |
 | `operations/deploy.md` | How to preview changes and deploy by hand, and the deferred pipeline design |
