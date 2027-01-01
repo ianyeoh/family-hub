@@ -67,6 +67,69 @@ describe('F185 invariant repairs', () => {
     ])
   })
 
+  it('clamps the end when restoring the changed end would still leave the range broken', () => {
+    const before = docWithEvent()
+    before.applyLocalChange({
+      kind: 'event.edit',
+      eventId: event.id,
+      fields: { startUtc: '2026-01-02T11:00:00.000Z' },
+    })
+    const after = copyOf(before)
+    after.applyLocalChange({
+      kind: 'event.edit',
+      eventId: event.id,
+      fields: { endUtc: '2026-01-02T08:00:00.000Z' },
+    })
+
+    const changes = planInvariantRepairs({ before, after })
+
+    expect(changes).toEqual([
+      { kind: 'event.edit', eventId: event.id, fields: { endUtc: '2026-01-02T12:00:00.000Z' } },
+    ])
+  })
+
+  it('clamps the end date when a timed event switches to all-day with a broken range', () => {
+    const before = docWithEvent()
+    const after = copyOf(before)
+    after.applyLocalChange({
+      kind: 'event.edit',
+      eventId: event.id,
+      fields: { allDay: true, startDate: '2026-01-05', endDate: '2026-01-04' },
+    })
+
+    const changes = planInvariantRepairs({ before, after })
+
+    expect(changes).toEqual([
+      { kind: 'event.edit', eventId: event.id, fields: { endDate: '2026-01-05' } },
+    ])
+  })
+
+  it('clamps the end when an all-day event switches to timed with a broken range', () => {
+    const before = docWithEvent()
+    before.applyLocalChange({
+      kind: 'event.edit',
+      eventId: event.id,
+      fields: { allDay: true, startDate: '2026-01-02', endDate: '2026-01-03' },
+    })
+    const after = copyOf(before)
+    after.applyLocalChange({
+      kind: 'event.edit',
+      eventId: event.id,
+      fields: {
+        allDay: false,
+        startUtc: '2026-01-02T11:00:00.000Z',
+        endUtc: '2026-01-02T08:00:00.000Z',
+        tz: 'Australia/Sydney',
+      },
+    })
+
+    const changes = planInvariantRepairs({ before, after })
+
+    expect(changes).toEqual([
+      { kind: 'event.edit', eventId: event.id, fields: { endUtc: '2026-01-02T12:00:00.000Z' } },
+    ])
+  })
+
   it('leaves a repaired document with no violation', () => {
     const before = docWithEvent()
     const after = copyOf(before)
