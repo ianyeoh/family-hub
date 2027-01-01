@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthFailure } from './auth-failure'
 import { EXPIRED_ACCESS_TOKEN } from './token-store'
-import { created, harness, PASSWORD } from '../testing/token-store-harness'
+import {
+  created,
+  harness,
+  PASSWORD,
+  restoreThroughRetries,
+  throughRetries,
+} from '../testing/token-store-harness'
 
 describe('FH-41 token store user and revocation', () => {
   beforeEach(() => {
@@ -19,9 +25,9 @@ describe('FH-41 token store user and revocation', () => {
     await first.store.getUser()
     const reloaded = harness({ mia: 'ok' })
     reloaded.fake.setRefresh('offline')
-    await reloaded.store.restore()
+    await restoreThroughRetries(reloaded.store)
 
-    const user = await reloaded.store.getUser()
+    const user = await throughRetries(() => reloaded.store.getUser())
 
     expect(user).toEqual({ username: 'mia', userId: 'sub-mia' })
   })
