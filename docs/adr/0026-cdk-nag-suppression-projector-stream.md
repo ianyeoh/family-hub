@@ -17,7 +17,7 @@ The `projector` function reads the table stream (issue #185, ADR 0017). CDK gran
 
 ## Decision
 
-Suppress `AwsSolutions-IAM5` with `appliesTo: ['Resource::*']` on the projector role only. No IAM action has a wildcard. The table statement names four actions and the table ARN with no index.
+Suppress `AwsSolutions-IAM5` with `appliesTo: ['Resource::*']` on the projector role and the audit role (issue #78), which read the same stream. No IAM action has a wildcard. The table statement names four actions and the table ARN with no index.
 
 ## Consequences
 

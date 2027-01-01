@@ -1243,6 +1243,257 @@
         ]
       }
     },
+    "AuditLogGroup6D13791A": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/family-hub-dev-audit",
+        "RetentionInDays": 30,
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "AuditRole88E97C2A": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      },
+      "Metadata": {
+        "cdk_nag": {
+          "rules_to_suppress": [
+            {
+              "id": "AwsSolutions-IAM5[Resource::*]",
+              "reason": "dynamodb:ListStreams takes no resource. Lambda stream polling needs it. See docs/adr/0026-cdk-nag-suppression-projector-stream.md."
+            }
+          ]
+        }
+      }
+    },
+    "AuditRoleDefaultPolicyAFD8B297": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:Query",
+                "dynamodb:PutItem"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputFnGetAttMainTable74195DABArnE0EC388B"
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "AuditLogGroup6D13791A",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": "dynamodb:ListStreams",
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": [
+                "dynamodb:DescribeStream",
+                "dynamodb:GetRecords",
+                "dynamodb:GetShardIterator"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputFnGetAttMainTable74195DABStreamArn036B5B89"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "AuditRoleDefaultPolicyAFD8B297",
+        "Roles": [
+          {
+            "Ref": "AuditRole88E97C2A"
+          }
+        ]
+      },
+      "Metadata": {
+        "cdk_nag": {
+          "rules_to_suppress": [
+            {
+              "id": "AwsSolutions-IAM5[Resource::*]",
+              "reason": "dynamodb:ListStreams takes no resource. Lambda stream polling needs it. See docs/adr/0026-cdk-nag-suppression-projector-stream.md."
+            }
+          ]
+        }
+      }
+    },
+    "AuditFunctionE377F5C8": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-072583796945-us-east-1",
+          "S3Key": "f0d80b90e9b84c67e4c41d83216479bed3bee74fb44360885cb3755fc0d57be6.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "FH_TABLE_NAME": {
+              "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputRefMainTable74195DAB4503BD7E"
+            }
+          }
+        },
+        "FunctionName": "family-hub-dev-audit",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "AuditLogGroup6D13791A"
+          }
+        },
+        "MemorySize": 512,
+        "Role": {
+          "Fn::GetAtt": [
+            "AuditRole88E97C2A",
+            "Arn"
+          ]
+        },
+        "Runtime": "nodejs26.x",
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ],
+        "Timeout": 60
+      },
+      "DependsOn": [
+        "AuditRoleDefaultPolicyAFD8B297",
+        "AuditRole88E97C2A"
+      ]
+    },
+    "AuditFunctionDynamoDBEventSourceFamilyHubDevDataMainTable4F99AA00D634D051": {
+      "Type": "AWS::Lambda::EventSourceMapping",
+      "Properties": {
+        "BatchSize": 10,
+        "BisectBatchOnFunctionError": true,
+        "EventSourceArn": {
+          "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputFnGetAttMainTable74195DABStreamArn036B5B89"
+        },
+        "FilterCriteria": {
+          "Filters": [
+            {
+              "Pattern": "{\"eventName\":[\"INSERT\"],\"dynamodb\":{\"Keys\":{\"sk\":{\"S\":[{\"prefix\":\"UPD#\"}]}}}}"
+            }
+          ]
+        },
+        "FunctionName": {
+          "Ref": "AuditFunctionE377F5C8"
+        },
+        "MaximumRetryAttempts": 3,
+        "StartingPosition": "LATEST",
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      }
+    },
     "AuthorizerLogGroup2583BEC8": {
       "Type": "AWS::Logs::LogGroup",
       "Properties": {

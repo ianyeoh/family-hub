@@ -25,6 +25,7 @@ import { createApiFunction } from './api-function'
 import { createAuthorizerFunction } from './authorizer-function'
 import { createCleanupFunction } from './cleanup-function'
 import { createLogGroup } from './lambda-support'
+import { createAuditFunction } from './audit-function'
 import { createProjectorFunction } from './projector-function'
 import { createJobsQueues, createWorkerFunction } from './worker-function'
 
@@ -98,6 +99,7 @@ export class ApiStack extends Stack {
       realtimeApiArn,
       codePath: path.join(lambdaDistPath, 'projector'),
     })
+    createAuditFunction(this, { stage, table, codePath: path.join(lambdaDistPath, 'audit') })
     const authorizerFunction = createAuthorizerFunction(this, {
       stage,
       userPool,

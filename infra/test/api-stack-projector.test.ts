@@ -29,7 +29,10 @@ describe('F185 projector function', () => {
 
   it('the projector has a stream source filtered on UPD#', () => {
     const mappings = resourcesOf(buildApiStack().template, 'AWS::Lambda::EventSourceMapping')
-    const stream = mappings.find((mapping) => mapping.properties.StartingPosition === 'LATEST')
+    const stream = mappings.find(
+      (mapping) =>
+        mapping.properties.StartingPosition === 'LATEST' && mapping.properties.BatchSize === 1,
+    )
 
     expect(stream?.properties.BatchSize).toBe(1)
     expect(JSON.stringify(stream?.properties.FilterCriteria)).toContain('UPD#')
