@@ -213,11 +213,14 @@ type Role = 'adult' | 'child' | 'guest'
 
 interface Invite {
   id: InviteId
-  householdId: HouseholdId
-  status: 'open' | 'used' | 'revoked'
+  kind: 'member' | 'found'
+  householdId: HouseholdId | null
+  status: 'open' | 'claimed' | 'used' | 'revoked'
   expiresAt: IsoInstant
-  createdBy: MemberId
+  createdBy: MemberId | null
   createdAt: IsoInstant
+  claimedUsername: string | null
+  claimedAt: IsoInstant | null
   usedBy: MemberId | null
 }
 
@@ -496,7 +499,9 @@ Rules: every household item has `pk = HH#<hhId>`. Every query takes `householdId
 | member | `HH#<hhId>` | `MEMBER#<memberId>` | GSI1: `gsi1pk = USER#<userId>`, `gsi1sk = HH#<hhId>` (login to household lookup). Absent for profile-only members |
 | profile | `HH#<hhId>` | `PROFILE#<memberId>` | Server-only `pinHash`, `pinFailures`, `pinLockedUntil` |
 | notification settings | `HH#<hhId>` | `NOTIF#<memberId>` | |
-| invite | `HH#<hhId>` | `INVITE#<inviteId>` | GSI1: `gsi1pk = INVITE#<sha256(token)>`, `gsi1sk = HH#<hhId>`. `ttl` = expiry + 7 days. Fields: `status` (`open`, `used`, `revoked`), `expiresAt`, `createdBy`, `usedBy` |
+| invite, kind `member` | `HH#<hhId>` | `INVITE#<inviteId>` | GSI1: `gsi1pk = INVITE#<sha256(token)>`, `gsi1sk = HH#<hhId>`. `ttl` = expiry + 7 days. Fields: `status` (stored: `open`, `claimed`, `used`, `revoked`), `kind` (`member`, `found`), `expiresAt`, `createdBy`, `claimedUsername`, `claimedAt`, `usedBy`. While `claimed`, `gsi2pk = CLAIMED` and `gsi2sk = <claimedAt>#<inviteId>` (sparse index, removed on `accept`, on household creation for kind `found` and on the cleanup of #197). `expired` is derived, never stored |
+| invite, kind `found` | `INVITE#<sha256(token)>` | `INVITE#found` | No `householdId`. The token lookup is a primary key read. While `claimed`, GSI1: `gsi1pk = USER#<claimedUsername>`, `gsi1sk = INVITE#found` (the claimant lookup of `POST /api/household`; a username is 3 to 32 characters and a user id is 36, so the two never collide; the username is stored in the case form of the pool setting). Other fields as for kind `member`, with `createdBy` null. Removed from GSI1 and GSI2 when the invite becomes `used` |
+| live invite | `HH#<hhId>` | `INVITE#LIVE` | Attribute `inviteId` (absent when the household has no live invite). Written by create, revoke and accept in the same `TransactWriteItems` as the invite, with a condition on the `inviteId` the writer read |
 | device | `HH#<hhId>` | `DEVICE#<deviceId>` | GSI1: `gsi1pk = DEVTOKEN#<sha256(token)>`, `gsi1sk = HH#<hhId>`. Holds `push` (endpoint, keys) for browsers |
 | pairing | `PAIR#<pairingId>` | `META` | Created by the tablet before it has a household. `ttl` = 10 minutes. Fields: `codeHash`, `pollSecretHash`, `status`, `hhId` and `deviceId` once approved. GSI1: `gsi1pk = PAIRCODE#<codeHash>`, `gsi1sk = PAIR#<pairingId>` |
 | adult confirmation | `HH#<hhId>` | `CONFIRM#<sha256(token)>` | `ttl` = 5 minutes |
@@ -667,7 +672,7 @@ Household, members, profiles
 | Method | Path | Auth | Request | Response |
 |---|---|---|---|---|
 | POST | `/api/household` | user | `CreateHouseholdRequest` (`name`, `homeTz`, `profile`: `displayName`, `colour`) | `HouseholdResponse` (201) |
-| GET | `/api/household` | member\|device:`household:read` | none | `HouseholdResponse` (`household`, `members`: `MemberWithProfile[]`) |
+| GET | `/api/household` | member\|device:`household:read` | none | `HouseholdResponse` (`household`, `members`: `MemberWithProfile[]`, `liveInvite`: `inviteId`, `status`, `expiresAt` or null, only for a caller with `member:invite`) |
 | PATCH | `/api/household` | member:`household:update` | `UpdateHouseholdRequest` (`name?`, `homeTz?`, `weekStartsOn?`) | `HouseholdResponse` |
 | POST | `/api/members` | member:`member:manage` | `CreateMemberRequest` (profile-only child: `displayName`, `colour`) | `MemberWithProfileResponse` (201) |
 | PATCH | `/api/members/{memberId}` | member:`member:manage` | `UpdateMemberRequest` (`role?`) | `MemberWithProfileResponse` |
@@ -682,14 +687,39 @@ Invites
 |---|---|---|---|---|
 | POST | `/api/invites` | member:`member:invite` | `CreateInviteRequest` (`expiresInHours?`, default 72) | `InviteResponse` (`inviteId`, `url`, `expiresAt`) |
 | DELETE | `/api/invites/{inviteId}` | member:`member:invite` | none | 204 |
-| GET | `/api/invites/{token}` | public | none | `InvitePreviewResponse` (`householdName`, `status`, `expiresAt`) |
+| GET | `/api/invites/{token}` | public, optional bearer token | none | `InvitePreviewResponse` (`kind`, `householdName` or null, `status`, `expiresAt`) |
 | POST | `/api/invites/{token}/join` | public | `JoinInviteRequest` (`username`) | `JoinInviteResponse` (`temporaryPassword`, `Cache-Control: no-store`) |
 | POST | `/api/invites/{token}/accept` | user | `AcceptInviteRequest` (`profile`: `displayName`, `colour`) | `SessionResponse` |
 
 Invite link: `<webOrigin>/join/<token>`. An invite makes one new adult member. Used, expired or revoked: `INVITE_USED`, `INVITE_EXPIRED`, `INVITE_NOT_FOUND`.
 
+Invite status: `open`, `claimed`, `used`, `revoked`, `expired`.
+- `open`: created, not claimed, before `expiresAt`.
+- `claimed`: `join` created the login `claimedUsername`. `accept` has not run.
+- `used`: `accept` succeeded.
+- `revoked`: cancelled, or replaced by a newer invite.
+- `expired`: `expiresAt` has passed and the invite is `open` or `claimed`. Expiry applies to a claimed invite too.
+- `GET /api/invites/{token}` returns `kind`, `householdName` (null for kind `found`), `status` and `expiresAt` for each status. A `claimed` invite returns `claimed` to a caller whose verified username equals `claimedUsername`, and `used` to any other caller. The web app shows the invite page for `claimed` and the "already used" page for `used`, `revoked` and `expired` as described below.
+- `GET /api/invites/{token}` with a bearer token that is present but invalid or expired ignores it and answers as an anonymous caller. It never answers 401.
+- `POST /api/invites/{token}/join` is single use. It succeeds only for an `open` invite. A `claimed` or `used` invite answers 409 `INVITE_USED`. A repeat never resets a password. Every status change is a conditional write on the expected current status (and on `claimedAt` where it applies): `join` claims `open` to `claimed`; after `AdminCreateUser` it confirms with a write conditional on `status = claimed` and the same `claimedAt`, and when that write fails (revoked or released meanwhile) it deletes the user it just created with `AdminDeleteUser` and answers 409 `INVITE_USED`. A failed `join` returns the invite to `open` only when it is still `claimed` with the same `claimedAt`. A revoke sets `revoked` only from `open` or `claimed`.
+
+Invite flow (screen U4). Every step is a web route under the invite link, so the token survives a reload:
+1. `/join/<token>`: the invite page. It reads `GET /api/invites/{token}` and shows the heading "You're invited to join <household name>", the expiry and one button, "Accept invite". It has no form. A used, expired, unknown or already-in-a-household invite shows its message on this page.
+2. `/join/<token>/sign-in`: screen U1 with an invite banner above the form. The adult signs in with an existing username and password, or taps "Create account". A signed-in adult with no household skips this step.
+3. `/join/<token>/create`: username and password. It is reachable only under an invite link. It calls `POST /api/invites/{token}/join`, signs in to Cognito with the temporary password, answers `NEW_PASSWORD_REQUIRED` with the typed password (sent to Cognito only), and continues to step 4.
+4. `/join/<token>/profile`: "Your name" and the colour control of U2. The adult sends `POST /api/invites/{token}/accept` and lands on the household home. A person who already has a profile skips the form and goes straight to accept.
+- Federated sign-in on step 2 stores the token in `sessionStorage` (`invite-token`) before the redirect and returns to `/join/<token>/profile`. The token is removed after accept or on a terminal invite error.
+- `POST /api/invites/{token}/accept` succeeds when `expiresAt` is in the future and the invite is `open`, or `claimed` by the caller's own username (a person who created the login and left before step 4, who signs in on step 2 with the chosen password). Any other caller answers 409 `INVITE_USED`. An invite of kind `found` answers 409 `INVITE_KIND` and nothing is written: only `POST /api/household` consumes it. After `expiresAt` it answers `INVITE_EXPIRED` for a claimed invite too, and the inviter sends a new link.
+- A claimant who never set a password stays in `FORCE_CHANGE_PASSWORD`. The link cannot be reused. The inviter cancels the invite and sends a new link. A scheduled job deletes `FORCE_CHANGE_PASSWORD` users created by `join` whose invite is expired and older than 24 hours, and users of a revoked invite that the revoke route could not delete (issue #197). A claim older than 15 minutes whose Cognito user does not exist (the `join` route stopped between the claim and `AdminCreateUser`) is released: a conditional write returns the invite to `open` when it is still `claimed` with the same `claimedAt`, and removes `claimedUsername`, `claimedAt`, `gsi2pk` and `gsi2sk`. For a revoked or expired invite it only removes the index keys.
+- Revoking a `claimed` invite (cancel or replace) deletes, in the same route, the Cognito user created by that join with `AdminDeleteUser`, when that login has no household membership. The claimant is signed out and cannot sign in again.
+- `claimedUsername` is compared with the `username` claim of the verified access token, using the case setting of the pool (`UsernameConfiguration.CaseSensitive`). A username may not start with a federated provider prefix (`Google_`, `SignInWithApple_`).
+- `POST /api/household` finds the caller's invite through `gsi1pk = USER#<username>`, `gsi1sk = INVITE#found`. It requires `getInviteStatus` to return `claimed`: a past `expiresAt` answers 410 `INVITE_EXPIRED`. A login that joined through a `member` invite, or that has no claimed `found` invite (a federated login included), answers 403 `FORBIDDEN`. In one `TransactWriteItems` it creates the household, the first member and the login lock, and moves the invite to `used` (`usedBy` = the new member) with its GSI1 and GSI2 keys removed, conditional on `status = claimed`. A `found` invite has no revoke route: an unused link stays valid until `expiresAt`, set by `pnpm admin:invite --hours` (accepted).
+- Found invite steps: the same routes 1 to 3. After `NEW_PASSWORD_REQUIRED` the web app goes to `/` (U2), calls no `accept`, and removes the token. Federated sign-in is not offered for kind `found`.
+- Token exposure: the web app sends `Referrer-Policy: no-referrer` on every response (CloudFront response headers policy, issue #37). Pages under `/join/` make no request to another origin. No response body is logged (API Gateway execution logging and X-Ray stay off), because `POST /api/invites` returns the full link. API access logs and application logs replace the token with `:token` in `/join/<token>...` and `/api/invites/{token}...` paths. CloudFront standard logging stays off, and no log or metric dimension holds a `/join/<token>` or `/api/invites/{token}` path.
+- Cognito self sign-up stays off. The only route that creates a native login is `POST /api/invites/{token}/join`. Cognito creates a federated login on the first Google sign-in; it has no household and no `found` claim, so `POST /api/household` and `GET /api/household` answer it 403 `FORBIDDEN`.
+
 Invite and member rules:
-- Creating an invite revokes the earlier open one in the same transaction. `expiresInHours` is `INVITE_EXPIRES_HOURS_MIN` to `INVITE_EXPIRES_HOURS_MAX` (1 to 168, default 72).
+- A household has at most one live invite (`open` or `claimed`), named by the item `HH#<hhId>` / `INVITE#LIVE`. Creating an invite revokes the live one and writes the new `inviteId` in one `TransactWriteItems`, conditional on the `inviteId` it read; accept and revoke clear it the same way. Of two simultaneous creates one wins and the other answers 409 `INVITE_CONFLICT`; the web app retries once. `DELETE /api/invites/{inviteId}` revokes it whether `open` or `claimed`. The People panel shows "Cancel invite" for the live invite after a reload, without the link (`GET /api/household` carries `liveInvite` with `inviteId`, `status` and `expiresAt` for a caller with `member:invite`). `expiresInHours` is `INVITE_EXPIRES_HOURS_MIN` to `INVITE_EXPIRES_HOURS_MAX` (1 to 168, default 72).
 - A token that is not 43 base64url characters answers 404 `INVITE_NOT_FOUND` before any database read.
 - Member names are unique among people who are not removed, compared case-insensitively on trimmed text. A household holds at most `MEMBER_LIMIT` (20) such people: 400 `VALIDATION_FAILED`, `details: [{ path: 'members', issue: 'limit_reached' }]`.
 - Deleting an adult other than via the last-adult rule answers 400 `VALIDATION_FAILED` with `issue: 'adult_removal_not_supported'`. A child profile sent `pin` answers 400 `VALIDATION_FAILED` with `pin` `not_supported`.
@@ -759,7 +789,7 @@ List document creation: the `DOC#lst_<id>` meta is created by the append Lambda 
 
 R2 routes (names reserved, not built in the MVP): `POST /api/exports` (`export:run`), `DELETE /api/household` (starts the 30-day grace), `POST /api/household/restore`.
 
-Web routes (not API): `/` (Today), `/week`, `/calendar`, `/lists`, `/lists/<listId>`, `/settings`, `/join/<token>`, `/screen/setup`, `/screen/tips`, `/events/new` (query `date=YYYY-MM-DD`), `/events/:eventId`, `/events/:eventId/edit`, `/auth/callback`, `/signed-out`. `/calendar` takes `?view=day|week|month&date=YYYY-MM-DD` (default `view=day`, today's date in the viewer's zone) and `?event=<eventId>&occurrence=<occurrenceKey>&reminder=<reminderId>`, which opens the event detail through `openEventDetail(eventId, occurrenceKey)` (FH-48; link owner FH-94). `/settings` is screen U18; FH-72 and FH-93 render in it. Sign-in: see invite and member rules above.
+Web routes (not API): `/` (Today), `/week`, `/calendar`, `/lists`, `/lists/<listId>`, `/settings`, `/join/<token>`, `/join/<token>/sign-in`, `/join/<token>/create`, `/join/<token>/profile`, `/screen/setup`, `/screen/tips`, `/events/new` (query `date=YYYY-MM-DD`), `/events/:eventId`, `/events/:eventId/edit`, `/auth/callback`, `/signed-out`. `/calendar` takes `?view=day|week|month&date=YYYY-MM-DD` (default `view=day`, today's date in the viewer's zone) and `?event=<eventId>&occurrence=<occurrenceKey>&reminder=<reminderId>`, which opens the event detail through `openEventDetail(eventId, occurrenceKey)` (FH-48; link owner FH-94). `/settings` is screen U18; FH-72 and FH-93 render in it. Sign-in: see invite and member rules above.
 
 ## 11. Errors
 
@@ -796,7 +826,9 @@ Response shape for every non-2xx (`ErrorResponseSchema` in `core`):
 | `LAST_ADULT` | 409 | cannot remove or demote the last adult |
 | `INVITE_NOT_FOUND` | 404 | token unknown |
 | `INVITE_EXPIRED` | 410 | past `expiresAt` |
-| `INVITE_USED` | 410 | already accepted or revoked |
+| `INVITE_USED` | 409 | already accepted, revoked or claimed by another login |
+| `INVITE_KIND` | 409 | `accept` of an invite of kind `found` |
+| `INVITE_CONFLICT` | 409 | another create or revoke changed the live invite; retry once |
 | `PAIRING_EXPIRED` | 410 | code older than 10 minutes |
 | `PAIRING_CODE_INVALID` | 404 | code not found |
 | `DOCUMENT_UPDATE_REJECTED` | 422 | rule check failed on an update. Text: `That change is not allowed. Your copy was reset to the latest version.` |
