@@ -10,6 +10,7 @@ import { requestContext, type LogWriter } from './middleware/request-context'
 import { requireClientId } from './middleware/require-client-id'
 import type { PublishDocUpdate } from './realtime/doc-update-message'
 import { docsRoutes } from './routes/docs'
+import { docsReadRoutes } from './routes/docs-read'
 import { healthRoutes } from './routes/health'
 import { sessionRoutes } from './routes/session'
 
@@ -31,6 +32,7 @@ export function createApp(dependencies: AppDependencies): Hono<AppEnv> {
   app.route('/api', healthRoutes(dependencies.config))
   app.route('/api', sessionRoutes)
   app.route('/api', docsRoutes(dependencies))
+  app.route('/api', docsReadRoutes(dependencies))
   app.notFound((c) => errorResponse(c.get('requestId'), { code: 'NOT_FOUND', details: undefined }))
   app.onError(onError)
   return app

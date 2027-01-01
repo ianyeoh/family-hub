@@ -37,11 +37,16 @@ export {
 } from './documents/load-document-state'
 export { lookupOriginRanges } from './documents/lookup-origin-ranges'
 export { enforceRateLimit, type RateLimitInput } from './documents/rate-limit'
+export {
+  listDocumentUpdates,
+  type ListDocumentUpdatesInput,
+} from './documents/list-document-updates'
 export { listExists } from './documents/list-exists'
 export {
   compactDocument,
   type CompactDependencies,
   type CompactResult,
 } from './documents/compact-document'
+export { readDocumentSnapshot } from './documents/read-document-snapshot'
 export type { SnapshotAddress, SnapshotStore } from './documents/snapshot-store'
 export { createInMemorySnapshotStore } from './testing/in-memory-snapshot-store'

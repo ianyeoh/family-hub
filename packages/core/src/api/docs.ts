@@ -16,3 +16,34 @@ export const AppendUpdateResponseSchema = z.object({
 })
 
 export type AppendUpdateResponse = z.infer<typeof AppendUpdateResponseSchema>
+
+const SeqSchema = z.number().int().nonnegative()
+
+const StoredUpdateSchema = z.object({
+  seq: z.number().int().positive(),
+  update: z.string().regex(BASE64),
+})
+
+export const DocumentStateResponseSchema = z.object({
+  docId: z.string(),
+  seq: SeqSchema,
+  snapshotSeq: SeqSchema,
+  snapshot: z.string().regex(BASE64).nullable(),
+  updates: z.array(StoredUpdateSchema),
+})
+
+export type DocumentStateResponse = z.infer<typeof DocumentStateResponseSchema>
+
+export const DocumentUpdatesResponseSchema = z.object({
+  seq: SeqSchema,
+  snapshotSeq: SeqSchema,
+  updates: z.array(StoredUpdateSchema),
+})
+
+export type DocumentUpdatesResponse = z.infer<typeof DocumentUpdatesResponseSchema>
+
+export const DocumentUpdatesQuerySchema = z.object({
+  after: z.coerce.number().int().min(0),
+})
+
+export type DocumentUpdatesQuery = z.infer<typeof DocumentUpdatesQuerySchema>

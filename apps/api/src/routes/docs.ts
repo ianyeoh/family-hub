@@ -1,11 +1,9 @@
 import {
   AppError,
   AppendUpdateRequestSchema,
-  CALENDAR_DOC_ID,
   DOCUMENT_UPDATES_PER_MINUTE,
   MAX_UPDATE_BYTES,
   checkDocumentChange,
-  isEntityId,
   type AppendUpdateResponse,
   type Clock,
   type OriginRange,
@@ -15,13 +13,13 @@ import {
 import {
   appendDocumentUpdate,
   enforceRateLimit,
-  listExists,
   lookupOriginRanges,
   type DbContext,
 } from '@family-hub/db'
 import { Hono, type Context } from 'hono'
 import { routePath } from 'hono/route'
 import type { AppEnv } from '../app-env'
+import { callerOf, kindOf, requireKnownDocument, type DocumentKind } from './doc-target'
 import type { LogWriter } from '../middleware/request-context'
 import { enqueueCompactionWhenDue, type EnqueueJob } from './enqueue-compaction'
 import type { PublishDocUpdate } from '../realtime/doc-update-message'
@@ -45,44 +43,12 @@ const CALENDAR_WRITE_PERMISSIONS: Permission[] = [
 const PUBLISH_TIMEOUT_MS = 1500
 const MAX_BODY_BYTES = Math.ceil(MAX_UPDATE_BYTES / 3) * 4 + 1024
 
-type DocumentKind = 'calendar' | 'list'
-
-interface Caller {
-  session: Session
-  householdId: string
-}
-
-function callerOf(c: Context<AppEnv>): Caller {
-  const session = c.get('session')
-  if (session === undefined) throw new AppError('UNAUTHENTICATED')
-  if (session.householdId === null) throw new AppError('FORBIDDEN')
-  return { session, householdId: session.householdId }
-}
-
-function kindOf(docId: string): DocumentKind {
-  if (docId === CALENDAR_DOC_ID) return 'calendar'
-  if (docId.startsWith('lst_')) return 'list'
-  throw new AppError('NOT_FOUND')
-}
-
 function requireWritePermission(session: Session, kind: DocumentKind): void {
   const allowed =
     kind === 'calendar'
       ? CALENDAR_WRITE_PERMISSIONS.some((permission) => session.permissions.includes(permission))
       : session.permissions.includes('list:edit')
   if (!allowed) throw new AppError('FORBIDDEN')
-}
-
-async function requireKnownDocument(
-  dependencies: DocsDependencies,
-  householdId: string,
-  docId: string,
-  kind: DocumentKind,
-): Promise<void> {
-  if (kind === 'calendar') return
-  const found =
-    isEntityId('lst', docId) && (await listExists(dependencies.dbContext, householdId, docId))
-  if (!found) throw new AppError('NOT_FOUND')
 }
 
 function requireDeclaredSizeWithinLimit(c: Context<AppEnv>): void {
@@ -149,7 +115,7 @@ export function docsRoutes(dependencies: DocsDependencies): Hono<AppEnv> {
     const docId = c.req.param('docId')
     const kind = kindOf(docId)
     requireWritePermission(session, kind)
-    await requireKnownDocument(dependencies, householdId, docId, kind)
+    await requireKnownDocument(dependencies.dbContext, householdId, docId, kind)
     const update = await readUpdate(c)
     const now = dependencies.clock.now()
     await enforceRateLimit(dependencies.dbContext, householdId, {
