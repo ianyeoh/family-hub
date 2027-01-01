@@ -6,6 +6,7 @@ import { ApiStack } from './api-stack'
 import { AuthStack } from './auth-stack'
 import { BudgetStack } from './budget-stack'
 import { DataStack } from './data-stack'
+import { RealtimeStack } from './realtime-stack'
 import { buildStackName } from './stack-name'
 import { WebStack } from './web-stack'
 
@@ -51,6 +52,16 @@ export function composeFamilyHubApp(
   })
   webStack.addStackDependency(apiStack)
   webStack.addStackDependency(authStack)
+  const realtimeStack = new RealtimeStack(app, buildStackName(stage, 'Realtime'), {
+    stage,
+    env,
+    table: dataStack.table,
+    userPoolId: authStack.userPool.userPoolId,
+    userPoolClientId: authStack.webClient.userPoolClientId,
+    ...options,
+  })
+  realtimeStack.addStackDependency(dataStack)
+  realtimeStack.addStackDependency(authStack)
   Validations.of(app).addPlugins(
     new AwsSolutionsChecks(app, { verbose: true, writeSuppressionsToCloudFormation: true }),
   )
