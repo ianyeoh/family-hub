@@ -44,6 +44,7 @@ const unitProject = {
       'infra/**',
       'apps/web/**/*.test.{ts,tsx}',
       'packages/ui/**/*.test.{ts,tsx}',
+      'apps/api/src/isolation/**',
     ],
   },
 }
@@ -73,7 +74,7 @@ const integrationProject = {
     name: 'integration',
     environment: 'node',
     globalSetup: ['packages/db/test/global-setup.ts'],
-    include: ['**/*.integration.test.ts'],
+    include: ['**/*.integration.test.ts', 'apps/api/src/isolation/**/*.test.ts'],
     exclude: ['**/node_modules/**', '**/dist/**'],
   },
 }
