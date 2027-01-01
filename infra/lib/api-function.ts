@@ -24,6 +24,7 @@ const COGNITO_ACTIONS = [
   'cognito-idp:AdminGetUser',
   'cognito-idp:AdminDeleteUser',
 ]
+const SSM_ACTIONS = ['ssm:GetParameter', 'ssm:PutParameter', 'ssm:DeleteParameter']
 const INDEX_NAMES = ['gsi1', 'gsi2']
 const OBJECT_ACTIONS = ['s3:GetObject', 's3:PutObject', 's3:DeleteObject']
 const API_MEMORY_MB = 512
@@ -57,6 +58,7 @@ export function createApiFunction(
     codePath,
   } = options
   const name = `family-hub-${stage}-api`
+  const connectionPrefix = `/family-hub/${stage}/connections`
   const logGroup = createLogGroup(scope, 'ApiLogGroup', `/aws/lambda/${name}`)
   const role = createRole(scope, 'ApiRole', logGroup)
   role.addToPolicy(
@@ -89,10 +91,22 @@ export function createApiFunction(
   role.addToPolicy(
     new PolicyStatement({ actions: COGNITO_ACTIONS, resources: [userPool.userPoolArn] }),
   )
+  role.addToPolicy(
+    new PolicyStatement({
+      actions: SSM_ACTIONS,
+      resources: [
+        scope.formatArn({
+          service: 'ssm',
+          resource: 'parameter',
+          resourceName: `${connectionPrefix.slice(1)}/*`,
+        }),
+      ],
+    }),
+  )
   Validations.of(role).acknowledge({
     id: 'AwsSolutions-IAM5',
     reason:
-      'Object actions on the documents bucket need the object wildcard. See docs/adr/0021-cdk-nag-suppressions-api.md.',
+      'Object actions on the documents bucket need the object wildcard. Credential parameters sit under the connections prefix. See docs/adr/0021-cdk-nag-suppressions-api.md and docs/adr/0027-calendar-credentials-in-ssm.md.',
   })
   return new LambdaFunction(scope, 'ApiFunction', {
     functionName: name,
@@ -115,6 +129,7 @@ export function createApiFunction(
       FH_LOG_LEVEL: 'info',
       FH_JOBS_QUEUE_URL: jobsQueue.queueUrl,
       FH_REALTIME_HTTP_ENDPOINT: realtimeHttpHost,
+      FH_CONNECTION_PARAM_PREFIX: connectionPrefix,
     },
   })
 }

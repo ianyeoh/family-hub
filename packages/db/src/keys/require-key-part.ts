@@ -45,6 +45,10 @@ export function requireAuditAt(at: string): string {
   return CLAIMED_AT.test(at) ? at : invalid('at')
 }
 
+export function requireRemoteCalendarId(remoteCalendarId: string): string {
+  return remoteCalendarId === '' ? invalid('remoteCalendarId') : remoteCalendarId
+}
+
 export function requireDocumentId(docId: string): string {
   return docId === 'cal' || isEntityId('lst', docId) ? docId : invalid('docId')
 }
