@@ -1,4 +1,4 @@
-import { GetCommand, QueryCommand } from '@aws-sdk/lib-dynamodb'
+import { GetCommand, PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb'
 import { describe, expect, it } from 'vitest'
 import { AppError } from '@family-hub/core'
 import {
@@ -10,7 +10,6 @@ import {
   lookupOriginRanges,
   originRangeKey,
   updateKey,
-  type DbContext,
 } from '../src/index'
 import { appendInput, BY, CLIENT, NOW, putList, range } from './document-fixtures'
 import { createTestTable } from './create-test-table'
@@ -27,14 +26,6 @@ async function itemsWithPrefix(householdId: string, prefix: string): Promise<unk
     }),
   )
   return result.Items ?? []
-}
-
-function staleReads(real: DbContext): DbContext {
-  const send: DbContext['client']['send'] = (command, options) =>
-    command instanceof GetCommand
-      ? Promise.resolve({ $metadata: {} })
-      : real.client.send(command, options)
-  return { ...real, client: Object.assign(Object.create(real.client), { send }) }
 }
 
 describe('appendDocumentUpdate', () => {
@@ -66,18 +57,22 @@ describe('appendDocumentUpdate', () => {
   it('stores nothing when the condition fails after 3 retries', async () => {
     const householdId = newHouseholdId()
     await appendDocumentUpdate(ctx, householdId, appendInput('cal'))
-    const before = await itemsWithPrefix(householdId, 'YR#')
+    await ctx.client.send(
+      new PutCommand({
+        TableName: ctx.tableName,
+        Item: { ...updateKey(householdId, 'cal', 2), entity: 'docUpdate' },
+      }),
+    )
 
     const failure = await appendDocumentUpdate(
-      staleReads(ctx),
+      ctx,
       householdId,
       appendInput('cal', [range(5, 0, 2)]),
     ).catch((error: unknown) => error)
 
     expect(failure).toBeInstanceOf(AppError)
     expect(failure).toMatchObject({ code: 'CONFLICT' })
-    expect(await itemsWithPrefix(householdId, 'UPD#cal#')).toHaveLength(1)
-    expect(await itemsWithPrefix(householdId, 'YR#')).toEqual(before)
+    expect(await itemsWithPrefix(householdId, 'YR#')).toEqual([])
     expect((await getDocumentMeta(ctx, householdId, 'cal'))?.seq).toBe(1)
   })
 
