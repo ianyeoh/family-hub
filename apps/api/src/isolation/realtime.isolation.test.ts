@@ -58,7 +58,7 @@ describe('F46 realtime household isolation', () => {
     `/household/${SEGMENT_A}/docs\n`,
     `/household/${SEGMENT_A}/docs/*`,
     `/household/${SEGMENT_A}/docs%2F..%2F${SEGMENT_B}`,
-    `/household/${SEGMENT_A.replace('-', '%2D')}/docs`,
+    `/household/${SEGMENT_A.split('-').join('%2D')}/docs`,
     `/household/${SEGMENT_A}%00/docs`,
     `/household/${SEGMENT_A}/docs\u0000`,
     `/household/${HOUSEHOLD_A}/docs`,
