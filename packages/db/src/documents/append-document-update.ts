@@ -164,9 +164,9 @@ export async function appendDocumentUpdate(
   householdId: string,
   input: AppendDocumentUpdateInput,
 ): Promise<number> {
-  const ranges = await selectRangesToStore(ctx, householdId, input.docId, input.newRanges)
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
     const seq = (await getDocumentMeta(ctx, householdId, input.docId))?.seq ?? 0
+    const ranges = await selectRangesToStore(ctx, householdId, input.docId, input.newRanges)
     const appendPlan = plan(ctx, householdId, input, seq, ranges)
     try {
       await ctx.client.send(new TransactWriteCommand({ TransactItems: appendPlan.items }))
