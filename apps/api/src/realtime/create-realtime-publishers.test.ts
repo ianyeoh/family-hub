@@ -68,3 +68,30 @@ describe('createRealtimePublishers', () => {
     })
   })
 })
+
+describe('createRealtimePublishers entity changes', () => {
+  it('publishes an entity.changed envelope on the entities stream', async () => {
+    const { publish, publishers } = setup()
+
+    await publishers.publishEntityChanged({
+      householdId: HH,
+      entity: 'list',
+      id: 'lst_01HZX3K9M2Q7R8S5T6V0W1XY2Z',
+      change: 'updated',
+    })
+
+    expect(publish).toHaveBeenCalledExactlyOnceWith({
+      householdId: HH,
+      stream: 'entities',
+      requestId: undefined,
+      message: {
+        v: 1,
+        id: 'msg-1',
+        type: 'entity.changed',
+        at: AT,
+        hhId: HH,
+        payload: { entity: 'list', id: 'lst_01HZX3K9M2Q7R8S5T6V0W1XY2Z', change: 'updated' },
+      },
+    })
+  })
+})

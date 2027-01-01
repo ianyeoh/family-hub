@@ -23,3 +23,9 @@ export interface DocCompactedPayload {
   docId: string
   snapshotSeq: number
 }
+
+export interface EntityChangedPayload {
+  entity: 'household' | 'member' | 'profile' | 'list' | 'device' | 'connection'
+  id: string
+  change: 'created' | 'updated' | 'deleted'
+}

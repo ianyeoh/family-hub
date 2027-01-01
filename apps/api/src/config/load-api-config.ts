@@ -22,6 +22,12 @@ const WorkerEnvSchema = z.object({
   AWS_REGION: nonEmpty,
 })
 
+const ProjectorEnvSchema = z.object({
+  FH_TABLE_NAME: nonEmpty,
+  FH_REALTIME_HTTP_ENDPOINT: nonEmpty,
+  AWS_REGION: nonEmpty,
+})
+
 const AuthorizerEnvSchema = z.object({
   FH_USER_POOL_ID: nonEmpty,
   FH_USER_POOL_CLIENT_ID: nonEmpty,
@@ -44,6 +50,12 @@ export interface WorkerConfig {
   tableName: string
   region: string
   jobsQueueUrl: string
+  realtimeHttpEndpoint: string
+}
+
+export interface ProjectorConfig {
+  tableName: string
+  region: string
   realtimeHttpEndpoint: string
 }
 
@@ -89,6 +101,15 @@ export function loadWorkerConfig(env: Env): WorkerConfig {
     tableName: parsed.FH_TABLE_NAME,
     region: parsed.AWS_REGION,
     jobsQueueUrl: parsed.FH_JOBS_QUEUE_URL,
+    realtimeHttpEndpoint: parsed.FH_REALTIME_HTTP_ENDPOINT,
+  }
+}
+
+export function loadProjectorConfig(env: Env): ProjectorConfig {
+  const parsed = parseEnv(ProjectorEnvSchema, env)
+  return {
+    tableName: parsed.FH_TABLE_NAME,
+    region: parsed.AWS_REGION,
     realtimeHttpEndpoint: parsed.FH_REALTIME_HTTP_ENDPOINT,
   }
 }
