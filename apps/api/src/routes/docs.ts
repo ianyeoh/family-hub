@@ -40,6 +40,9 @@ const CALENDAR_WRITE_PERMISSIONS: Permission[] = [
   'event:delete:any',
 ]
 
+const PUBLISH_TIMEOUT_MS = 1500
+const MAX_BODY_BYTES = Math.ceil(MAX_UPDATE_BYTES / 3) * 4 + 1024
+
 type DocumentKind = 'calendar' | 'list'
 
 interface Caller {
@@ -80,7 +83,13 @@ async function requireKnownDocument(
   if (!found) throw new AppError('NOT_FOUND')
 }
 
+function requireDeclaredSizeWithinLimit(c: Context<AppEnv>): void {
+  const declared = Number(c.req.header('Content-Length') ?? 0)
+  if (declared > MAX_BODY_BYTES) throw new AppError('DOCUMENT_TOO_LARGE')
+}
+
 async function readUpdate(c: Context<AppEnv>): Promise<Uint8Array> {
+  requireDeclaredSizeWithinLimit(c)
   const body: unknown = await c.req.json().catch(() => {
     throw new AppError('VALIDATION_FAILED', [{ path: 'body', issue: 'invalid_json' }])
   })
@@ -106,16 +115,27 @@ async function publish(
   c: Context<AppEnv>,
   message: Parameters<PublishDocUpdate>[0],
 ): Promise<void> {
-  await dependencies.publishDocUpdate(message).catch(() => {
-    dependencies.writeLog({
-      level: 'warn',
-      requestId: c.get('requestId'),
-      householdId: message.householdId,
-      route: `${c.req.method} ${routePath(c, -1)}`,
-      code: 'REALTIME_PUBLISH_FAILED',
-      cause: null,
-    })
+  let timer: NodeJS.Timeout | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error('publish_timeout'))
+    }, PUBLISH_TIMEOUT_MS)
   })
+  const publishing = Promise.resolve().then(() => dependencies.publishDocUpdate(message))
+  await Promise.race([publishing, timeout])
+    .catch(() => {
+      dependencies.writeLog({
+        level: 'warn',
+        requestId: c.get('requestId'),
+        householdId: message.householdId,
+        route: `${c.req.method} ${routePath(c, -1)}`,
+        code: 'REALTIME_PUBLISH_FAILED',
+        cause: null,
+      })
+    })
+    .finally(() => {
+      clearTimeout(timer)
+    })
 }
 
 export function docsRoutes(dependencies: DocsDependencies): Hono<AppEnv> {

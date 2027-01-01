@@ -14,8 +14,11 @@ import { originRangeKey } from '../keys/origin-range-key'
 import { updateKey } from '../keys/update-key'
 import { toOriginRangeItem } from '../mappers/origin-range-mapper'
 import { getDocumentMeta } from './document-meta'
+import { selectRangesToStore } from './select-ranges-to-store'
 
 const MAX_RETRIES = 3
+const RETRY_BASE_DELAY_MS = 10
+const RETRY_JITTER_MS = 30
 const RETRYABLE_CODES = new Set(['ConditionalCheckFailed', 'TransactionConflict'])
 
 export interface AppendDocumentUpdateInput {
@@ -34,6 +37,7 @@ type TransactItems = NonNullable<
 interface Plan {
   items: TransactItems
   listCheckIndex: number | null
+  rangeIndexes: number[]
 }
 
 function metaItem(
@@ -104,6 +108,7 @@ function rangeItem(
         ...originRangeKey(householdId, docId, range.client, range.clock),
         ...toOriginRangeItem(householdId, docId, range),
       },
+      ConditionExpression: 'attribute_not_exists(pk)',
     },
   }
 }
@@ -113,18 +118,20 @@ function plan(
   householdId: string,
   input: AppendDocumentUpdateInput,
   seq: number,
+  ranges: OriginRange[],
 ): Plan {
   const checksList = seq === 0 && isEntityId('lst', input.docId)
   const fixedItems = checksList ? 3 : 2
-  if (input.newRanges.length > MAX_TRANSACTION_ITEMS - fixedItems) {
+  if (ranges.length > MAX_TRANSACTION_ITEMS - fixedItems) {
     throw new AppError('DOCUMENT_TOO_LARGE')
   }
   const items: TransactItems = [
     metaItem(ctx, householdId, input, seq),
     updateItem(ctx, householdId, input, seq),
-    ...input.newRanges.map((range) => rangeItem(ctx, householdId, input.docId, range)),
+    ...ranges.map((range) => rangeItem(ctx, householdId, input.docId, range)),
   ]
-  if (!checksList) return { items, listCheckIndex: null }
+  const rangeIndexes = ranges.map((_, index) => index + 2)
+  if (!checksList) return { items, listCheckIndex: null, rangeIndexes }
   items.push({
     ConditionCheck: {
       TableName: ctx.tableName,
@@ -132,16 +139,24 @@ function plan(
       ConditionExpression: 'attribute_exists(pk)',
     },
   })
-  return { items, listCheckIndex: items.length - 1 }
+  return { items, listCheckIndex: items.length - 1, rangeIndexes }
 }
 
-function isRetryable(error: unknown, listCheckIndex: number | null): boolean {
+function isRetryable(error: unknown, { listCheckIndex, rangeIndexes }: Plan): boolean {
   if (!(error instanceof TransactionCanceledException)) throw error
   const codes = (error.CancellationReasons ?? []).map((reason) => reason.Code)
   if (listCheckIndex !== null && codes[listCheckIndex] === 'ConditionalCheckFailed') {
     throw new AppError('NOT_FOUND')
   }
+  if (rangeIndexes.some((index) => codes[index] === 'ConditionalCheckFailed')) {
+    throw new AppError('DOCUMENT_UPDATE_REJECTED', { reason: 'range_taken' })
+  }
   return codes.some((code) => code !== undefined && RETRYABLE_CODES.has(code))
+}
+
+function pause(attempt: number): Promise<void> {
+  const delayMs = RETRY_BASE_DELAY_MS * (attempt + 1) + Math.random() * RETRY_JITTER_MS
+  return new Promise((resolve) => setTimeout(resolve, delayMs))
 }
 
 export async function appendDocumentUpdate(
@@ -149,14 +164,16 @@ export async function appendDocumentUpdate(
   householdId: string,
   input: AppendDocumentUpdateInput,
 ): Promise<number> {
+  const ranges = await selectRangesToStore(ctx, householdId, input.docId, input.newRanges)
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
     const seq = (await getDocumentMeta(ctx, householdId, input.docId))?.seq ?? 0
-    const { items, listCheckIndex } = plan(ctx, householdId, input, seq)
+    const appendPlan = plan(ctx, householdId, input, seq, ranges)
     try {
-      await ctx.client.send(new TransactWriteCommand({ TransactItems: items }))
+      await ctx.client.send(new TransactWriteCommand({ TransactItems: appendPlan.items }))
       return seq + 1
     } catch (error) {
-      if (!isRetryable(error, listCheckIndex)) throw error
+      if (!isRetryable(error, appendPlan)) throw error
+      await pause(attempt)
     }
   }
   throw new AppError('CONFLICT')
