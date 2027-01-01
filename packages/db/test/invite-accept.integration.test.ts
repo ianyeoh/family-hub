@@ -19,7 +19,9 @@ describe('acceptInvite', () => {
     const { seeded, invite } = await seedWithInvite(ctx)
     const acceptor = newAcceptor(seeded.household.id)
 
-    expect(await acceptInvite(ctx, { invite, ...acceptor, now: NOW })).toBe(true)
+    expect(await acceptInvite(ctx, seeded.household.id, { invite, ...acceptor, now: NOW })).toBe(
+      true,
+    )
 
     expect(await findMembershipByUserId(ctx, acceptor.sub)).toMatchObject({
       householdId: seeded.household.id,
@@ -35,22 +37,30 @@ describe('acceptInvite', () => {
   it('accepts a claimed invite for the claimant sub and removes the cleanup keys', async () => {
     const { seeded, invite } = await seedWithInvite(ctx)
     const acceptor = newAcceptor(seeded.household.id)
-    await claimInvite(ctx, invite, { username: 'maria', now: NOW })
-    await confirmClaim(ctx, invite, { claimedAt: NOW, sub: acceptor.sub })
+    await claimInvite(ctx, invite.householdId, invite, { username: 'maria', now: NOW })
+    await confirmClaim(ctx, invite.householdId, invite, { claimedAt: NOW, sub: acceptor.sub })
     const claimed = await getInvite(ctx, seeded.household.id, invite.id)
 
-    expect(await acceptInvite(ctx, { invite: claimed ?? invite, ...acceptor, now: NOW })).toBe(true)
+    expect(
+      await acceptInvite(ctx, seeded.household.id, {
+        invite: claimed ?? invite,
+        ...acceptor,
+        now: NOW,
+      }),
+    ).toBe(true)
   })
 
   it('writes nothing for another sub than the claimant', async () => {
     const { seeded, invite } = await seedWithInvite(ctx)
     const claimant = newAcceptor(seeded.household.id)
     const other = newAcceptor(seeded.household.id)
-    await claimInvite(ctx, invite, { username: 'maria', now: NOW })
-    await confirmClaim(ctx, invite, { claimedAt: NOW, sub: claimant.sub })
+    await claimInvite(ctx, invite.householdId, invite, { username: 'maria', now: NOW })
+    await confirmClaim(ctx, invite.householdId, invite, { claimedAt: NOW, sub: claimant.sub })
     const claimed = (await getInvite(ctx, seeded.household.id, invite.id)) ?? invite
 
-    expect(await acceptInvite(ctx, { invite: claimed, ...other, now: NOW })).toBe(false)
+    expect(
+      await acceptInvite(ctx, seeded.household.id, { invite: claimed, ...other, now: NOW }),
+    ).toBe(false)
 
     expect(await findMembershipByUserId(ctx, other.sub)).toBeNull()
     expect((await getInvite(ctx, seeded.household.id, invite.id))?.status).toBe('claimed')
@@ -60,7 +70,9 @@ describe('acceptInvite', () => {
     const { seeded, invite } = await seedWithInvite(ctx)
     const acceptor = newAcceptor(seeded.household.id)
 
-    expect(await acceptInvite(ctx, { invite, ...acceptor, now: AFTER_EXPIRY })).toBe(false)
+    expect(
+      await acceptInvite(ctx, seeded.household.id, { invite, ...acceptor, now: AFTER_EXPIRY }),
+    ).toBe(false)
 
     expect(await findMembershipByUserId(ctx, acceptor.sub)).toBeNull()
     expect((await getInvite(ctx, seeded.household.id, invite.id))?.status).toBe('open')
@@ -73,7 +85,7 @@ describe('acceptInvite', () => {
     const sub = existing.member.userId ?? ''
 
     await expect(
-      acceptInvite(ctx, {
+      acceptInvite(ctx, seeded.household.id, {
         invite,
         ...acceptor,
         sub,
@@ -90,8 +102,8 @@ describe('acceptInvite', () => {
     const second = newAcceptor(seeded.household.id)
 
     const results = await Promise.all([
-      acceptInvite(ctx, { invite, ...first, now: NOW }),
-      acceptInvite(ctx, { invite, ...second, now: NOW }),
+      acceptInvite(ctx, seeded.household.id, { invite, ...first, now: NOW }),
+      acceptInvite(ctx, seeded.household.id, { invite, ...second, now: NOW }),
     ])
 
     expect(results.filter(Boolean)).toHaveLength(1)
@@ -99,10 +111,31 @@ describe('acceptInvite', () => {
 
   it('does not accept a used or revoked invite again', async () => {
     const { seeded, invite } = await seedWithInvite(ctx)
-    await acceptInvite(ctx, { invite, ...newAcceptor(seeded.household.id), now: NOW })
+    await acceptInvite(ctx, seeded.household.id, {
+      invite,
+      ...newAcceptor(seeded.household.id),
+      now: NOW,
+    })
     const again = newAcceptor(seeded.household.id)
 
-    expect(await acceptInvite(ctx, { invite, ...again, now: NOW })).toBe(false)
+    expect(await acceptInvite(ctx, seeded.household.id, { invite, ...again, now: NOW })).toBe(false)
     expect(await findMembershipByUserId(ctx, again.sub)).toBeNull()
+  })
+
+  it('writes nothing for a claimed invite that expired while accept ran', async () => {
+    const { seeded, invite } = await seedWithInvite(ctx)
+    const acceptor = newAcceptor(seeded.household.id)
+    await claimInvite(ctx, seeded.household.id, invite, { username: 'maria', now: NOW })
+    await confirmClaim(ctx, seeded.household.id, invite, { claimedAt: NOW, sub: acceptor.sub })
+    const claimed = (await getInvite(ctx, seeded.household.id, invite.id)) ?? invite
+
+    const accepted = await acceptInvite(ctx, seeded.household.id, {
+      invite: claimed,
+      ...acceptor,
+      now: AFTER_EXPIRY,
+    })
+
+    expect(accepted).toBe(false)
+    expect(await findMembershipByUserId(ctx, acceptor.sub)).toBeNull()
   })
 })

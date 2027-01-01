@@ -9,13 +9,18 @@ const HOUR_LENGTH = 13
 const NON_DIGITS = /\D/g
 const MILLISECONDS = 1000
 
-export async function countJoinCall(ctx: DbContext, invite: Invite, now: string): Promise<void> {
+export async function countJoinCall(
+  ctx: DbContext,
+  householdId: string | null,
+  invite: Pick<Invite, 'tokenHash'>,
+  now: string,
+): Promise<void> {
   const hour = now.slice(0, HOUR_LENGTH).replace(NON_DIGITS, '')
   await ctx.client
     .send(
       new UpdateCommand({
         TableName: ctx.tableName,
-        Key: joinRateLimitKey(invite.householdId, invite.tokenHash, hour),
+        Key: joinRateLimitKey(householdId, invite.tokenHash, hour),
         UpdateExpression: 'ADD #count :one SET #ttl = :expiresAt, entity = :entity',
         ConditionExpression: 'attribute_not_exists(#count) OR #count < :limit',
         ExpressionAttributeNames: { '#count': 'count', '#ttl': 'ttl' },

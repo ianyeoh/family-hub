@@ -3,6 +3,7 @@ import { createDbContext, type DbContext } from '@family-hub/db'
 import { createApp } from '../app'
 import type { PublishDocUpdate } from '../realtime/doc-update-message'
 import type { LogEntry } from '../middleware/request-context'
+import { createFakeIdentityProvider, type FakeIdentityProvider } from './fake-identity-provider'
 import { createFakeTokenVerifier } from './fake-token-verifier'
 
 export const TEST_CONFIG = {
@@ -32,6 +33,8 @@ export function unreachableDb(): DbContext {
 export interface TestAppOptions {
   publishDocUpdate?: PublishDocUpdate
   enqueueJob?: (message: JobMessage) => Promise<void>
+  identity?: FakeIdentityProvider
+  clock?: { now: () => string }
 }
 
 export function createTestApp(
@@ -40,16 +43,19 @@ export function createTestApp(
 ): {
   app: ReturnType<typeof createApp>
   logs: LogEntry[]
+  identity: FakeIdentityProvider
 } {
   const logs: LogEntry[] = []
+  const identity = options.identity ?? createFakeIdentityProvider()
   const app = createApp({
     config: TEST_CONFIG,
     tokenVerifier: createFakeTokenVerifier(),
     dbContext,
-    clock: { now: () => '2026-01-01T00:00:00.000Z' },
+    clock: options.clock ?? { now: (): string => '2026-01-01T00:00:00.000Z' },
+    identity,
     writeLog: (entry) => logs.push(entry),
     publishDocUpdate: options.publishDocUpdate ?? ((): Promise<void> => Promise.resolve()),
     enqueueJob: options.enqueueJob ?? ((): Promise<void> => Promise.resolve()),
   })
-  return { app, logs }
+  return { app, logs, identity }
 }

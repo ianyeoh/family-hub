@@ -1,8 +1,6 @@
 import type { DbContext } from '../client/db-context'
-import { HOUSEHOLDS_PARTITION } from '../keys/household-index-key'
+import { HOUSEHOLDS_PARTITION, householdIdFromIndexSortKey } from '../keys/household-index-key'
 import { queryAll } from '../queries/query-all'
-
-const HOUSEHOLD_PREFIX = 'HH#'
 
 export async function listHouseholdIds(ctx: DbContext): Promise<string[]> {
   const items = await queryAll(ctx, {
@@ -12,6 +10,6 @@ export async function listHouseholdIds(ctx: DbContext): Promise<string[]> {
     ProjectionExpression: 'gsi2sk',
   })
   return items.flatMap((item) =>
-    typeof item.gsi2sk === 'string' ? [item.gsi2sk.slice(HOUSEHOLD_PREFIX.length)] : [],
+    typeof item.gsi2sk === 'string' ? [householdIdFromIndexSortKey(item.gsi2sk)] : [],
   )
 }

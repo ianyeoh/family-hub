@@ -28,3 +28,9 @@ Suppress `AwsSolutions-IAM5` where the resource ends in `/*`, scoped to the stac
 ## Consequences
 
 The api role can read, write and delete any object in the documents bucket and nothing else. Narrow the resource to key prefixes when the document and avatar issues fix them. The deployment role can delete objects in the web bucket. Revisit with a custom role once the deploy path is exercised.
+
+## Cognito actions of the api role
+
+Invite accounts (issue #148) need four Cognito actions in the api role: `cognito-idp:AdminCreateUser` and `cognito-idp:AdminSetUserPassword` (`join`), `cognito-idp:AdminGetUser` (revoke, `accept` step 7 and the cleanup of #197) and `cognito-idp:AdminDeleteUser` (a lost claim, revoke, an orphan login at `accept`).
+
+The statement names the four actions and one resource, the user pool ARN from the auth stack. It holds no wildcard, so it needs no suppression. `ListUsers` is not granted: every lookup is `AdminGetUser` on a stored or verified username. `AdminUserGlobalSignOut` is not part of this change (#149). The api function timeout stays at 10 seconds, under the 5 minutes the pending-claim cleanup relies on.

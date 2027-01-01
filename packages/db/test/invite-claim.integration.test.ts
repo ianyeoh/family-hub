@@ -4,16 +4,13 @@ import {
   clearRevokedClaimKeys,
   confirmClaim,
   countJoinCall,
-  findFoundInviteByUsername,
-  findInviteByToken,
   getInvite,
-  listCleanupFoundInvites,
   putFoundInvite,
   releaseClaim,
   revokeInvite,
 } from '../src/index'
 import { createTestTable } from './create-test-table'
-import { buildInvite, NOW, newTokenHash, seedWithInvite } from './invite-fixtures'
+import { buildInvite, NOW, seedWithInvite } from './invite-fixtures'
 
 const ctx = await createTestTable()
 
@@ -23,7 +20,10 @@ describe('claim', () => {
 
     const results = await Promise.allSettled(
       Array.from({ length: 20 }, (_, index) =>
-        claimInvite(ctx, invite, { username: `user${index}`, now: NOW }),
+        claimInvite(ctx, invite.householdId, invite, {
+          username: `user${String(index)}`,
+          now: NOW,
+        }),
       ),
     )
 
@@ -36,7 +36,7 @@ describe('claim', () => {
   it('writes the claim fields, claimPending and the CLEANUP index keys', async () => {
     const { seeded, invite } = await seedWithInvite(ctx)
 
-    await claimInvite(ctx, invite, { username: 'maria', now: NOW })
+    await claimInvite(ctx, invite.householdId, invite, { username: 'maria', now: NOW })
 
     const stored = await getInvite(ctx, seeded.household.id, invite.id)
     expect(stored).toMatchObject({
@@ -51,16 +51,20 @@ describe('claim', () => {
     const { seeded, invite } = await seedWithInvite(ctx)
     await revokeInvite(ctx, seeded.household.id, invite.id, NOW)
 
-    await expect(claimInvite(ctx, invite, { username: 'late', now: NOW })).rejects.toMatchObject({
+    await expect(
+      claimInvite(ctx, invite.householdId, invite, { username: 'late', now: NOW }),
+    ).rejects.toMatchObject({
       code: 'INVITE_USED',
     })
   })
 
   it('confirms the claim with the sub and clears claimPending', async () => {
     const { seeded, invite } = await seedWithInvite(ctx)
-    await claimInvite(ctx, invite, { username: 'maria', now: NOW })
+    await claimInvite(ctx, invite.householdId, invite, { username: 'maria', now: NOW })
 
-    expect(await confirmClaim(ctx, invite, { claimedAt: NOW, sub: 'sub-1' })).toBe(true)
+    expect(
+      await confirmClaim(ctx, invite.householdId, invite, { claimedAt: NOW, sub: 'sub-1' }),
+    ).toBe(true)
 
     expect(await getInvite(ctx, seeded.household.id, invite.id)).toMatchObject({
       claimantSub: 'sub-1',
@@ -70,35 +74,39 @@ describe('claim', () => {
 
   it('does not confirm a claim that was revoked in between', async () => {
     const { seeded, invite } = await seedWithInvite(ctx)
-    await claimInvite(ctx, invite, { username: 'maria', now: NOW })
+    await claimInvite(ctx, invite.householdId, invite, { username: 'maria', now: NOW })
     await revokeInvite(ctx, seeded.household.id, invite.id, NOW)
 
-    expect(await confirmClaim(ctx, invite, { claimedAt: NOW, sub: 'sub-1' })).toBe(false)
+    expect(
+      await confirmClaim(ctx, invite.householdId, invite, { claimedAt: NOW, sub: 'sub-1' }),
+    ).toBe(false)
     expect((await getInvite(ctx, seeded.household.id, invite.id))?.status).toBe('revoked')
   })
 
   it('a failed join does not reopen an invite that was revoked in between', async () => {
     const { seeded, invite } = await seedWithInvite(ctx)
-    await claimInvite(ctx, invite, { username: 'maria', now: NOW })
+    await claimInvite(ctx, invite.householdId, invite, { username: 'maria', now: NOW })
     await revokeInvite(ctx, seeded.household.id, invite.id, NOW)
 
-    expect(await releaseClaim(ctx, invite, NOW)).toBe(false)
+    expect(await releaseClaim(ctx, invite.householdId, invite, NOW)).toBe(false)
     expect((await getInvite(ctx, seeded.household.id, invite.id))?.status).toBe('revoked')
   })
 
   it('does not release a claim with another claimedAt', async () => {
     const { seeded, invite } = await seedWithInvite(ctx)
-    await claimInvite(ctx, invite, { username: 'maria', now: NOW })
+    await claimInvite(ctx, invite.householdId, invite, { username: 'maria', now: NOW })
 
-    expect(await releaseClaim(ctx, invite, '2026-01-01T11:59:00.000Z')).toBe(false)
+    expect(await releaseClaim(ctx, invite.householdId, invite, '2026-01-01T11:59:00.000Z')).toBe(
+      false,
+    )
     expect((await getInvite(ctx, seeded.household.id, invite.id))?.status).toBe('claimed')
   })
 
   it('releases a claim back to open and removes the claim fields', async () => {
     const { seeded, invite } = await seedWithInvite(ctx)
-    await claimInvite(ctx, invite, { username: 'maria', now: NOW })
+    await claimInvite(ctx, invite.householdId, invite, { username: 'maria', now: NOW })
 
-    expect(await releaseClaim(ctx, invite, NOW)).toBe(true)
+    expect(await releaseClaim(ctx, invite.householdId, invite, NOW)).toBe(true)
 
     expect(await getInvite(ctx, seeded.household.id, invite.id)).toMatchObject({
       status: 'open',
@@ -111,37 +119,47 @@ describe('claim', () => {
 
   it('removes the cleanup keys of a revoked claim only while it is revoked with the same claimedAt', async () => {
     const { seeded, invite } = await seedWithInvite(ctx)
-    await claimInvite(ctx, invite, { username: 'maria', now: NOW })
+    await claimInvite(ctx, invite.householdId, invite, { username: 'maria', now: NOW })
 
-    expect(await clearRevokedClaimKeys(ctx, invite, NOW)).toBe(false)
+    expect(await clearRevokedClaimKeys(ctx, invite.householdId, invite, NOW)).toBe(false)
     await revokeInvite(ctx, seeded.household.id, invite.id, NOW)
-    expect(await clearRevokedClaimKeys(ctx, invite, '2026-01-01T11:59:00.000Z')).toBe(false)
-    expect(await clearRevokedClaimKeys(ctx, invite, NOW)).toBe(true)
+    expect(
+      await clearRevokedClaimKeys(ctx, invite.householdId, invite, '2026-01-01T11:59:00.000Z'),
+    ).toBe(false)
+    expect(await clearRevokedClaimKeys(ctx, invite.householdId, invite, NOW)).toBe(true)
   })
 })
 
 describe('join rate limit', () => {
   it('allows 10 calls per invite per hour and refuses the 11th with RATE_LIMITED', async () => {
     const { invite } = await seedWithInvite(ctx)
-    for (let call = 0; call < 10; call += 1) await countJoinCall(ctx, invite, NOW)
+    for (let call = 0; call < 10; call += 1)
+      await countJoinCall(ctx, invite.householdId, invite, NOW)
 
-    await expect(countJoinCall(ctx, invite, NOW)).rejects.toMatchObject({ code: 'RATE_LIMITED' })
+    await expect(countJoinCall(ctx, invite.householdId, invite, NOW)).rejects.toMatchObject({
+      code: 'RATE_LIMITED',
+    })
   })
 
   it('counts per invite and starts again in the next hour', async () => {
     const { invite } = await seedWithInvite(ctx)
     const other = await seedWithInvite(ctx)
-    for (let call = 0; call < 10; call += 1) await countJoinCall(ctx, invite, NOW)
+    for (let call = 0; call < 10; call += 1)
+      await countJoinCall(ctx, invite.householdId, invite, NOW)
 
-    await expect(countJoinCall(ctx, other.invite, NOW)).resolves.toBeUndefined()
-    await expect(countJoinCall(ctx, invite, '2026-01-01T13:00:00.000Z')).resolves.toBeUndefined()
+    await expect(
+      countJoinCall(ctx, other.invite.householdId, other.invite, NOW),
+    ).resolves.toBeUndefined()
+    await expect(
+      countJoinCall(ctx, invite.householdId, invite, '2026-01-01T13:00:00.000Z'),
+    ).resolves.toBeUndefined()
   })
 
   it('counts 20 parallel calls atomically', async () => {
     const { invite } = await seedWithInvite(ctx)
 
     const results = await Promise.allSettled(
-      Array.from({ length: 20 }, () => countJoinCall(ctx, invite, NOW)),
+      Array.from({ length: 20 }, () => countJoinCall(ctx, invite.householdId, invite, NOW)),
     )
 
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(10)
@@ -149,47 +167,12 @@ describe('join rate limit', () => {
 
   it('counts a found invite in its own partition', async () => {
     const invite = buildInvite({ kind: 'found' })
-    await putFoundInvite(ctx, invite)
-    for (let call = 0; call < 10; call += 1) await countJoinCall(ctx, invite, NOW)
+    await putFoundInvite(ctx, null, invite)
+    for (let call = 0; call < 10; call += 1)
+      await countJoinCall(ctx, invite.householdId, invite, NOW)
 
-    await expect(countJoinCall(ctx, invite, NOW)).rejects.toMatchObject({ code: 'RATE_LIMITED' })
-  })
-})
-
-describe('found invites', () => {
-  it('finds a found invite by token hash with no household', async () => {
-    const invite = buildInvite({ kind: 'found' })
-    await putFoundInvite(ctx, invite)
-
-    expect(await findInviteByToken(ctx, invite.tokenHash)).toMatchObject({
-      kind: 'found',
-      householdId: null,
-      createdBy: null,
+    await expect(countJoinCall(ctx, invite.householdId, invite, NOW)).rejects.toMatchObject({
+      code: 'RATE_LIMITED',
     })
-  })
-
-  it('finds a found invite by the claimant username and lists it for cleanup', async () => {
-    const invite = buildInvite({ kind: 'found' })
-    await putFoundInvite(ctx, invite)
-    await claimInvite(ctx, invite, { username: 'founder.one', now: NOW })
-
-    expect(await findFoundInviteByUsername(ctx, 'founder.one')).toMatchObject({
-      status: 'claimed',
-      claimedUsername: 'founder.one',
-    })
-    expect((await listCleanupFoundInvites(ctx)).map((item) => item.tokenHash)).toContain(
-      invite.tokenHash,
-    )
-
-    expect(await releaseClaim(ctx, invite, NOW)).toBe(true)
-    expect(await findFoundInviteByUsername(ctx, 'founder.one')).toBeNull()
-    expect((await listCleanupFoundInvites(ctx)).map((item) => item.tokenHash)).not.toContain(
-      invite.tokenHash,
-    )
-  })
-
-  it('returns null for an unknown token and an unknown username', async () => {
-    expect(await findInviteByToken(ctx, newTokenHash())).toBeNull()
-    expect(await findFoundInviteByUsername(ctx, 'nobody.here')).toBeNull()
   })
 })

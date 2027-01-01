@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { getInviteStatus, inviteRef, type Invite } from './invite'
-import type { HouseholdId, InviteId } from './ids'
+import { toHouseholdId, toInviteId } from './ids'
+import { getInviteStatus, inviteRef } from './invite'
 
 const NOW = '2026-01-01T00:00:00.000Z'
 const PAST = '2025-12-31T23:59:59.999Z'
@@ -26,18 +26,13 @@ describe('getInviteStatus', () => {
 
 describe('inviteRef', () => {
   const base = {
-    id: 'inv_01HZX3K8M5N7P9Q2R4S6T8V0WA' as InviteId,
-    householdId: 'hh_01HZX3K8M5N7P9Q2R4S6T8V0WA' as HouseholdId,
+    id: toInviteId('inv_01HZX3K8M5N7P9Q2R4S6T8V0WA'),
     tokenHash: 'a'.repeat(64),
   }
+  const householdId = toHouseholdId('hh_01HZX3K8M5N7P9Q2R4S6T8V0WA')
 
   it('is <hhId>/<inviteId> for kind member', () => {
-    expect(
-      inviteRef({ ...base, kind: 'member' } as Pick<
-        Invite,
-        'kind' | 'householdId' | 'id' | 'tokenHash'
-      >),
-    ).toBe(`${base.householdId}/${base.id}`)
+    expect(inviteRef({ ...base, kind: 'member', householdId })).toBe(`${householdId}/${base.id}`)
   })
 
   it('is found/<sha256(token)> for kind found', () => {

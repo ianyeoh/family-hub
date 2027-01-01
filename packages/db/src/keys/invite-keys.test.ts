@@ -51,12 +51,12 @@ describe('invite key builders', () => {
   })
 
   it.each([
-    ['a token hash', () => foundInviteKey('zz')],
-    ['a username', () => foundInviteClaimantIndexKey('a b')],
-    ['an hour', () => joinRateLimitKey(HH, HASH, '20260101')],
-    ['a claimedAt', () => cleanupInviteIndexKey(HH, 'yesterday', 'inv_1')],
-    ['a scope', () => cleanupInviteIndexKey('other', CLAIMED_AT, 'inv_1')],
-    ['a household id', () => liveInviteKey('nope')],
+    ['a token hash', (): unknown => foundInviteKey('zz')],
+    ['a username', (): unknown => foundInviteClaimantIndexKey('a b')],
+    ['an hour', (): unknown => joinRateLimitKey(HH, HASH, '20260101')],
+    ['a claimedAt', (): unknown => cleanupInviteIndexKey(HH, 'yesterday', 'inv_1')],
+    ['a scope', (): unknown => cleanupInviteIndexKey('other', CLAIMED_AT, 'inv_1')],
+    ['a household id', (): unknown => liveInviteKey('nope')],
   ])('refuses %s', (_name, build) => {
     expect(build).toThrow()
   })

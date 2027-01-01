@@ -16,7 +16,11 @@ describe('fake token verifier', () => {
   const verifier = createFakeTokenVerifier()
 
   it('maps test-token-<sub> to the sub', async () => {
-    expect(await verifier.verify('test-token-abc')).toEqual({ sub: 'abc' })
+    expect(await verifier.verify('test-token-abc')).toEqual({ sub: 'abc', username: 'abc' })
+  })
+
+  it('maps test-token-<sub>~<username> to the sub and the username claim', async () => {
+    expect(await verifier.verify('test-token-s1~maria')).toEqual({ sub: 's1', username: 'maria' })
   })
 
   it('maps test-token-expired to TOKEN_EXPIRED', async () => {
@@ -41,7 +45,7 @@ describe('cognito token verifier', () => {
   const past = Math.floor(Date.now() / 1000) - 7200
 
   it('accepts a valid access token and returns its sub', async () => {
-    expect(await verifier.verify(signRs256(key))).toEqual({ sub: 'user-1' })
+    expect(await verifier.verify(signRs256(key))).toEqual({ sub: 'user-1', username: 'user-1' })
   })
 
   it.each<[string, TokenOptions]>([

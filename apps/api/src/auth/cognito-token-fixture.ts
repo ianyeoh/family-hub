@@ -30,6 +30,7 @@ function baseClaims(): Record<string, unknown> {
   const now = Math.floor(Date.now() / 1000)
   return {
     sub: 'user-1',
+    username: 'user-1',
     iss: ISSUER,
     client_id: CLIENT_ID,
     token_use: 'access',

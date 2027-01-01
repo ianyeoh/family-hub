@@ -26,10 +26,12 @@ async function updateIfMatching(
 
 export async function claimInvite(
   ctx: DbContext,
-  invite: Invite,
+  householdId: string | null,
+  source: Invite,
   input: ClaimInput,
 ): Promise<void> {
-  const scope = invite.kind === 'found' ? FOUND_CLEANUP_SCOPE : (invite.householdId ?? '')
+  const invite = { ...source, householdId }
+  const scope = invite.kind === 'found' ? FOUND_CLEANUP_SCOPE : (householdId ?? '')
   const cleanup = cleanupInviteIndexKey(
     scope,
     input.now,
@@ -62,9 +64,11 @@ export async function claimInvite(
 
 export function confirmClaim(
   ctx: DbContext,
-  invite: Invite,
+  householdId: string | null,
+  source: Invite,
   claim: { claimedAt: string; sub: string },
 ): Promise<boolean> {
+  const invite = { ...source, householdId }
   return updateIfMatching(ctx, {
     TableName: ctx.tableName,
     Key: inviteItemKey(invite),
@@ -79,7 +83,13 @@ export function confirmClaim(
   })
 }
 
-export function releaseClaim(ctx: DbContext, invite: Invite, claimedAt: string): Promise<boolean> {
+export function releaseClaim(
+  ctx: DbContext,
+  householdId: string | null,
+  source: Invite,
+  claimedAt: string,
+): Promise<boolean> {
+  const invite = { ...source, householdId }
   const found = invite.kind === 'found' ? ', gsi1pk, gsi1sk' : ''
   return updateIfMatching(ctx, {
     TableName: ctx.tableName,
@@ -93,9 +103,11 @@ export function releaseClaim(ctx: DbContext, invite: Invite, claimedAt: string):
 
 export function clearRevokedClaimKeys(
   ctx: DbContext,
-  invite: Invite,
+  householdId: string | null,
+  source: Invite,
   claimedAt: string,
 ): Promise<boolean> {
+  const invite = { ...source, householdId }
   const found = invite.kind === 'found' ? ', gsi1pk, gsi1sk' : ''
   return updateIfMatching(ctx, {
     TableName: ctx.tableName,

@@ -4,7 +4,7 @@ import { foundInviteClaimantIndexKey, foundInviteKey } from '../keys/found-invit
 import { readString } from '../mappers/item-fields'
 import { GSI1_NAME } from '../table/table-definition'
 import { queryAll } from '../queries/query-all'
-import { readInviteByKey } from './read-invite'
+import { readInviteByKey } from './read-invite-by-key'
 
 export async function findFoundInviteByUsername(
   ctx: DbContext,

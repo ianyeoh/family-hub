@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createAuthorizer } from '../auth/authorize-request'
 import { createFakeTokenVerifier } from '../testing/fake-token-verifier'
 import { ROUTE_CASES } from './route-cases'
+import { samePath } from './same-path'
 import type { RouteCase } from './route-case'
 
 const authorizer = createAuthorizer(createFakeTokenVerifier())
@@ -40,10 +41,19 @@ describe('authorizer isolation', () => {
   })
 
   it('lists every public case on the public route list', () => {
-    const covered = ROUTE_CASES.filter((routeCase) => routeCase.access === 'public').map(
-      (routeCase) => `${routeCase.method} ${routeCase.path}`,
-    )
+    const listed = PUBLIC_ROUTES.map((route) => {
+      const [method = '', path = ''] = route.split(' ')
+      return { method, path: path.replace(/\{(\w+)\}/g, ':$1') }
+    })
+    const covered = ROUTE_CASES.filter((routeCase) => routeCase.access === 'public')
 
-    for (const route of covered) expect(PUBLIC_ROUTES.map(String)).toContain(route)
+    for (const routeCase of covered) {
+      expect(
+        listed.some(
+          (route) => route.method === routeCase.method && samePath(route.path, routeCase.path),
+        ),
+        `${routeCase.method} ${routeCase.path}`,
+      ).toBe(true)
+    }
   })
 })

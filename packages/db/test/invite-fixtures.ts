@@ -58,7 +58,7 @@ export async function putHouseholdMarker(ctx: DbContext, householdId: string): P
   )
 }
 
-export function newAcceptor(householdId: Invite['householdId']): {
+export function newAcceptor(householdId: NonNullable<Invite['householdId']>): {
   sub: string
   member: ReturnType<typeof buildMember>
   profile: ReturnType<typeof buildProfile>
@@ -66,7 +66,7 @@ export function newAcceptor(householdId: Invite['householdId']): {
   const sub = newUserId()
   const member = buildMember({
     id: newMemberId(),
-    householdId: householdId ?? undefined,
+    householdId,
     userId: sub,
     createdAt: NOW,
   })

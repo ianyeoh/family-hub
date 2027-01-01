@@ -37,8 +37,8 @@ describe('listCleanupMemberInvites', () => {
   it('lists claimed invites of one household only', async () => {
     const mine = await seedWithInvite(ctx)
     const other = await seedWithInvite(ctx)
-    await claimInvite(ctx, mine.invite, { username: 'maria', now: NOW })
-    await claimInvite(ctx, other.invite, { username: 'pedro', now: NOW })
+    await claimInvite(ctx, mine.seeded.household.id, mine.invite, { username: 'maria', now: NOW })
+    await claimInvite(ctx, other.seeded.household.id, other.invite, { username: 'pedro', now: NOW })
 
     const listed = await listCleanupMemberInvites(ctx, mine.seeded.household.id)
 

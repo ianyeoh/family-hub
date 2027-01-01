@@ -23,9 +23,12 @@ function isStatus(value: string): value is StoredInviteStatus {
   return ['open', 'claimed', 'used', 'revoked'].includes(value)
 }
 
-export function inviteItemKey(
-  invite: Pick<Invite, 'kind' | 'householdId' | 'id' | 'tokenHash'>,
-): ItemKey {
+export function inviteItemKey(invite: {
+  kind: InviteKind
+  householdId: string | null
+  id: string
+  tokenHash: string
+}): ItemKey {
   return invite.kind === 'found' || invite.householdId === null
     ? foundInviteKey(invite.tokenHash)
     : inviteKey(invite.householdId, invite.id)

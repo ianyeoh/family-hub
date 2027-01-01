@@ -54,9 +54,12 @@ function putItem(ctx: DbContext, key: object, item: object, condition = true): T
   }
 }
 
-export async function acceptInvite(ctx: DbContext, input: AcceptInput): Promise<boolean> {
+export async function acceptInvite(
+  ctx: DbContext,
+  householdId: string,
+  input: AcceptInput,
+): Promise<boolean> {
   const { invite, member, profile, sub, now } = input
-  const householdId = member.householdId
   const live = await readLiveInvite(ctx, householdId)
   const items: TransactItem[] = [
     putItem(ctx, memberKey(householdId, member.id), toMemberItem(member)),
