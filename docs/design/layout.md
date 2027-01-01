@@ -10,10 +10,27 @@ Single column, one task per screen, drill-down navigation.
 - A form is one column of full-width fields. Label above the field. Fields keep the order of the task, top to bottom.
 - A screen does not carry an aside. Something that needs a second panel gets its own screen or moves behind a row that opens it.
 - A section is a heading and a divider, never a second column.
-- Form width is capped at 40 rem. A list width is capped at 44 rem. The column sits at the left edge of the content area, under the page title, at every size.
+- Form width is capped at 40 rem. A list, detail or settings column is capped at 44 rem (704 px, `--column`). On tablet and desktop the page title and the column are centred together in the content area, like Todoist, Apple Reminders and AnyList. The column is full width only on a phone. Today and the Calendar week keep their own layout.
 - A sign-in, join or set-up screen is one centred card, 28 rem wide on desktop and 36 rem on a touch tablet. On a phone the card drops its border and fills the width.
 - The primary action sits bottom right of the form on tablet and desktop and is full width at the bottom of the form on a phone, on every form including the join profile step and the event form. Cancel and the primary action stay on one row on tablet and desktop. The top bar never holds Save.
 - Sign-in card screens (U1, U4 sign in and create account) keep a full-width button. All other forms put the primary action bottom right on tablet and desktop.
+
+## Spacing
+
+One scale, in `tokens.css`. Screens use these tokens and not raw pixel values.
+
+| Token | Phone, below 700 px | Tablet, 700 px and up | Desktop, 1240 px and up |
+|---|---|---|---|
+| `--edge` (page side padding) | 16 px | 24 px | 24 px |
+| `--pad-page-y` (page top and bottom) | 16 px | 24 px | 32 px |
+| `--gap-section` (between sections) | 24 px | 32 px | 32 px |
+| `--gap-field` (between fields and rows of a form) | 16 px | 16 px | 16 px |
+| `--pad-card` (inside a card or panel) | 16 px | 24 px | 24 px |
+| `--column` (list, detail and settings width) | 44 rem | 44 rem | 44 rem |
+
+- Every row, button and field is at least 44 px high (`--target`); touch tablets use 56 px and the wall tier 72 px.
+- Nothing is tighter than 16 px between two fields, at any size or viewport height.
+- The wall tier and the hand-tablet Today keep compact page rules (16 px top, 12 px between sections) so the screen fits without scrolling.
 
 ## Sizes
 
