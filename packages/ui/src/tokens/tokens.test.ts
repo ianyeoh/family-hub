@@ -30,6 +30,15 @@ describe('FH-15 design tokens', () => {
     expect(tokensCss).toBe(designCss)
   })
 
+  it('gives a non-square track a pill radius of at least half its height', () => {
+    const switchHeight = Number.parseFloat(valueIn('light', '--switch-h'))
+    const pill = Number.parseFloat(valueIn('light', '--radius-pill'))
+
+    expect(valueIn('light', '--radius-pill')).toBe('9999px')
+    expect(pill).toBeGreaterThanOrEqual(switchHeight / 2)
+    expect(valueIn('light', '--radius-round')).toBe('50%')
+  })
+
   it('uses only 4, 8, 12, 16, 24 and 32 px for spacing', () => {
     const spaces = Object.entries(scopes.base).filter(([name]) => name.startsWith('--space-'))
 

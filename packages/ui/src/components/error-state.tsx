@@ -23,7 +23,7 @@ function ErrorState({
     <div role="alert" className="flex gap-3 p-5">
       <span
         aria-hidden="true"
-        className="w-(--border-w-accent) shrink-0 self-stretch rounded-full bg-danger"
+        className="w-(--border-w-accent) shrink-0 self-stretch rounded-(--radius-pill) bg-danger"
       />
       <div className="flex flex-col items-start gap-3">
         <CircleAlert aria-hidden="true" className="size-(--icon-m) text-danger" />

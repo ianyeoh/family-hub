@@ -4,6 +4,7 @@
   "include": [
     "tokens.test.ts",
     "no-hex-in-components.test.ts",
+    "pill-radius-in-components.test.ts",
     "token-scopes.ts",
     "contrast-ratio.ts",
     "member-contrast.test.ts",
