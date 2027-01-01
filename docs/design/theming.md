@@ -23,7 +23,7 @@ No settings screen exists yet. A second open tab keeps its theme until reload, b
 
 `MEMBER_COLOURS` lists the eight `--member-<name>` triples of `tokens.css` in file order. `hex` is the light value and is what `Profile.colour` stores. `resolveMemberColour` maps a stored hex to a name, or `null`.
 
-`MemberBadge` shows a circle with the first letter, a small shape badge at its bottom right corner, a bar and the full name. Colour, shape and initial or name always show together, so colour is never the only signal, and members with the same initial differ by shape. `shape` in `MEMBER_COLOURS` is the `clip-path` of the design kit. An unknown colour uses `--neutral-chip` and `--neutral-chip-ink` and has no shape badge.
+`MemberBadge` shows a circle with the first letter in the member colour and the full name, with a bar in the member colour. Members have no shapes. A person is colour, initial or photo, and name, so colour is never the only signal. An unknown colour uses `--neutral-chip` and `--neutral-chip-ink`.
 
 ## Checks
 
@@ -34,4 +34,4 @@ No settings screen exists yet. A second open tab keeps its theme until reload, b
 
 ## Radius tokens
 
-`--radius-round` is 50% and gives a circle only on a square box. A box with unequal width and height, such as the 52x32 switch track or a count badge, uses `--radius-pill` (9999px), which gives a half-height radius at any size. The switch thumb stays `--radius-round`.
+`--radius-round` is 50% and gives a circle only on a square box. A box with unequal width and height, such as the 52x32 switch track, a chip or a badge, uses `--radius-pill` (9999px), which gives a half-height radius at any size. Components use `rounded-(--radius-pill)` and never a % radius or `rounded-full`. `tools/check-ui-drafts.mjs` fails a UI source file that sets a % radius.

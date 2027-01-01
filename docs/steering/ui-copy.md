@@ -26,8 +26,8 @@ Default is no text. Add a string only when a person would be stuck or misled wit
 | C12 | Digits for numbers: "2 events". Clock times only for events: "9:12 am". |
 | C13 | Help steps stay, one short line each. They are instructions, not explanations. |
 | C14 | Draft annotations name the state and nothing else. |
-| C15 | A count of list items is "<n> items", "1 item" for one, and no count text for zero. Never "to get", "to do", "left" or "open". |
-| C16 | A freshness stamp reads "Last updated <relative time>" ("Last updated just now", "Last updated 2 hours ago", "Last updated yesterday"). The wording follows `Intl.RelativeTimeFormat` for en-AU and rounds to the largest unit. Never an absolute time such as "Updated 9:40 am". |
+| C15 | A count of list items is "<n> items", "1 item" for one, and no count text for zero. Never "to get", "to do", "left" or "open". `formatItemCount` in `packages/ui` writes it. |
+| C16 | A freshness stamp reads "Last updated <relative time>": "just now" under a minute, then "2 minutes ago", "1 hour ago", "yesterday" and "3 days ago", rounded down to the largest unit. `formatLastUpdated` in `packages/ui` writes it. Never an absolute time such as "Updated 9:40 am". |
 
 ## Examples
 
