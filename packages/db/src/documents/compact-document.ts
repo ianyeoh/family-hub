@@ -58,19 +58,20 @@ async function moveSnapshotSeq(
 }
 
 export async function compactDocument(
-  target: { householdId: string; docId: string },
+  target: { householdId: string; docId: string; force?: boolean },
   deps: CompactDependencies,
 ): Promise<CompactResult> {
   const { ctx, clock } = deps
   const startedAt = performance.now()
-  const { householdId, docId } = target
+  const { householdId, docId, force = false } = target
   const snapshots = deps.snapshots ?? createDynamoSnapshotStore(ctx)
   const state = await loadDocumentState(ctx, householdId, { docId }, snapshots)
   const now = Math.floor(Date.parse(clock.now()) / 1000)
   const ttl = now + UPDATE_TTL_AFTER_COMPACTION_SECONDS
-  if (state.seq - state.snapshotSeq < COMPACTION_UPDATE_THRESHOLD) {
+  const threshold = force ? 1 : COMPACTION_UPDATE_THRESHOLD
+  if (state.seq - state.snapshotSeq < threshold) {
     if (state.snapshotSeq > 0)
-      await expireCompacted(ctx, { ...target, snapshotSeq: state.snapshotSeq }, ttl)
+      await expireCompacted(ctx, { householdId, docId, snapshotSeq: state.snapshotSeq }, ttl)
     return { compacted: false }
   }
   const tail = state.updates.filter((stored) => stored.seq <= state.seq)
@@ -80,14 +81,14 @@ export async function compactDocument(
     updates: tail.map((stored) => stored.update),
   })
   await snapshots.write({ householdId, docId, snapshotSeq: state.seq, bytes })
-  if (!(await moveSnapshotSeq(ctx, target, state.seq))) return { compacted: false }
+  if (!(await moveSnapshotSeq(ctx, { householdId, docId }, state.seq))) return { compacted: false }
   if (state.snapshotSeq > 0) {
     await snapshots.expire({ householdId, docId, snapshotSeq: state.snapshotSeq }, ttl)
   }
   await inGroups(tail, async (stored) => {
     await setItemTtl(ctx, updateKey(householdId, docId, stored.seq), ttl)
   })
-  const rebuilt = await rebuildDocumentIndex(ctx, target, bytes, ttl)
+  const rebuilt = await rebuildDocumentIndex(ctx, { householdId, docId }, bytes, ttl)
   deps.writeLog?.({
     level: 'info',
     code: 'DOC_INDEX_REBUILT',

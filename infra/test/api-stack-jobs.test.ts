@@ -94,6 +94,7 @@ describe('FH-52 jobs queue and worker', () => {
       'sqs:ReceiveMessage',
       'sqs:SendMessage',
       'sqs:SendMessage',
+      'sqs:SendMessage',
     ])
   })
 

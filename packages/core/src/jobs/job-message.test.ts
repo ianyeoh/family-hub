@@ -20,6 +20,18 @@ describe('JobMessageSchema', () => {
     expect(JobMessageSchema.parse(message)).toEqual(message)
   })
 
+  it('accepts a forced doc.compact message', () => {
+    const message = { type: 'doc.compact', householdId: HH, docId: 'cal', force: true }
+
+    expect(JobMessageSchema.parse(message)).toEqual(message)
+  })
+
+  it('rejects a doc.compact message whose force is not a boolean', () => {
+    const message = { type: 'doc.compact', householdId: HH, docId: 'cal', force: 'yes' }
+
+    expect(JobMessageSchema.safeParse(message).success).toBe(false)
+  })
+
   it.each([
     { type: 'unknown', householdId: HH, docId: 'cal' },
     { type: 'doc.compact', householdId: 'bad', docId: 'cal' },

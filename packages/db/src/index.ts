@@ -44,6 +44,13 @@ export {
 } from './documents/list-document-updates'
 export { listExists } from './documents/list-exists'
 export {
+  copyDailySnapshot,
+  type CopyDailySnapshotDependencies,
+  type DailySnapshotObject,
+  type DailySnapshotTarget,
+} from './documents/copy-daily-snapshot'
+export { listDocumentTargets, type DocumentTarget } from './documents/list-document-targets'
+export {
   compactDocument,
   type CompactDependencies,
   type CompactResult,

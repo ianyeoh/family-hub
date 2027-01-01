@@ -148,6 +148,7 @@ describe('FH-37 api stack', () => {
       'apigateway.amazonaws.com',
       'apigateway.amazonaws.com',
       'events.amazonaws.com',
+      'events.amazonaws.com',
     ])
     for (const permission of permissions) expect(permission.properties.SourceArn).toBeDefined()
   })
