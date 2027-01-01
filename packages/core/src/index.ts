@@ -75,6 +75,7 @@ export { PUBLIC_ROUTES, isPublicRoute, type PublicRoute } from './api/public-rou
 export { isEventId, isListItemId, toEventId, toListItemId } from './domain/event-id'
 export type { EventId, ListItemId } from './domain/event-id'
 export { isConnectionId, toConnectionId, type ConnectionId } from './domain/connection-id'
+export type { ConnectionProvider } from './domain/connection-provider'
 export type { LocalDate } from './domain/local-date'
 export type {
   AllDayEvent,

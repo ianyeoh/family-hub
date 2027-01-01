@@ -17,6 +17,7 @@ const VALID_ENV = {
   FH_LOG_LEVEL: 'info',
   FH_JOBS_QUEUE_URL: 'https://sqs.us-east-1.amazonaws.com/123456789012/family-hub-dev-jobs',
   FH_REALTIME_HTTP_ENDPOINT: 'abc123.appsync-api.us-east-1.amazonaws.com',
+  FH_CONNECTION_PARAM_PREFIX: '/family-hub/dev/connections',
 }
 
 describe('loadApiConfig', () => {
@@ -32,17 +33,26 @@ describe('loadApiConfig', () => {
       logLevel: 'info',
       jobsQueueUrl: 'https://sqs.us-east-1.amazonaws.com/123456789012/family-hub-dev-jobs',
       realtimeHttpEndpoint: 'abc123.appsync-api.us-east-1.amazonaws.com',
+      connectionParamPrefix: '/family-hub/dev/connections',
     })
   })
 
   it('names every missing variable in one error', () => {
     expect(() => loadApiConfig({ FH_STAGE: 'dev', FH_REGION: '' })).toThrow(
-      /FH_REGION, FH_TABLE_NAME, FH_DOCUMENTS_BUCKET, FH_USER_POOL_ID, FH_USER_POOL_CLIENT_ID, FH_WEB_ORIGIN, FH_LOG_LEVEL, FH_JOBS_QUEUE_URL, FH_REALTIME_HTTP_ENDPOINT/,
+      /FH_REGION, FH_TABLE_NAME, FH_DOCUMENTS_BUCKET, FH_USER_POOL_ID, FH_USER_POOL_CLIENT_ID, FH_WEB_ORIGIN, FH_LOG_LEVEL, FH_JOBS_QUEUE_URL, FH_REALTIME_HTTP_ENDPOINT, FH_CONNECTION_PARAM_PREFIX/,
     )
   })
 
   it('accepts an empty FH_WEB_ORIGIN', () => {
     expect(loadApiConfig({ ...VALID_ENV, FH_WEB_ORIGIN: '' }).webOrigin).toBe('')
+  })
+
+  it('rejects a connection parameter prefix that is not an absolute path', () => {
+    for (const value of ['', 'connections', '/family-hub/dev/connections/']) {
+      expect(() => loadApiConfig({ ...VALID_ENV, FH_CONNECTION_PARAM_PREFIX: value })).toThrow(
+        'FH_CONNECTION_PARAM_PREFIX',
+      )
+    }
   })
 
   it('rejects an empty required variable', () => {

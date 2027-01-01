@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 const nonEmpty = z.string().min(1)
+const parameterPrefix = z.string().regex(/^\/[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)*$/)
 
 const ApiEnvSchema = z.object({
   FH_STAGE: z.enum(['dev', 'prod']),
@@ -13,6 +14,7 @@ const ApiEnvSchema = z.object({
   FH_LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']),
   FH_JOBS_QUEUE_URL: nonEmpty,
   FH_REALTIME_HTTP_ENDPOINT: nonEmpty,
+  FH_CONNECTION_PARAM_PREFIX: parameterPrefix,
 })
 
 const WorkerEnvSchema = z.object({
@@ -45,6 +47,7 @@ export interface ApiConfig {
   logLevel: 'debug' | 'info' | 'warn' | 'error'
   jobsQueueUrl: string
   realtimeHttpEndpoint: string
+  connectionParamPrefix: string
 }
 
 export interface WorkerConfig {
@@ -94,6 +97,7 @@ export function loadApiConfig(env: Env): ApiConfig {
     logLevel: parsed.FH_LOG_LEVEL,
     jobsQueueUrl: parsed.FH_JOBS_QUEUE_URL,
     realtimeHttpEndpoint: parsed.FH_REALTIME_HTTP_ENDPOINT,
+    connectionParamPrefix: parsed.FH_CONNECTION_PARAM_PREFIX,
   }
 }
 

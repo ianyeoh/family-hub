@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 
-it('exposes a loadable entry module', async () => {
+it('exports only the connector error and the credential store factory at runtime', async () => {
   const entry = await import('./index')
 
-  expect(typeof entry).toBe('object')
+  expect(Object.keys(entry).sort()).toEqual(['ConnectorError', 'createSsmCredentialStore'])
 })

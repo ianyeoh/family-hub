@@ -213,7 +213,7 @@
           "rules_to_suppress": [
             {
               "id": "AwsSolutions-IAM5",
-              "reason": "Object actions on the documents bucket need the object wildcard. See docs/adr/0021-cdk-nag-suppressions-api.md."
+              "reason": "Object actions on the documents bucket need the object wildcard. Credential parameters sit under the connections prefix. See docs/adr/0021-cdk-nag-suppressions-api.md and docs/adr/0027-calendar-credentials-in-ssm.md."
             }
           ]
         }
@@ -339,6 +339,26 @@
               "Resource": {
                 "Fn::ImportValue": "FamilyHub-Dev-Auth:ExportsOutputFnGetAttUserPool6BA7E5F2Arn686ACC00"
               }
+            },
+            {
+              "Action": [
+                "ssm:GetParameter",
+                "ssm:PutParameter",
+                "ssm:DeleteParameter"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":ssm:us-east-1:072583796945:parameter/family-hub/dev/connections/*"
+                  ]
+                ]
+              }
             }
           ],
           "Version": "2012-10-17"
@@ -355,7 +375,7 @@
           "rules_to_suppress": [
             {
               "id": "AwsSolutions-IAM5",
-              "reason": "Object actions on the documents bucket need the object wildcard. See docs/adr/0021-cdk-nag-suppressions-api.md."
+              "reason": "Object actions on the documents bucket need the object wildcard. Credential parameters sit under the connections prefix. See docs/adr/0021-cdk-nag-suppressions-api.md and docs/adr/0027-calendar-credentials-in-ssm.md."
             }
           ]
         }
@@ -394,7 +414,8 @@
             },
             "FH_REALTIME_HTTP_ENDPOINT": {
               "Fn::ImportValue": "FamilyHub-Dev-Realtime:ExportsOutputFnGetAttEventApiE141E6C0DnsHttp69EA43D9"
-            }
+            },
+            "FH_CONNECTION_PARAM_PREFIX": "/family-hub/dev/connections"
           }
         },
         "FunctionName": "family-hub-dev-api",
