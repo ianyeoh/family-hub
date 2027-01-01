@@ -2,6 +2,7 @@ import path from 'node:path'
 import {
   CfnOutput,
   Duration,
+  Fn,
   RemovalPolicy,
   Stack,
   type StackProps,
@@ -10,6 +11,8 @@ import {
 import {
   AllowedMethods,
   CachePolicy,
+  OriginProtocolPolicy,
+  OriginRequestPolicy,
   Distribution,
   Function as CloudFrontFunction,
   FunctionCode,
@@ -22,8 +25,11 @@ import {
   ResponseHeadersPolicy,
   ViewerProtocolPolicy,
 } from 'aws-cdk-lib/aws-cloudfront'
-import { S3BucketOrigin } from 'aws-cdk-lib/aws-cloudfront-origins'
+import { HttpOrigin, S3BucketOrigin } from 'aws-cdk-lib/aws-cloudfront-origins'
+import type { IUserPoolClient } from 'aws-cdk-lib/aws-cognito'
+import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs'
 import { BlockPublicAccess, Bucket, BucketEncryption } from 'aws-cdk-lib/aws-s3'
+import { BucketDeployment, CacheControl, Source } from 'aws-cdk-lib/aws-s3-deployment'
 import type { Construct } from 'constructs'
 import type { StageConfig, StageName } from '../config/stages'
 import {
@@ -35,6 +41,8 @@ import {
 export interface WebStackProps extends StackProps {
   stage: StageName
   config: StageConfig
+  apiEndpoint: string
+  userPoolClient: IUserPoolClient
 }
 
 const DEFAULT_DOMAIN_REASON =
@@ -43,10 +51,12 @@ const DEFAULT_DOMAIN_REASON =
 export class WebStack extends Stack {
   constructor(scope: Construct, id: string, props: WebStackProps) {
     super(scope, id, props)
+    const { stage, config, apiEndpoint, userPoolClient } = props
 
     const bucket = this.createBucket()
-    const distribution = this.createDistribution(bucket)
+    const distribution = this.createDistribution(bucket, apiEndpoint)
     this.suppressDefaultDomainFindings(bucket, distribution)
+    this.writeRuntimeConfig({ stage, config, userPoolClient, bucket, distribution })
 
     new CfnOutput(this, 'WebOrigin', { value: `https://${distribution.distributionDomainName}` })
     new CfnOutput(this, 'WebBucketName', { value: bucket.bucketName })
@@ -61,11 +71,12 @@ export class WebStack extends Stack {
     })
   }
 
-  private createDistribution(bucket: Bucket): Distribution {
+  private createDistribution(bucket: Bucket, apiEndpoint: string): Distribution {
     const spaRewrite = new CloudFrontFunction(this, 'SpaRewrite', {
       code: FunctionCode.fromFile({ filePath: path.join(import.meta.dirname, 'spa-rewrite.js') }),
       runtime: FunctionRuntime.JS_2_0,
     })
+    const securityHeaders = this.createResponseHeadersPolicy()
     return new Distribution(this, 'Distribution', {
       defaultRootObject: 'index.html',
       httpVersion: HttpVersion.HTTP2_AND_3,
@@ -75,12 +86,68 @@ export class WebStack extends Stack {
         viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         allowedMethods: AllowedMethods.ALLOW_GET_HEAD,
         cachePolicy: CachePolicy.CACHING_OPTIMIZED,
-        responseHeadersPolicy: this.createResponseHeadersPolicy(),
+        responseHeadersPolicy: securityHeaders,
         functionAssociations: [
           { function: spaRewrite, eventType: FunctionEventType.VIEWER_REQUEST },
         ],
       },
+      additionalBehaviors: {
+        '/api/*': {
+          origin: new HttpOrigin(Fn.select(2, Fn.split('/', apiEndpoint)), {
+            protocolPolicy: OriginProtocolPolicy.HTTPS_ONLY,
+          }),
+          viewerProtocolPolicy: ViewerProtocolPolicy.HTTPS_ONLY,
+          allowedMethods: AllowedMethods.ALLOW_ALL,
+          cachePolicy: CachePolicy.CACHING_DISABLED,
+          originRequestPolicy: OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+          responseHeadersPolicy: securityHeaders,
+        },
+      },
     })
+  }
+
+  private writeRuntimeConfig(options: {
+    stage: StageName
+    config: StageConfig
+    userPoolClient: IUserPoolClient
+    bucket: Bucket
+    distribution: Distribution
+  }): void {
+    const { stage, config, userPoolClient, bucket, distribution } = options
+    const deployment = new BucketDeployment(this, 'RuntimeConfig', {
+      destinationBucket: bucket,
+      sources: [
+        Source.jsonData('config.json', {
+          stage,
+          apiBaseUrl: '',
+          realtimeHttpHost: '',
+          realtimeRealtimeHost: '',
+          region: config.region,
+          cognitoDomain: '',
+          cognitoClientId: userPoolClient.userPoolClientId,
+          vapidPublicKey: '',
+          signInProviders: [...config.signInProviders],
+        }),
+      ],
+      prune: false,
+      cacheControl: [CacheControl.noCache()],
+      logGroup: new LogGroup(this, 'RuntimeConfigLogGroup', {
+        retention: RetentionDays.ONE_MONTH,
+      }),
+      distribution,
+      distributionPaths: ['/config.json'],
+    })
+    const adr = 'See docs/adr/0021-cdk-nag-suppressions-api.md.'
+    const handlers = this.node.children.filter((child) =>
+      child.node.id.startsWith('Custom::CDKBucketDeployment'),
+    )
+    for (const scope of [deployment, ...handlers]) {
+      Validations.of(scope).acknowledge(
+        { id: 'AwsSolutions-IAM4', reason: `CDK managed deployment role. ${adr}` },
+        { id: 'AwsSolutions-IAM5', reason: `CDK deployment role uses S3 wildcards. ${adr}` },
+        { id: 'AwsSolutions-L1', reason: `CDK deployment function runtime. ${adr}` },
+      )
+    }
   }
 
   private createResponseHeadersPolicy(): ResponseHeadersPolicy {
@@ -94,7 +161,7 @@ export class WebStack extends Stack {
         contentTypeOptions: { override: true },
         frameOptions: { frameOption: HeadersFrameOption.DENY, override: true },
         referrerPolicy: {
-          referrerPolicy: HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
+          referrerPolicy: HeadersReferrerPolicy.NO_REFERRER,
           override: true,
         },
         contentSecurityPolicy: { contentSecurityPolicy: CONTENT_SECURITY_POLICY, override: true },

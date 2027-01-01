@@ -25,4 +25,17 @@ export type { Member } from './domain/member'
 export type { Profile } from './domain/profile'
 export type { Invite } from './domain/invite'
 export { AppError, type ErrorDetails, type ValidationDetail } from './errors/app-error'
-export type { ErrorCode } from './errors/error-code'
+export {
+  ERROR_CODES,
+  ERROR_HTTP_STATUS,
+  isServerErrorCode,
+  type ErrorCode,
+  type ServerErrorCode,
+} from './errors/error-code'
+export { PERMISSIONS, isPermission, type Permission } from './permissions/permission'
+export { permissionsForRole } from './permissions/permissions-for-role'
+export type { Session } from './domain/session'
+export { ErrorResponseSchema, type ErrorResponse } from './api/error-response'
+export { HealthResponseSchema, type HealthResponse } from './api/health'
+export { SessionResponseSchema, type SessionResponse } from './api/session'
+export { PUBLIC_ROUTES, isPublicRoute, type PublicRoute } from './api/public-routes'

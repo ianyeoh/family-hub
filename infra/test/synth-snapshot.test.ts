@@ -3,13 +3,14 @@ import path from 'node:path'
 import { App, Stack } from 'aws-cdk-lib'
 import { describe, expect, it } from 'vitest'
 import { composeFamilyHubApp } from '../lib/family-hub-app'
+import { FIXTURE_LAMBDA_DIST } from './support/lambda-fixture'
 
 const SNAPSHOT_DIRECTORY = './snapshots'
 const EMAIL_PATTERN = /[^\s"]+@[^\s"]+/g
 
 function synthDevApp(): App {
   const app = new App()
-  composeFamilyHubApp(app, 'dev')
+  composeFamilyHubApp(app, 'dev', { lambdaDistPath: FIXTURE_LAMBDA_DIST })
   app.synth()
   return app
 }
@@ -47,15 +48,34 @@ describe('F29 synthesized infrastructure', () => {
     expect(pluginReportsOf(app)).toEqual([])
   })
 
-  it('synthesizes the budget, data, web and auth stacks', () => {
+  it('synthesizes the budget, data, web, auth and api stacks', () => {
     const names = stacksOf(app).map((stack) => stack.stackName)
 
     expect(names).toEqual([
       'FamilyHub-Dev-Budget',
       'FamilyHub-Dev-Data',
-      'FamilyHub-Dev-Web',
       'FamilyHub-Dev-Auth',
+      'FamilyHub-Dev-Api',
+      'FamilyHub-Dev-Web',
     ])
+  })
+
+  it('orders the api stack after the data and auth stacks', () => {
+    const api = stacksOf(app).find((stack) => stack.stackName === 'FamilyHub-Dev-Api')
+    const dependencyNames = api?.dependencies.map((stack) => stack.stackName)
+
+    expect(dependencyNames).toEqual(
+      expect.arrayContaining(['FamilyHub-Dev-Data', 'FamilyHub-Dev-Auth']),
+    )
+  })
+
+  it('orders the web stack after the api and auth stacks', () => {
+    const web = stacksOf(app).find((stack) => stack.stackName === 'FamilyHub-Dev-Web')
+    const dependencyNames = web?.dependencies.map((stack) => stack.stackName)
+
+    expect(dependencyNames).toEqual(
+      expect.arrayContaining(['FamilyHub-Dev-Api', 'FamilyHub-Dev-Auth']),
+    )
   })
 
   it('orders the auth stack after the budget stack', () => {

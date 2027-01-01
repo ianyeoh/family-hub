@@ -402,6 +402,44 @@
       "Value": {
         "Ref": "DocumentsBucket9EC9DEB9"
       }
+    },
+    "ExportsOutputFnGetAttMainTable74195DABArnE0EC388B": {
+      "Value": {
+        "Fn::GetAtt": [
+          "MainTable74195DAB",
+          "Arn"
+        ]
+      },
+      "Export": {
+        "Name": "FamilyHub-Dev-Data:ExportsOutputFnGetAttMainTable74195DABArnE0EC388B"
+      }
+    },
+    "ExportsOutputFnGetAttDocumentsBucket9EC9DEB9ArnEA5095A7": {
+      "Value": {
+        "Fn::GetAtt": [
+          "DocumentsBucket9EC9DEB9",
+          "Arn"
+        ]
+      },
+      "Export": {
+        "Name": "FamilyHub-Dev-Data:ExportsOutputFnGetAttDocumentsBucket9EC9DEB9ArnEA5095A7"
+      }
+    },
+    "ExportsOutputRefMainTable74195DAB4503BD7E": {
+      "Value": {
+        "Ref": "MainTable74195DAB"
+      },
+      "Export": {
+        "Name": "FamilyHub-Dev-Data:ExportsOutputRefMainTable74195DAB4503BD7E"
+      }
+    },
+    "ExportsOutputRefDocumentsBucket9EC9DEB9131399C0": {
+      "Value": {
+        "Ref": "DocumentsBucket9EC9DEB9"
+      },
+      "Export": {
+        "Name": "FamilyHub-Dev-Data:ExportsOutputRefDocumentsBucket9EC9DEB9131399C0"
+      }
     }
   },
   "Parameters": {

@@ -20,6 +20,10 @@
         },
         "Tags": [
           {
+            "Key": "aws-cdk:cr-owned:bf89bf25",
+            "Value": "true"
+          },
+          {
             "Key": "managed-by",
             "Value": "cdk"
           },
@@ -205,7 +209,7 @@
           "Name": "FamilyHubDevWebSecurityHeadersAFB1B0A3",
           "SecurityHeadersConfig": {
             "ContentSecurityPolicy": {
-              "ContentSecurityPolicy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://family-hub-dev.auth.us-east-1.amazoncognito.com https://*.appsync-api.us-east-1.amazonaws.com wss://*.appsync-realtime-api.us-east-1.amazonaws.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+              "ContentSecurityPolicy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://cognito-idp.us-east-1.amazonaws.com https://family-hub-dev.auth.us-east-1.amazoncognito.com https://*.appsync-api.us-east-1.amazonaws.com wss://*.appsync-realtime-api.us-east-1.amazonaws.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
               "Override": true
             },
             "ContentTypeOptions": {
@@ -217,7 +221,7 @@
             },
             "ReferrerPolicy": {
               "Override": true,
-              "ReferrerPolicy": "strict-origin-when-cross-origin"
+              "ReferrerPolicy": "no-referrer"
             },
             "StrictTransportSecurity": {
               "AccessControlMaxAgeSec": 31536000,
@@ -265,6 +269,28 @@
       "Type": "AWS::CloudFront::Distribution",
       "Properties": {
         "DistributionConfig": {
+          "CacheBehaviors": [
+            {
+              "AllowedMethods": [
+                "GET",
+                "HEAD",
+                "OPTIONS",
+                "PUT",
+                "PATCH",
+                "POST",
+                "DELETE"
+              ],
+              "CachePolicyId": "4135ea2d-6df8-44a3-9df3-4b5a84be39ad",
+              "Compress": true,
+              "OriginRequestPolicyId": "b689b0a8-53d0-40ab-baf2-68738e2966ac",
+              "PathPattern": "/api/*",
+              "ResponseHeadersPolicyId": {
+                "Ref": "SecurityHeadersE66B69D3"
+              },
+              "TargetOriginId": "FamilyHubDevWebDistributionOrigin235694A08",
+              "ViewerProtocolPolicy": "https-only"
+            }
+          ],
           "DefaultCacheBehavior": {
             "AllowedMethods": [
               "GET",
@@ -311,6 +337,28 @@
               "S3OriginConfig": {
                 "OriginAccessIdentity": ""
               }
+            },
+            {
+              "CustomOriginConfig": {
+                "OriginProtocolPolicy": "https-only",
+                "OriginSSLProtocols": [
+                  "TLSv1.2"
+                ]
+              },
+              "DomainName": {
+                "Fn::Select": [
+                  2,
+                  {
+                    "Fn::Split": [
+                      "/",
+                      {
+                        "Fn::ImportValue": "FamilyHub-Dev-Api:ExportsOutputFnGetAttHttpApiF5A9A8A7ApiEndpoint082134F8"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "Id": "FamilyHubDevWebDistributionOrigin235694A08"
             }
           ],
           "PriceClass": "PriceClass_100"
@@ -356,6 +404,393 @@
             {
               "id": "AwsSolutions-CFR4",
               "reason": "The distribution uses the default CloudFront domain. No custom domain or certificate exists yet. See docs/adr/0002-cdk-nag-suppressions-web.md."
+            }
+          ]
+        }
+      }
+    },
+    "RuntimeConfigLogGroupA158879F": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "RetentionInDays": 30,
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "RuntimeConfigAwsCliLayerF72E42FC": {
+      "Type": "AWS::Lambda::LayerVersion",
+      "Properties": {
+        "Content": {
+          "S3Bucket": "cdk-hnb659fds-assets-072583796945-us-east-1",
+          "S3Key": "5282dd8834f72989d02d8e1285759607802733a5bc576f84714b2e486d797fef.zip"
+        },
+        "Description": "/opt/awscli/aws"
+      },
+      "Metadata": {
+        "cdk_nag": {
+          "rules_to_suppress": [
+            {
+              "id": "AwsSolutions-IAM4",
+              "reason": "CDK managed deployment role. See docs/adr/0021-cdk-nag-suppressions-api.md."
+            },
+            {
+              "id": "AwsSolutions-IAM5",
+              "reason": "CDK deployment role uses S3 wildcards. See docs/adr/0021-cdk-nag-suppressions-api.md."
+            },
+            {
+              "id": "AwsSolutions-L1",
+              "reason": "CDK deployment function runtime. See docs/adr/0021-cdk-nag-suppressions-api.md."
+            }
+          ]
+        }
+      }
+    },
+    "RuntimeConfigCustomResource24D3BFBE": {
+      "Type": "Custom::CDKBucketDeployment",
+      "Properties": {
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756C81C01536",
+            "Arn"
+          ]
+        },
+        "SourceBucketNames": [
+          "cdk-hnb659fds-assets-072583796945-us-east-1"
+        ],
+        "SourceObjectKeys": [
+          "ec89e8ec64752a6bf737440d7298814c7ca38607240e3d3c6ef6434688281a20.zip"
+        ],
+        "SourceMarkers": [
+          {
+            "<<marker:0xbaba:0>>": {
+              "Fn::ImportValue": "FamilyHub-Dev-Auth:ExportsOutputRefUserPoolWebClient4C9370B02E2C9FF9"
+            }
+          }
+        ],
+        "SourceMarkersConfig": [
+          {
+            "jsonEscape": true
+          }
+        ],
+        "DestinationBucketName": {
+          "Ref": "WebBucket12880F5B"
+        },
+        "WaitForDistributionInvalidation": true,
+        "Prune": false,
+        "SystemMetadata": {
+          "cache-control": "no-cache"
+        },
+        "DistributionId": {
+          "Ref": "Distribution830FAC52"
+        },
+        "DistributionPaths": [
+          "/config.json"
+        ],
+        "OutputObjectKeys": true
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete",
+      "Metadata": {
+        "cdk_nag": {
+          "rules_to_suppress": [
+            {
+              "id": "AwsSolutions-IAM4",
+              "reason": "CDK managed deployment role. See docs/adr/0021-cdk-nag-suppressions-api.md."
+            },
+            {
+              "id": "AwsSolutions-IAM5",
+              "reason": "CDK deployment role uses S3 wildcards. See docs/adr/0021-cdk-nag-suppressions-api.md."
+            },
+            {
+              "id": "AwsSolutions-L1",
+              "reason": "CDK deployment function runtime. See docs/adr/0021-cdk-nag-suppressions-api.md."
+            }
+          ]
+        }
+      }
+    },
+    "CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756CServiceRole89A01265": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+              ]
+            ]
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      },
+      "Metadata": {
+        "cdk_nag": {
+          "rules_to_suppress": [
+            {
+              "id": "AwsSolutions-IAM4",
+              "reason": "CDK managed deployment role. See docs/adr/0021-cdk-nag-suppressions-api.md."
+            },
+            {
+              "id": "AwsSolutions-IAM5",
+              "reason": "CDK deployment role uses S3 wildcards. See docs/adr/0021-cdk-nag-suppressions-api.md."
+            },
+            {
+              "id": "AwsSolutions-L1",
+              "reason": "CDK deployment function runtime. See docs/adr/0021-cdk-nag-suppressions-api.md."
+            }
+          ]
+        }
+      }
+    },
+    "CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756CServiceRoleDefaultPolicy88902FDF": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "s3:GetObject*",
+                "s3:GetBucket*",
+                "s3:List*"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":s3:::cdk-hnb659fds-assets-072583796945-us-east-1"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":s3:::cdk-hnb659fds-assets-072583796945-us-east-1/*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "s3:GetObject*",
+                "s3:GetBucket*",
+                "s3:List*",
+                "s3:DeleteObject*",
+                "s3:PutObject",
+                "s3:PutObjectLegalHold",
+                "s3:PutObjectRetention",
+                "s3:PutObjectTagging",
+                "s3:PutObjectVersionTagging",
+                "s3:Abort*"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "WebBucket12880F5B",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "WebBucket12880F5B",
+                          "Arn"
+                        ]
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "cloudfront:GetInvalidation",
+                "cloudfront:CreateInvalidation"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756CServiceRoleDefaultPolicy88902FDF",
+        "Roles": [
+          {
+            "Ref": "CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756CServiceRole89A01265"
+          }
+        ]
+      },
+      "Metadata": {
+        "cdk_nag": {
+          "rules_to_suppress": [
+            {
+              "id": "AwsSolutions-IAM4",
+              "reason": "CDK managed deployment role. See docs/adr/0021-cdk-nag-suppressions-api.md."
+            },
+            {
+              "id": "AwsSolutions-IAM5",
+              "reason": "CDK deployment role uses S3 wildcards. See docs/adr/0021-cdk-nag-suppressions-api.md."
+            },
+            {
+              "id": "AwsSolutions-L1",
+              "reason": "CDK deployment function runtime. See docs/adr/0021-cdk-nag-suppressions-api.md."
+            }
+          ]
+        }
+      }
+    },
+    "CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756C81C01536": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-072583796945-us-east-1",
+          "S3Key": "a12efc822af4855efaddc35cac5d42dfa7a132ded579c17dbca95a4a89d0db43.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "AWS_CA_BUNDLE": "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem"
+          }
+        },
+        "Handler": "index.handler",
+        "Layers": [
+          {
+            "Ref": "RuntimeConfigAwsCliLayerF72E42FC"
+          }
+        ],
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "RuntimeConfigLogGroupA158879F"
+          }
+        },
+        "MemorySize": 1024,
+        "Role": {
+          "Fn::GetAtt": [
+            "CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756CServiceRole89A01265",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.13",
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ],
+        "Timeout": 900
+      },
+      "DependsOn": [
+        "CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756CServiceRoleDefaultPolicy88902FDF",
+        "CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756CServiceRole89A01265"
+      ],
+      "Metadata": {
+        "cdk_nag": {
+          "rules_to_suppress": [
+            {
+              "id": "AwsSolutions-IAM4",
+              "reason": "CDK managed deployment role. See docs/adr/0021-cdk-nag-suppressions-api.md."
+            },
+            {
+              "id": "AwsSolutions-IAM5",
+              "reason": "CDK deployment role uses S3 wildcards. See docs/adr/0021-cdk-nag-suppressions-api.md."
+            },
+            {
+              "id": "AwsSolutions-L1",
+              "reason": "CDK deployment function runtime. See docs/adr/0021-cdk-nag-suppressions-api.md."
             }
           ]
         }

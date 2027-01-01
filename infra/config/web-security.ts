@@ -10,7 +10,7 @@ export const CONTENT_SECURITY_POLICY = [
   "font-src 'self'",
   "manifest-src 'self'",
   "worker-src 'self'",
-  "connect-src 'self' https://family-hub-dev.auth.us-east-1.amazoncognito.com https://*.appsync-api.us-east-1.amazonaws.com wss://*.appsync-realtime-api.us-east-1.amazonaws.com",
+  "connect-src 'self' https://cognito-idp.us-east-1.amazonaws.com https://family-hub-dev.auth.us-east-1.amazoncognito.com https://*.appsync-api.us-east-1.amazonaws.com wss://*.appsync-realtime-api.us-east-1.amazonaws.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

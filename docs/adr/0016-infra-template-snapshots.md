@@ -22,4 +22,4 @@ Snapshot the synthesized template of each stack in `infra/test/synth-snapshot.te
 
 ## Consequences
 
-An `aws-cdk-lib` or `cdk-nag` bump that changes a template shows the change in the pull request diff of the snapshot files. A reviewer reads the diff, then updates the snapshot with `pnpm exec vitest run --project unit infra/test/synth-snapshot.test.ts -u`. Property assertions stay the place for intended rules.
+An `aws-cdk-lib` or `cdk-nag` bump that changes a template shows the change in the pull request diff of the snapshot files. A reviewer reads the diff, then updates the snapshot with `pnpm exec vitest run --project infra infra/test/synth-snapshot.test.ts -u`. Property assertions stay the place for intended rules.

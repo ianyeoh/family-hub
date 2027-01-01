@@ -6,6 +6,10 @@ export type StageName = (typeof STAGE_NAMES)[number]
 
 export const STAGE_LABELS: Record<StageName, string> = { dev: 'Dev', prod: 'Prod' }
 
+export const SIGN_IN_PROVIDER_NAMES = ['google', 'apple', 'microsoft'] as const
+
+export type SignInProviderName = (typeof SIGN_IN_PROVIDER_NAMES)[number]
+
 export interface StageConfig {
   account: string
   region: string
@@ -13,6 +17,7 @@ export interface StageConfig {
   alertEmail: string
   webOrigin: string
   logRetentionDays: number
+  signInProviders: readonly SignInProviderName[]
 }
 
 const DEV_CONFIG: StageConfig = {
@@ -22,6 +27,7 @@ const DEV_CONFIG: StageConfig = {
   alertEmail: 'ianyeoh@amazon.com.au',
   webOrigin: '',
   logRetentionDays: 30,
+  signInProviders: [],
 }
 
 export function getStageConfig(stage: string): StageConfig {

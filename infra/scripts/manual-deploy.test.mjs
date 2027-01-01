@@ -103,7 +103,7 @@ describe('buildPublishCommands', () => {
     ])
   })
 
-  it('uploads everything else without caching and deletes stale files', () => {
+  it('uploads everything else without caching, deletes stale files and keeps config.json', () => {
     assert.deepEqual(commands[1], [
       's3',
       'sync',
@@ -112,6 +112,8 @@ describe('buildPublishCommands', () => {
       '--delete',
       '--exclude',
       'assets/*',
+      '--exclude',
+      'config.json',
       '--cache-control',
       'no-cache',
     ])
