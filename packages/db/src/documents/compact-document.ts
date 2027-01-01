@@ -13,6 +13,7 @@ import { expireCompacted } from './expire-compacted'
 import { inGroups } from './in-groups'
 import { loadDocumentState } from './load-document-state'
 import { mergeDocumentState } from './merge-document-state'
+import { rebuildDocumentIndex } from './rebuild-document-index'
 import { setItemTtl } from './set-item-ttl'
 
 export type CompactResult = { compacted: false } | { compacted: true; snapshotSeq: number }
@@ -21,6 +22,17 @@ export interface CompactDependencies {
   ctx: DbContext
   clock: Clock
   snapshots?: DynamoSnapshotStore
+  writeLog?: (entry: IndexRebuildLog) => void
+}
+
+export interface IndexRebuildLog {
+  level: 'info'
+  code: 'DOC_INDEX_REBUILT'
+  householdId: string
+  docId: string
+  rangesWritten: number
+  rangesExpired: number
+  elapsedMs: number
 }
 
 async function moveSnapshotSeq(
@@ -50,6 +62,7 @@ export async function compactDocument(
   deps: CompactDependencies,
 ): Promise<CompactResult> {
   const { ctx, clock } = deps
+  const startedAt = performance.now()
   const { householdId, docId } = target
   const snapshots = deps.snapshots ?? createDynamoSnapshotStore(ctx)
   const state = await loadDocumentState(ctx, householdId, { docId }, snapshots)
@@ -73,6 +86,15 @@ export async function compactDocument(
   }
   await inGroups(tail, async (stored) => {
     await setItemTtl(ctx, updateKey(householdId, docId, stored.seq), ttl)
+  })
+  const rebuilt = await rebuildDocumentIndex(ctx, target, bytes, ttl)
+  deps.writeLog?.({
+    level: 'info',
+    code: 'DOC_INDEX_REBUILT',
+    householdId,
+    docId,
+    ...rebuilt,
+    elapsedMs: Math.round(performance.now() - startedAt),
   })
   return { compacted: true, snapshotSeq: state.seq }
 }

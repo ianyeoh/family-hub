@@ -37,7 +37,9 @@ export function localItems(structs: DecodedUpdate['structs']): Y.Item[] {
 function groupByClient(items: Y.Item[]): Map<number, Y.Item[]> {
   const byClient = new Map<number, Y.Item[]>()
   for (const item of items) {
-    byClient.set(item.id.client, [...(byClient.get(item.id.client) ?? []), item])
+    const list = byClient.get(item.id.client)
+    if (list) list.push(item)
+    else byClient.set(item.id.client, [item])
   }
   for (const list of byClient.values()) list.sort((a, b) => a.id.clock - b.id.clock)
   return byClient

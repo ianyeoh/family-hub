@@ -34,3 +34,15 @@ export function logicalIdsOf(template: Template): string[] {
   const json: unknown = template.toJSON()
   return Object.keys(asRecord(asRecord(json).Resources))
 }
+
+export function policyStatementsFor(
+  template: Template,
+  logicalIdPrefix: string,
+): Record<string, unknown>[] {
+  return Object.entries(template.findResources('AWS::IAM::Policy'))
+    .filter(([logicalId]) => logicalId.startsWith(logicalIdPrefix))
+    .flatMap(([, policy]) => {
+      const document = asRecord(asRecord(asRecord(policy).Properties).PolicyDocument)
+      return Array.isArray(document.Statement) ? document.Statement.map(asRecord) : []
+    })
+}

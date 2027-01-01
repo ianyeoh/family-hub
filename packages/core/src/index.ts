@@ -148,3 +148,4 @@ export {
 export { JobMessageSchema, type JobMessage } from './jobs/job-message'
 export { SCHEMA_VERSION } from './documents/schema-version'
 export { CALENDAR_DOC_ID } from './documents/document-kind'
+export { buildLiveRanges, knownClocks } from './documents/live-ranges'
