@@ -64,10 +64,11 @@ The picker is one column: the colour area, the hue slider, a full-width Hex fiel
 | U2 create household | One centred card, step bar above the title at every size |
 | U3 people | People list, then one edit screen per person |
 | U4 join by invite | One centred card |
-| U9 event form | One column of icon rows |
+| U8 calendar | Day list, week and month. Week is one column: each day is one row and its events stack at full row width, never two cards side by side. `tablet.png` is the hand tablet, `wall.png` the wall tier. The rail shows no People key |
+| U9 event form | One column of icon rows. Rows shrink to the card at 320 px, with no sideways scroll |
 | U11 lists | One column list, capped at 44 rem at every size |
 | U12 one list | One column list, back link to Lists |
 | U13 connect a calendar | One column, 40 rem |
-| U23 calendar feeds | Feed list, then one screen per feed. Copy link sits below the link field at every size |
+| U23 calendar feeds | Feed list, then one screen per feed. Copy link sits below the link field at every size. Fields, buttons and the Subscribe segments fit inside the card at 320 px |
 | U6 today | Agenda, then the Groceries panel below it, one column at every width. `tablet.png` is the hand tablet: the week strip and all but two list rows drop so the screen fits. `wall.png` is the wall tier: the agenda fills the screen and there is no Groceries panel. The rail shows Today, Calendar, Lists and Family, then `Last updated just now` |
 | U6 week | One column at every width: each day is one row, its events stack vertically at full row width, never two cards side by side. Where the rows do not fit (touch tablet, wall), the later events of a day drop and the day shows `+N`. `week-tablet.png` is the hand tablet, `week-wall.png` the wall tier |
