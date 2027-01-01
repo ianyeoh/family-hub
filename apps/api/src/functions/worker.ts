@@ -8,6 +8,7 @@ const dbContext = createDbContext({ tableName: config.tableName, region: config.
 const clock = { now: (): string => new Date().toISOString() }
 
 export const handler = createWorkerHandler({
+  writeLog: (entry) => process.stdout.write(`${JSON.stringify(entry)}\n`),
   docCompact: (message) =>
     handleDocCompactJob(message, {
       compact: (target) => compactDocument(target, { ctx: dbContext, clock }),

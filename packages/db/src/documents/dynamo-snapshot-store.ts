@@ -1,10 +1,11 @@
 import { gunzipSync, gzipSync } from 'node:zlib'
-import { PutCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb'
+import { PutCommand } from '@aws-sdk/lib-dynamodb'
 import type { DbContext } from '../client/db-context'
 import { snapshotChunkKey } from '../keys/snapshot-chunk-key'
 import { readBytes } from '../mappers/item-fields'
 import { queryAll } from '../queries/query-all'
 import { inGroups } from './in-groups'
+import { setItemTtl } from './set-item-ttl'
 import type { SnapshotAddress, SnapshotStore } from './snapshot-store'
 
 export const SNAPSHOT_CHUNK_BYTES = 300_000
@@ -77,17 +78,7 @@ export function createDynamoSnapshotStore(ctx: DbContext): DynamoSnapshotStore {
     },
     expire: async (address, ttl): Promise<void> => {
       const items = await readChunkItems(ctx, address)
-      await inGroups(items, async (item) => {
-        await ctx.client.send(
-          new UpdateCommand({
-            TableName: ctx.tableName,
-            Key: { pk: item['pk'], sk: item['sk'] },
-            UpdateExpression: 'SET #ttl = :ttl',
-            ExpressionAttributeNames: { '#ttl': 'ttl' },
-            ExpressionAttributeValues: { ':ttl': ttl },
-          }),
-        )
-      })
+      await inGroups(items, (item) => setItemTtl(ctx, item, ttl))
     },
   }
 }

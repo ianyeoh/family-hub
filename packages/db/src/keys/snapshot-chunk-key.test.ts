@@ -1,6 +1,6 @@
 import { AppError } from '@family-hub/core'
 import { describe, expect, it } from 'vitest'
-import { snapshotChunkKey } from './snapshot-chunk-key'
+import { snapshotChunkKey, snapshotDocumentPrefix } from './snapshot-chunk-key'
 
 const HH = 'hh_01HZX3K9M2Q7R8S5T6V0W1XY2Z'
 const LIST = 'lst_01HZX3K9M2Q7R8S5T6V0W1XY2Z'
@@ -32,5 +32,15 @@ describe('snapshotChunkKey', () => {
     expect(() => snapshotChunkKey({ householdId: HH, docId: 'cal', snapshotSeq, chunk })).toThrow(
       AppError,
     )
+  })
+})
+
+describe('snapshotDocumentPrefix', () => {
+  it('is the household partition and the snapshot prefix of the document', () => {
+    expect(snapshotDocumentPrefix(HH, 'cal')).toEqual({ pk: `HH#${HH}`, sk: 'SNAP#cal#' })
+  })
+
+  it('throws for an invalid document id', () => {
+    expect(() => snapshotDocumentPrefix(HH, 'nope')).toThrow(AppError)
   })
 })

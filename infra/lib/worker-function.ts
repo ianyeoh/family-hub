@@ -4,7 +4,7 @@ import { PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam'
 import { Architecture, Code, Function as LambdaFunction, Runtime } from 'aws-cdk-lib/aws-lambda'
 import { SqsEventSource } from 'aws-cdk-lib/aws-lambda-event-sources'
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs'
-import { Queue } from 'aws-cdk-lib/aws-sqs'
+import { Queue, QueueEncryption } from 'aws-cdk-lib/aws-sqs'
 import type { Construct } from 'constructs'
 import type { StageName } from '../config/stages'
 
@@ -39,12 +39,14 @@ export function createJobsQueues(scope: Construct, stage: StageName): JobsQueues
     queueName: `family-hub-${stage}-jobs-dlq`,
     retentionPeriod: Duration.days(JOBS_DLQ_RETENTION_DAYS),
     enforceSSL: true,
+    encryption: QueueEncryption.SQS_MANAGED,
   })
   const jobsQueue = new Queue(scope, 'JobsQueue', {
     queueName: `family-hub-${stage}-jobs`,
     visibilityTimeout: Duration.seconds(JOBS_VISIBILITY_TIMEOUT_SECONDS),
     deadLetterQueue: { queue: deadLetterQueue, maxReceiveCount: JOBS_MAX_RECEIVE_COUNT },
     enforceSSL: true,
+    encryption: QueueEncryption.SQS_MANAGED,
   })
   return { jobsQueue, deadLetterQueue }
 }

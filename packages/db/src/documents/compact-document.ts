@@ -9,9 +9,11 @@ import type { DbContext } from '../client/db-context'
 import { documentKey } from '../keys/document-key'
 import { updateKey } from '../keys/update-key'
 import { createDynamoSnapshotStore, type DynamoSnapshotStore } from './dynamo-snapshot-store'
+import { expireCompacted } from './expire-compacted'
 import { inGroups } from './in-groups'
 import { loadDocumentState } from './load-document-state'
 import { mergeDocumentState } from './merge-document-state'
+import { setItemTtl } from './set-item-ttl'
 
 export type CompactResult = { compacted: false } | { compacted: true; snapshotSeq: number }
 
@@ -51,7 +53,13 @@ export async function compactDocument(
   const { householdId, docId } = target
   const snapshots = deps.snapshots ?? createDynamoSnapshotStore(ctx)
   const state = await loadDocumentState(ctx, householdId, { docId }, snapshots)
-  if (state.seq - state.snapshotSeq < COMPACTION_UPDATE_THRESHOLD) return { compacted: false }
+  const now = Math.floor(Date.parse(clock.now()) / 1000)
+  const ttl = now + UPDATE_TTL_AFTER_COMPACTION_SECONDS
+  if (state.seq - state.snapshotSeq < COMPACTION_UPDATE_THRESHOLD) {
+    if (state.snapshotSeq > 0)
+      await expireCompacted(ctx, { ...target, snapshotSeq: state.snapshotSeq }, ttl)
+    return { compacted: false }
+  }
   const tail = state.updates.filter((stored) => stored.seq <= state.seq)
   const bytes = mergeDocumentState({
     docId,
@@ -60,20 +68,11 @@ export async function compactDocument(
   })
   await snapshots.write({ householdId, docId, snapshotSeq: state.seq, bytes })
   if (!(await moveSnapshotSeq(ctx, target, state.seq))) return { compacted: false }
-  const ttl = Math.floor(Date.parse(clock.now()) / 1000) + UPDATE_TTL_AFTER_COMPACTION_SECONDS
   if (state.snapshotSeq > 0) {
     await snapshots.expire({ householdId, docId, snapshotSeq: state.snapshotSeq }, ttl)
   }
   await inGroups(tail, async (stored) => {
-    await ctx.client.send(
-      new UpdateCommand({
-        TableName: ctx.tableName,
-        Key: updateKey(householdId, docId, stored.seq),
-        UpdateExpression: 'SET #ttl = :ttl',
-        ExpressionAttributeNames: { '#ttl': 'ttl' },
-        ExpressionAttributeValues: { ':ttl': ttl },
-      }),
-    )
+    await setItemTtl(ctx, updateKey(householdId, docId, stored.seq), ttl)
   })
   return { compacted: true, snapshotSeq: state.seq }
 }

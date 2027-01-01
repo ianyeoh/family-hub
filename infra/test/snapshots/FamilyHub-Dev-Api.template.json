@@ -5,6 +5,7 @@
       "Properties": {
         "MessageRetentionPeriod": 1209600,
         "QueueName": "family-hub-dev-jobs-dlq",
+        "SqsManagedSseEnabled": true,
         "Tags": [
           {
             "Key": "managed-by",
@@ -77,6 +78,7 @@
           },
           "maxReceiveCount": 3
         },
+        "SqsManagedSseEnabled": true,
         "Tags": [
           {
             "Key": "managed-by",

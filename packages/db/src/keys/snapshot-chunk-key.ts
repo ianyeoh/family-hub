@@ -26,3 +26,10 @@ export function snapshotChunkKey(address: SnapshotChunkAddress): ItemKey {
     sk: `SNAP#${requireDocumentId(docId)}#${paddedNumber(snapshotSeq, 'snapshotSeq')}#${paddedChunk(chunk)}`,
   }
 }
+
+export function snapshotDocumentPrefix(householdId: string, docId: string): ItemKey {
+  return {
+    pk: householdPartition(householdId),
+    sk: `SNAP#${requireDocumentId(docId)}#`,
+  }
+}

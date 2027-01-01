@@ -19,7 +19,12 @@ const { app, logs } = createTestApp(db, {
   },
 })
 
-async function seedSeq(db: DbContext, householdId: string, seq: number): Promise<void> {
+async function seedSeq(
+  db: DbContext,
+  householdId: string,
+  seq: number,
+  snapshotSeq = 0,
+): Promise<void> {
   await db.client.send(
     new PutCommand({
       TableName: db.tableName,
@@ -29,7 +34,7 @@ async function seedSeq(db: DbContext, householdId: string, seq: number): Promise
         hhId: householdId,
         docId: 'cal',
         seq,
-        snapshotSeq: 0,
+        snapshotSeq,
         schemaVersion: SCHEMA_VERSION,
         updatedAt: '2026-01-01T00:00:00.000Z',
       },
@@ -37,9 +42,13 @@ async function seedSeq(db: DbContext, householdId: string, seq: number): Promise
   )
 }
 
-async function appendOne(suffix: string, seq: number): Promise<{ response: Response; id: string }> {
+async function appendOne(
+  suffix: string,
+  seq: number,
+  snapshotSeq = 0,
+): Promise<{ response: Response; id: string }> {
   const household = await seedHousehold(db, `compact-${suffix}`)
-  await seedSeq(db, household.householdId, seq)
+  await seedSeq(db, household.householdId, seq, snapshotSeq)
   const { update } = changeUpdate('cal', household.memberIds.adult ?? '', eventCreate())
   const response = await postDoc(app, 'cal', household.tokens.adult, { update: toBase64(update) })
   return { response, id: household.householdId }
@@ -62,6 +71,24 @@ describe('C1 document compaction trigger', () => {
 
     expect(response.status).toBe(200)
     expect(sent).toEqual([])
+  })
+
+  it('queues nothing when fewer than 200 updates are new since the last snapshot', async () => {
+    sent.length = 0
+
+    const { response } = await appendOne('after-snapshot', 398, 200)
+
+    expect(response.status).toBe(200)
+    expect(sent).toEqual([])
+  })
+
+  it('queues a job again once 200 updates are new since the last snapshot', async () => {
+    sent.length = 0
+
+    const { response, id } = await appendOne('next-window', 398, 199)
+
+    expect(response.status).toBe(200)
+    expect(sent).toEqual([{ type: 'doc.compact', householdId: id, docId: 'cal' }])
   })
 
   it('still returns 200 when the queue send fails', async () => {

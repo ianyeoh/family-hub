@@ -28,6 +28,14 @@ describe('FH-52 jobs queue and worker', () => {
     })
   })
 
+  it('encrypts both queues with SQS managed keys', () => {
+    const { template } = buildApiStack()
+
+    const queues = resourcesOf(template, 'AWS::SQS::Queue')
+    expect(queues).toHaveLength(2)
+    for (const queue of queues) expect(queue.properties.SqsManagedSseEnabled).toBe(true)
+  })
+
   it('requires TLS on both queues and allows no world or foreign account principal', () => {
     const { template } = buildApiStack()
     const statements = policyStatements(template)
