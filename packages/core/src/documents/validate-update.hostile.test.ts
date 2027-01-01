@@ -4,7 +4,7 @@ import { toEventId } from '../domain/event-id'
 import { buildCalendarEvent } from '../testing/build-calendar-event'
 import { adult, child, create, eventId, indexOf, noExisting } from '../testing/check-fixtures'
 import { forgeUpdate } from './forge-update'
-import { MEMBER_A, openCopy } from '../testing/document-copies'
+import { MEMBER_A, MEMBER_B, openCopy } from '../testing/document-copies'
 import {
   checkDocumentChange,
   type CheckDocumentChangeResult,
@@ -39,14 +39,22 @@ async function twoEvents(): Promise<{ doc: SharedDocument; ranges: OriginRange[]
   return { doc, ranges: [...adults, ...childs] }
 }
 
-function titleId(ranges: OriginRange[], id: string): { client: number; clock: number } {
+function fieldId(
+  ranges: OriginRange[],
+  id: string,
+  field: string,
+): { client: number; clock: number } {
   for (const range of ranges) {
-    const offset = range.fields.indexOf('title')
+    const offset = range.fields.indexOf(field)
     if (range.eventId === id && offset >= 0) {
       return { client: range.client, clock: range.clock + offset }
     }
   }
-  throw new Error('no title range')
+  throw new Error(`no ${field} range`)
+}
+
+function titleId(ranges: OriginRange[], id: string): { client: number; clock: number } {
+  return fieldId(ranges, id, 'title')
 }
 
 function entityId(ranges: OriginRange[], id: string): { client: number; clock: number } {
@@ -83,7 +91,41 @@ describe('F6 validate update: hostile shapes', () => {
 
     const result = await check(child, update, ranges)
 
-    expect(result.ok).toBe(false)
+    expect(result).toEqual({ ok: false, reason: 'not_permitted' })
+  })
+
+  it('accepts a rightOrigin that names an older value of the same field of an own event', async () => {
+    const { doc, ranges } = await twoEvents()
+    const older = titleId(ranges, OTHER_ID)
+    const first = rawChange(doc, (raw) => {
+      raw.getMap<Y.Map<unknown>>('events').get(OTHER_ID)?.set('title', 'one')
+    })
+    const accepted = await check(child, first, ranges)
+    expect(accepted.ok).toBe(true)
+    if (!accepted.ok) return
+    const second = rawChange(doc, (raw) => {
+      Y.applyUpdate(raw, first)
+      raw.getMap<Y.Map<unknown>>('events').get(OTHER_ID)?.set('title', 'two')
+    })
+    const update = forgeUpdate(second, (item) => {
+      item.rightOrigin = Y.createID(older.client, older.clock)
+    })
+
+    const result = await check(child, update, [...ranges, ...accepted.newRanges])
+
+    expect(result.ok).toBe(true)
+  })
+
+  it('refuses a rightOrigin that names another field of the same event', async () => {
+    const { doc, ranges } = await twoEvents()
+    const sibling = fieldId(ranges, OTHER_ID, 'memberId')
+    const update = forgeUpdate(editOwnTitle(doc), (item) => {
+      item.rightOrigin = Y.createID(sibling.client, sibling.clock)
+    })
+
+    const result = await check(child, update, ranges)
+
+    expect(result).toEqual({ ok: false, reason: 'invalid_document' })
   })
 
   it('refuses a rightOrigin that is not in the index', async () => {
@@ -156,6 +198,33 @@ describe('F6 validate update: concurrent edits', () => {
     expect(winner === 'one' || winner === 'two').toBe(true)
     expect(third.ok).toBe(true)
     expect(kept.filter((range) => range.fields.includes('title')).length).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe('F6 validate update: owner of the named origin', () => {
+  function withTitleOwner(ranges: OriginRange[], owner: OriginRange['owner']): OriginRange[] {
+    return ranges.map((range) =>
+      range.eventId === OTHER_ID && range.fields.includes('title') ? { ...range, owner } : range,
+    )
+  }
+
+  it('refuses an edit whose named origin range belongs to another member', async () => {
+    const { doc, ranges } = await twoEvents()
+
+    const result = await check(child, editOwnTitle(doc), withTitleOwner(ranges, MEMBER_A))
+
+    expect(result).toEqual({ ok: false, reason: 'not_permitted' })
+  })
+
+  it('accepts an edit whose named origin range belongs to the editor', async () => {
+    const { doc, ranges } = await twoEvents()
+    const mixed = ranges.map((range) =>
+      range.eventId === OTHER_ID ? { ...range, owner: MEMBER_A } : range,
+    )
+
+    const result = await check(child, editOwnTitle(doc), withTitleOwner(mixed, MEMBER_B))
+
+    expect(result.ok).toBe(true)
   })
 })
 
