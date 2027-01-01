@@ -34,6 +34,7 @@ These are parts of one row, not columns:
 ## Not allowed
 
 - Two fields side by side, at any size. Date, start time and end time of an event are three full-width rows, one field per row.
+- Two event cards side by side in one row, at any size. Events in a list, a day or a week stack vertically at full row width.
 - A preview or summary floating beside a field.
 - A list pane beside a detail pane.
 - A marketing or progress panel beside a form. Progress is a step bar above the title.
@@ -68,4 +69,5 @@ The picker is one column: the colour area, the hue slider, a full-width Hex fiel
 | U12 one list | One column list, back link to Lists |
 | U13 connect a calendar | One column, 40 rem |
 | U23 calendar feeds | Feed list, then one screen per feed. Copy link sits below the link field at every size |
-| U6 today | Agenda, then the Groceries panel below it, one column at every width. On a touch tablet the week strip and all but two list rows drop so the screen fits. On the wall tier the panel is a chip in the footer |
+| U6 today | Agenda, then the Groceries panel below it, one column at every width. `tablet.png` is the hand tablet: the week strip and all but two list rows drop so the screen fits. `wall.png` is the wall tier: the agenda fills the screen and there is no Groceries panel. The rail shows Today, Calendar, Lists and Family, then `Last updated just now` |
+| U6 week | One column at every width: each day is one row, its events stack vertically at full row width, never two cards side by side. Where the rows do not fit (touch tablet, wall), the later events of a day drop and the day shows `+N`. `week-tablet.png` is the hand tablet, `week-wall.png` the wall tier |
