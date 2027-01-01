@@ -280,6 +280,9 @@ importers:
       '@aws-sdk/client-dynamodb':
         specifier: 3.1199.0
         version: 3.1199.0
+      '@aws-sdk/lib-dynamodb':
+        specifier: 3.1199.0
+        version: 3.1199.0
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
