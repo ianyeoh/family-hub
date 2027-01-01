@@ -6,7 +6,14 @@ import { AppError } from '../errors/app-error'
 import { initCalendarLayout } from './calendar-document-layout'
 import type { DocumentChange } from './document-change'
 import { compareText, type DocumentOps } from './document-ops'
-import { insertEntry, liveEntry, markDeleted, setFields, type Stamper } from './entry-writer'
+import {
+  assertEditable,
+  insertEntry,
+  liveEntry,
+  markDeleted,
+  setFields,
+  type Stamper,
+} from './entry-writer'
 import { editFields, eventFields } from './event-fields'
 import { readEvent } from './event-reader'
 
@@ -24,6 +31,7 @@ function createEvent(events: Events, stamp: Stamper, event: CalendarEvent): void
 type EventEdit = Extract<DocumentChange, { kind: 'event.edit' }>
 
 function editEvent(events: Events, stamp: Stamper, change: EventEdit): void {
+  assertEditable(change.fields)
   const entry = liveEntry(events, change.eventId)
   if (!entry) return
   setFields(entry, editFields(change.fields))
