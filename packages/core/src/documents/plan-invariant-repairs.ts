@@ -7,7 +7,6 @@ import type { SharedDocument } from './shared-document'
 type EventEdit = Extract<DocumentChange, { kind: 'event.edit' }>
 
 function changedRangeFields(previous: CalendarEvent, current: CalendarEvent): EventFieldChanges {
-  if (previous.allDay !== current.allDay) return {}
   if (previous.allDay && current.allDay) {
     return {
       ...(previous.startDate === current.startDate ? {} : { startDate: previous.startDate }),
