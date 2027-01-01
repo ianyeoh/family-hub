@@ -1,5 +1,9 @@
 import { GetCommand, PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb'
-import { ErrorResponseSchema } from '@family-hub/core'
+import {
+  DocumentStateResponseSchema,
+  DocumentUpdatesResponseSchema,
+  ErrorResponseSchema,
+} from '@family-hub/core'
 import { compactDocument, documentKey, householdPartition, updateKey } from '@family-hub/db'
 import { describe, expect, it } from 'vitest'
 import { changeUpdate, eventCreate, itemCreate, toBase64 } from '../testing/document-updates'
@@ -23,6 +27,11 @@ async function post(
     headers,
     body: JSON.stringify({ update: toBase64(update) }),
   })
+}
+
+async function get(path: string, token: string): Promise<Response> {
+  const headers = { 'X-Client-Id': CLIENT_ID, Authorization: `Bearer ${token}` }
+  return await app.request(path, { headers })
 }
 
 async function itemsOf(householdId: string, prefix?: string): Promise<unknown[]> {
@@ -129,5 +138,49 @@ describe('C1 document isolation', () => {
     expect(await itemsOf(b.householdId)).toEqual(before)
     expect(await itemsOf(b.householdId, 'SNAP#')).toEqual([])
     expect(await itemsOf(a.householdId, 'SNAP#')).toHaveLength(1)
+  })
+
+  it("household B cannot read household A's updates by seq", async () => {
+    const a = await seedHousehold(db, 'read-iso-a')
+    const b = await seedHousehold(db, 'read-iso-b')
+    await seedUpdates(a.householdId, 3)
+
+    const response = await get('/api/docs/cal/updates?after=0', b.tokens.adult ?? '')
+
+    expect(DocumentUpdatesResponseSchema.parse(await response.json())).toEqual({
+      seq: 0,
+      snapshotSeq: 0,
+      updates: [],
+    })
+  })
+
+  it("household B cannot read household A's snapshot", async () => {
+    const a = await seedHousehold(db, 'snap-iso-a')
+    const b = await seedHousehold(db, 'snap-iso-b')
+    await seedUpdates(a.householdId, 200)
+    await compactDocument(
+      { householdId: a.householdId, docId: 'cal' },
+      { ctx: db, clock: { now: (): string => '2026-01-01T00:00:00.000Z' } },
+    )
+
+    const own = await get('/api/docs/cal', a.tokens.adult ?? '')
+    const other = await get('/api/docs/cal', b.tokens.adult ?? '')
+
+    expect(DocumentStateResponseSchema.parse(await own.json()).snapshotSeq).toBe(200)
+    expect(DocumentStateResponseSchema.parse(await other.json())).toMatchObject({
+      seq: 0,
+      snapshot: null,
+    })
+  })
+
+  it('a guest can read the calendar but not append', async () => {
+    const token = world.a.tokens.guest ?? ''
+    const { update } = changeUpdate('cal', world.a.memberIds.guest ?? '', eventCreate())
+
+    const read = await get('/api/docs/cal', token)
+    const write = await post('cal', token, update)
+
+    expect(read.status).toBe(200)
+    expect(write.status).toBe(403)
   })
 })

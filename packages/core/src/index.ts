@@ -72,8 +72,20 @@ export {
 } from './config/sign-in-providers'
 export { safeReturnRoute } from './auth/safe-return-route'
 export { checkNewPassword, PASSWORD_MIN_LENGTH, type NewPasswordProblem } from './auth/new-password'
-export { AppendUpdateRequestSchema, AppendUpdateResponseSchema } from './api/docs'
-export type { AppendUpdateRequest, AppendUpdateResponse } from './api/docs'
+export {
+  AppendUpdateRequestSchema,
+  AppendUpdateResponseSchema,
+  DocumentStateResponseSchema,
+  DocumentUpdatesQuerySchema,
+  DocumentUpdatesResponseSchema,
+} from './api/docs'
+export type {
+  AppendUpdateRequest,
+  AppendUpdateResponse,
+  DocumentStateResponse,
+  DocumentUpdatesQuery,
+  DocumentUpdatesResponse,
+} from './api/docs'
 export {
   checkDocumentChange,
   type CheckDocumentChangeInput,
@@ -91,6 +103,7 @@ export {
   type RuleContext,
 } from './documents/document-rules'
 export {
+  CATCH_UP_PAGE_MAX_BYTES,
   DOCUMENT_UPDATES_PER_MINUTE,
   MAX_TRANSACTION_ITEMS,
   MAX_UPDATE_BYTES,
