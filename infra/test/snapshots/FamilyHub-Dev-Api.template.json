@@ -312,6 +312,21 @@
                   "Arn"
                 ]
               }
+            },
+            {
+              "Action": "appsync:EventPublish",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::ImportValue": "FamilyHub-Dev-Realtime:ExportsOutputFnGetAttEventApiE141E6C0ApiArnC248C47E"
+                    },
+                    "/channelNamespace/household"
+                  ]
+                ]
+              }
             }
           ],
           "Version": "2012-10-17"
@@ -364,6 +379,9 @@
             "FH_LOG_LEVEL": "info",
             "FH_JOBS_QUEUE_URL": {
               "Ref": "JobsQueue86ED6666"
+            },
+            "FH_REALTIME_HTTP_ENDPOINT": {
+              "Fn::ImportValue": "FamilyHub-Dev-Realtime:ExportsOutputFnGetAttEventApiE141E6C0DnsHttp69EA43D9"
             }
           }
         },

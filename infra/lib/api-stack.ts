@@ -70,6 +70,8 @@ export class ApiStack extends Stack {
       documentsBucket,
       userPool,
       userPoolClient,
+      realtimeHttpHost,
+      realtimeApiArn,
       codePath: path.join(lambdaDistPath, 'api'),
     })
     createWorkerFunction(this, {

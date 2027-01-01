@@ -12,11 +12,13 @@ const ApiEnvSchema = z.object({
   FH_WEB_ORIGIN: z.string(),
   FH_LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']),
   FH_JOBS_QUEUE_URL: nonEmpty,
+  FH_REALTIME_HTTP_ENDPOINT: nonEmpty,
 })
 
 const WorkerEnvSchema = z.object({
   FH_TABLE_NAME: nonEmpty,
   FH_JOBS_QUEUE_URL: nonEmpty,
+  FH_REALTIME_HTTP_ENDPOINT: nonEmpty,
   AWS_REGION: nonEmpty,
 })
 
@@ -35,12 +37,14 @@ export interface ApiConfig {
   webOrigin: string
   logLevel: 'debug' | 'info' | 'warn' | 'error'
   jobsQueueUrl: string
+  realtimeHttpEndpoint: string
 }
 
 export interface WorkerConfig {
   tableName: string
   region: string
   jobsQueueUrl: string
+  realtimeHttpEndpoint: string
 }
 
 export interface AuthorizerConfig {
@@ -75,6 +79,7 @@ export function loadApiConfig(env: Env): ApiConfig {
     webOrigin: parsed.FH_WEB_ORIGIN,
     logLevel: parsed.FH_LOG_LEVEL,
     jobsQueueUrl: parsed.FH_JOBS_QUEUE_URL,
+    realtimeHttpEndpoint: parsed.FH_REALTIME_HTTP_ENDPOINT,
   }
 }
 
@@ -84,6 +89,7 @@ export function loadWorkerConfig(env: Env): WorkerConfig {
     tableName: parsed.FH_TABLE_NAME,
     region: parsed.AWS_REGION,
     jobsQueueUrl: parsed.FH_JOBS_QUEUE_URL,
+    realtimeHttpEndpoint: parsed.FH_REALTIME_HTTP_ENDPOINT,
   }
 }
 

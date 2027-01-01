@@ -9,4 +9,11 @@ export interface DocUpdateMessage {
   clientId: string
 }
 
-export type PublishDocUpdate = (message: DocUpdateMessage) => Promise<void>
+export interface PublishContext {
+  requestId: string
+}
+
+export type PublishDocUpdate = (
+  message: DocUpdateMessage,
+  context?: PublishContext,
+) => Promise<void>

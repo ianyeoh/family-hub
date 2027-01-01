@@ -61,12 +61,16 @@ describe('F29 synthesized infrastructure', () => {
     ])
   })
 
-  it('orders the api stack after the data and auth stacks', () => {
+  it('orders the api stack after the data, auth and realtime stacks', () => {
     const api = stacksOf(app).find((stack) => stack.stackName === 'FamilyHub-Dev-Api')
     const dependencyNames = api?.dependencies.map((stack) => stack.stackName)
 
     expect(dependencyNames).toEqual(
-      expect.arrayContaining(['FamilyHub-Dev-Data', 'FamilyHub-Dev-Auth']),
+      expect.arrayContaining([
+        'FamilyHub-Dev-Data',
+        'FamilyHub-Dev-Auth',
+        'FamilyHub-Dev-Realtime',
+      ]),
     )
   })
 
