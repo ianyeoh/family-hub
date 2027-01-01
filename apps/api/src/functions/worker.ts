@@ -20,7 +20,7 @@ export const handler = createWorkerHandler({
   writeLog,
   docCompact: (message) =>
     handleDocCompactJob(message, {
-      compact: (target) => compactDocument(target, { ctx: dbContext, clock }),
+      compact: (target) => compactDocument(target, { ctx: dbContext, clock, writeLog }),
       publishDocCompacted,
     }),
 })

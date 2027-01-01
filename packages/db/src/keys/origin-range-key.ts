@@ -12,3 +12,7 @@ export function originRangeKey(
     sk: `YR#${requireDocumentId(docId)}#${paddedNumber(client, 'client')}#${paddedNumber(clock, 'clock')}`,
   }
 }
+
+export function originRangePrefix(householdId: string, docId: string): ItemKey {
+  return { pk: householdPartition(householdId), sk: `YR#${requireDocumentId(docId)}#` }
+}
