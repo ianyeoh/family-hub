@@ -12,6 +12,7 @@ export const handler = handle(
     tokenVerifier: createCognitoTokenVerifier(config),
     dbContext: createDbContext({ tableName: config.tableName, region: config.region }),
     clock: { now: () => new Date().toISOString() },
+    publishDocUpdate: () => Promise.resolve(),
     writeLog: (entry) => process.stdout.write(`${JSON.stringify(entry)}\n`),
   }),
 )

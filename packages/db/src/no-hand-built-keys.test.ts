@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { expect, it } from 'vitest'
 
 const SRC = import.meta.dirname
-const KEY_LITERAL = /['"`](HH|MEMBER|PROFILE|INVITE|USER)#/
+const KEY_LITERAL = /['"`](HH|MEMBER|PROFILE|INVITE|USER|DOC|UPD|LIST|RATE|YR|SNAP)#/
 
 function sourceFiles(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {

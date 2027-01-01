@@ -19,3 +19,23 @@ export {
   type MemberWithProfile,
 } from './queries/list-members-with-profiles'
 export { findMembershipByUserId, type Membership } from './queries/find-membership-by-user-id'
+export { documentKey } from './keys/document-key'
+export { updateKey } from './keys/update-key'
+export { listKey } from './keys/list-key'
+export { rateLimitKey } from './keys/rate-limit-key'
+export { originRangeKey } from './keys/origin-range-key'
+export {
+  appendDocumentUpdate,
+  type AppendDocumentUpdateInput,
+} from './documents/append-document-update'
+export { getDocumentMeta, type DocumentMeta } from './documents/document-meta'
+export {
+  loadDocumentState,
+  type DocumentState,
+  type StoredUpdate,
+} from './documents/load-document-state'
+export { lookupOriginRanges } from './documents/lookup-origin-ranges'
+export { enforceRateLimit, type RateLimitInput } from './documents/rate-limit'
+export { listExists } from './documents/list-exists'
+export type { SnapshotAddress, SnapshotStore } from './documents/snapshot-store'
+export { createInMemorySnapshotStore } from './testing/in-memory-snapshot-store'

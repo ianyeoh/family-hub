@@ -3,7 +3,7 @@ import { AppendUpdateResponseSchema, ErrorResponseSchema } from '@family-hub/cor
 import { buildCalendarEvent } from '@family-hub/core/testing'
 import { documentKey, householdPartition, updateKey } from '@family-hub/db'
 import { describe, expect, it } from 'vitest'
-import { seedHousehold, seedTwoHouseholds, tokenFor } from '../isolation/two-households'
+import { seedHousehold, seedTwoHouseholds } from '../isolation/two-households'
 import { createTestDb } from '../testing/create-test-db'
 import {
   changeUpdate,
@@ -184,9 +184,18 @@ describe('C1 document append API', () => {
   })
 
   it('returns 422 when a list update is sent to the calendar document', async () => {
-    const { update } = changeUpdate('cal', adultMember, itemCreate())
+    const { update } = changeUpdate(world.a.listId, adultMember, itemCreate())
 
     const response = await post('cal', world.a.tokens.adult, { update: toBase64(update) })
+
+    expect(response.status).toBe(422)
+    expect(await errorOf(response)).toMatchObject({ details: { reason: 'invalid_document' } })
+  })
+
+  it('returns 422 when a calendar update is sent to a list document', async () => {
+    const { update } = changeUpdate('cal', adultMember, eventCreate())
+
+    const response = await post(world.a.listId, world.a.tokens.adult, { update: toBase64(update) })
 
     expect(response.status).toBe(422)
     expect(await errorOf(response)).toMatchObject({ details: { reason: 'invalid_document' } })
