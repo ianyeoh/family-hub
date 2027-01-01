@@ -9,6 +9,7 @@ export interface ListDocumentUpdatesInput {
   docId: string
   afterSeq: number
   limit: number
+  maxBytes?: number
 }
 
 const LAST_SEQ = 999_999_999_999
@@ -22,7 +23,7 @@ export async function listDocumentUpdates(
   householdId: string,
   input: ListDocumentUpdatesInput,
 ): Promise<StoredUpdate[]> {
-  const { docId, afterSeq, limit } = input
+  const { docId, afterSeq, limit, maxBytes = CATCH_UP_PAGE_MAX_BYTES } = input
   const low = updateKey(householdId, docId, afterSeq + 1)
   const high = updateKey(householdId, docId, LAST_SEQ)
   const updates: StoredUpdate[] = []
@@ -42,7 +43,7 @@ export async function listDocumentUpdates(
     for (const item of page.Items ?? []) {
       const update = readBytes(item, 'update')
       const size = base64Size(update)
-      if (updates.length > 0 && bytes + size > CATCH_UP_PAGE_MAX_BYTES) return updates
+      if (updates.length > 0 && bytes + size > maxBytes) return updates
       bytes += size
       updates.push({ seq: readNumber(item, 'seq'), update })
     }

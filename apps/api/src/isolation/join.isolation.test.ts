@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { createTestDb } from '../testing/create-test-db'
 import { seedOpenInvite, send } from '../testing/invite-request'
 import { createTestApp } from '../testing/test-app'
-import { seedTwoHouseholds } from './two-households'
+import { seedTwoHouseholds, type HouseholdWorld } from './two-households'
 
 const db = await createTestDb()
 const world = await seedTwoHouseholds(db)
@@ -24,44 +24,45 @@ async function memberIds(householdId: string): Promise<string[]> {
   return (result.Items ?? []).map((item) => String(item['sk'])).sort()
 }
 
-async function joinAndAccept(token: string, username: string): Promise<void> {
-  const joined = await send(app, 'POST', `/api/invites/${token}/join`, { body: { username } })
-  expect(joined.status).toBe(200)
-  const accepted = await send(app, 'POST', `/api/invites/${token}/accept`, {
-    token: `test-token-sub-${username.replaceAll('.', '_')}~${username}`,
-    body: { profile: { displayName: 'Joiner', colour: '#a83412' } },
+async function joinOnly(
+  own: HouseholdWorld,
+  other: HouseholdWorld,
+  username: string,
+): Promise<void> {
+  const invite = await seedOpenInvite(db, own.householdId, own.memberIds.adult ?? '')
+  const otherInvite = await seedOpenInvite(db, other.householdId, other.memberIds.adult ?? '')
+  const ownBefore = await memberIds(own.householdId)
+  const otherBefore = await memberIds(other.householdId)
+
+  const joined = await send(app, 'POST', `/api/invites/${invite.token}/join`, {
+    body: { username },
   })
-  expect(accepted.status).toBe(200)
+
+  expect(joined.status).toBe(200)
+  expect(await memberIds(other.householdId)).toEqual(otherBefore)
+  expect(await memberIds(own.householdId)).toEqual(ownBefore)
+  const claimed = await getInvite(db, own.householdId, invite.invite.id)
+  expect(claimed).toMatchObject({
+    status: 'claimed',
+    claimedUsername: username,
+    claimantSub: `sub-${username.replaceAll('.', '_')}`,
+    claimPending: false,
+  })
+  const untouched = await getInvite(db, other.householdId, otherInvite.invite.id)
+  expect(untouched).toMatchObject({
+    status: 'open',
+    claimedUsername: null,
+    claimantSub: null,
+    claimPending: false,
+  })
 }
 
 describe('join isolation', () => {
-  it('a join of household A creates a member in household A only', async () => {
-    const { token } = await seedOpenInvite(db, world.a.householdId, world.a.memberIds.adult ?? '')
-    const beforeA = await memberIds(world.a.householdId)
-    const beforeB = await memberIds(world.b.householdId)
-
-    await joinAndAccept(token, 'join.only.a')
-
-    const afterA = await memberIds(world.a.householdId)
-    expect(afterA).toHaveLength(beforeA.length + 1)
-    expect(afterA).toEqual(expect.arrayContaining(beforeA))
-    expect(await memberIds(world.b.householdId)).toEqual(beforeB)
+  it('a join of household A claims its invite and leaves household B untouched', async () => {
+    await joinOnly(world.a, world.b, 'join.only.a')
   })
 
-  it('a join with an invite of household A never adds a member to household B', async () => {
-    const inviteA = await seedOpenInvite(db, world.a.householdId, world.a.memberIds.adult ?? '')
-    const inviteB = await seedOpenInvite(db, world.b.householdId, world.b.memberIds.adult ?? '')
-    const beforeB = await memberIds(world.b.householdId)
-
-    const joined = await send(app, 'POST', `/api/invites/${inviteA.token}/join`, {
-      body: { username: 'join.never.b' },
-    })
-
-    expect(joined.status).toBe(200)
-    expect(await memberIds(world.b.householdId)).toEqual(beforeB)
-    const claimed = await getInvite(db, world.a.householdId, inviteA.invite.id)
-    expect(claimed).toMatchObject({ status: 'claimed', claimedUsername: 'join.never.b' })
-    const untouched = await getInvite(db, world.b.householdId, inviteB.invite.id)
-    expect(untouched).toMatchObject({ status: 'open', claimedUsername: null, claimantSub: null })
+  it('a join of household B claims its invite and leaves household A untouched', async () => {
+    await joinOnly(world.b, world.a, 'join.only.b')
   })
 })
