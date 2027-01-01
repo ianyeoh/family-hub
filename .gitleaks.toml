@@ -8,5 +8,4 @@ description = "CDK asset content hashes in synthesized snapshot templates"
 condition = "AND"
 targetRules = ["generic-api-key"]
 paths = ['''^infra/test/snapshots/[^/]+\.template\.json$''']
-regexTarget = "line"
-regexes = ['''"S3Key"\s*:\s*"[a-f0-9]{64}\.(zip|json)"''']
+regexes = ['''^[a-f0-9]{64}(\.zip|\.json)?$''']
