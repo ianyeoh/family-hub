@@ -1,0 +1,371 @@
+{
+  "Resources": {
+    "AuthorizerLogGroup2583BEC8": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/family-hub-dev-realtime-authorizer",
+        "RetentionInDays": 30,
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "AuthorizerRole8EA4615E": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      }
+    },
+    "AuthorizerRoleDefaultPolicyE4B7F89A": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "AuthorizerLogGroup2583BEC8",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": "dynamodb:Query",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputFnGetAttMainTable74195DABArnE0EC388B"
+                    },
+                    "/index/gsi1"
+                  ]
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "AuthorizerRoleDefaultPolicyE4B7F89A",
+        "Roles": [
+          {
+            "Ref": "AuthorizerRole8EA4615E"
+          }
+        ]
+      }
+    },
+    "AuthorizerBD825682": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-072583796945-us-east-1",
+          "S3Key": "fd63f0ca7a9a8ed91c979f0c0c66a926880fd5090ec03592b06245c284ade474.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "FH_STAGE": "dev",
+            "FH_TABLE_NAME": {
+              "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputRefMainTable74195DAB4503BD7E"
+            },
+            "FH_USER_POOL_ID": {
+              "Fn::ImportValue": "FamilyHub-Dev-Auth:ExportsOutputRefUserPool6BA7E5F296FD7236"
+            },
+            "FH_USER_POOL_CLIENT_ID": {
+              "Fn::ImportValue": "FamilyHub-Dev-Auth:ExportsOutputRefUserPoolWebClient4C9370B02E2C9FF9"
+            },
+            "FH_LOG_LEVEL": "info"
+          }
+        },
+        "FunctionName": "family-hub-dev-realtime-authorizer",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "AuthorizerLogGroup2583BEC8"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "AuthorizerRole8EA4615E",
+            "Arn"
+          ]
+        },
+        "Runtime": "nodejs26.x",
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ],
+        "Timeout": 5
+      },
+      "DependsOn": [
+        "AuthorizerRoleDefaultPolicyE4B7F89A",
+        "AuthorizerRole8EA4615E"
+      ]
+    },
+    "AuthorizerEventApiappsync2CB983BD": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "AuthorizerBD825682",
+            "Arn"
+          ]
+        },
+        "Principal": "appsync.amazonaws.com",
+        "SourceArn": {
+          "Fn::GetAtt": [
+            "EventApiE141E6C0",
+            "ApiArn"
+          ]
+        }
+      }
+    },
+    "EventApiE141E6C0": {
+      "Type": "AWS::AppSync::Api",
+      "Properties": {
+        "EventConfig": {
+          "AuthProviders": [
+            {
+              "AuthType": "AWS_LAMBDA",
+              "LambdaAuthorizerConfig": {
+                "AuthorizerResultTtlInSeconds": 60,
+                "AuthorizerUri": {
+                  "Fn::GetAtt": [
+                    "AuthorizerBD825682",
+                    "Arn"
+                  ]
+                }
+              }
+            },
+            {
+              "AuthType": "AWS_IAM"
+            }
+          ],
+          "ConnectionAuthModes": [
+            {
+              "AuthType": "AWS_LAMBDA"
+            }
+          ],
+          "DefaultPublishAuthModes": [
+            {
+              "AuthType": "AWS_LAMBDA"
+            },
+            {
+              "AuthType": "AWS_IAM"
+            }
+          ],
+          "DefaultSubscribeAuthModes": [
+            {
+              "AuthType": "AWS_LAMBDA"
+            }
+          ]
+        },
+        "Name": "family-hub-dev-events",
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      }
+    },
+    "EventApihouseholdC2843873": {
+      "Type": "AWS::AppSync::ChannelNamespace",
+      "Properties": {
+        "ApiId": {
+          "Fn::GetAtt": [
+            "EventApiE141E6C0",
+            "ApiId"
+          ]
+        },
+        "HandlerConfigs": {},
+        "Name": "household",
+        "PublishAuthModes": [
+          {
+            "AuthType": "AWS_LAMBDA"
+          },
+          {
+            "AuthType": "AWS_IAM"
+          }
+        ],
+        "SubscribeAuthModes": [
+          {
+            "AuthType": "AWS_LAMBDA"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "RealtimeHttpHost": {
+      "Value": {
+        "Fn::GetAtt": [
+          "EventApiE141E6C0",
+          "Dns.Http"
+        ]
+      }
+    },
+    "RealtimeRealtimeHost": {
+      "Value": {
+        "Fn::GetAtt": [
+          "EventApiE141E6C0",
+          "Dns.Realtime"
+        ]
+      }
+    }
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+    }
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
+                  {
+                    "Ref": "BootstrapVersion"
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+        }
+      ]
+    }
+  }
+}
