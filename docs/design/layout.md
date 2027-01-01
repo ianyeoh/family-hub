@@ -70,5 +70,10 @@ The picker is one column: the colour area, the hue slider, a full-width Hex fiel
 | U12 one list | One column list, back link to Lists |
 | U13 connect a calendar | One column, 40 rem |
 | U23 calendar feeds | Feed list, then one screen per feed. Copy link sits below the link field at every size. Fields, buttons and the Subscribe segments fit inside the card at 320 px |
+| U5 set up this tablet | Title, then one card with the screen name field. Use as household screen is bottom right on tablet and desktop, full width on a phone. No explainer list |
+| U10 event detail | One column of detail rows, capped at 44 rem, Delete event at the end |
+| U15 settings | One column list, capped at 44 rem. The PIN dialog is one column, 40 rem, and the six PIN boxes shrink to fit at 320 px |
+| U18 reminder alerts | One column, 44 rem: This phone, Your reminders, Missed reminders. Quiet hours From and To stack. No explainer lines |
+| U19 reminder banner | Reminder cards over Today, one column. Reminders board lists Tablet, then Phone. Edit event and Back to today are bottom right on tablet and desktop, full width on a phone |
 | U6 today | Agenda, then the Groceries panel below it, one column at every width. `tablet.png` is the hand tablet: the week strip and all but two list rows drop so the screen fits. `wall.png` is the wall tier: the agenda fills the screen and there is no Groceries panel. The rail shows Today, Calendar, Lists and Family, then `Last updated just now` |
 | U6 week | One column at every width: each day is one row, its events stack vertically at full row width, never two cards side by side. Where the rows do not fit (touch tablet, wall), the later events of a day drop and the day shows `+N`. `week-tablet.png` is the hand tablet, `week-wall.png` the wall tier |
