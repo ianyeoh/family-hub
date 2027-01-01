@@ -5,3 +5,5 @@ export const MAX_UPDATE_BYTES = 262_144
 export const MAX_TRANSACTION_ITEMS = 100
 
 export const CATCH_UP_PAGE_MAX_BYTES = 4_000_000
+
+export const STATE_RESPONSE_MAX_BYTES = 5_500_000
