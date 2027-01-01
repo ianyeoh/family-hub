@@ -1,5 +1,144 @@
 {
   "Resources": {
+    "JobsDeadLetterQueueE6E1CCE2": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {
+        "MessageRetentionPeriod": 1209600,
+        "QueueName": "family-hub-dev-jobs-dlq",
+        "SqsManagedSseEnabled": true,
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete"
+    },
+    "JobsDeadLetterQueuePolicyF818A924": {
+      "Type": "AWS::SQS::QueuePolicy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*"
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "JobsDeadLetterQueueE6E1CCE2",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "Queues": [
+          {
+            "Ref": "JobsDeadLetterQueueE6E1CCE2"
+          }
+        ]
+      }
+    },
+    "JobsQueue86ED6666": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {
+        "QueueName": "family-hub-dev-jobs",
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "JobsDeadLetterQueueE6E1CCE2",
+              "Arn"
+            ]
+          },
+          "maxReceiveCount": 3
+        },
+        "SqsManagedSseEnabled": true,
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ],
+        "VisibilityTimeout": 360
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete"
+    },
+    "JobsQueuePolicy1731E6A2": {
+      "Type": "AWS::SQS::QueuePolicy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*"
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "JobsQueue86ED6666",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "Queues": [
+          {
+            "Ref": "JobsQueue86ED6666"
+          }
+        ]
+      }
+    },
     "ApiLogGroup1DEDFC07": {
       "Type": "AWS::Logs::LogGroup",
       "Properties": {
@@ -163,6 +302,16 @@
               "Resource": {
                 "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputFnGetAttDocumentsBucket9EC9DEB9ArnEA5095A7"
               }
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "JobsQueue86ED6666",
+                  "Arn"
+                ]
+              }
             }
           ],
           "Version": "2012-10-17"
@@ -212,7 +361,10 @@
               "Fn::ImportValue": "FamilyHub-Dev-Auth:ExportsOutputRefUserPoolWebClient4C9370B02E2C9FF9"
             },
             "FH_WEB_ORIGIN": "",
-            "FH_LOG_LEVEL": "info"
+            "FH_LOG_LEVEL": "info",
+            "FH_JOBS_QUEUE_URL": {
+              "Ref": "JobsQueue86ED6666"
+            }
           }
         },
         "FunctionName": "family-hub-dev-api",
@@ -258,6 +410,255 @@
         "ApiRoleDefaultPolicyCFEBAD31",
         "ApiRole1873F438"
       ]
+    },
+    "WorkerLogGroup31FDBE4A": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/family-hub-dev-worker",
+        "RetentionInDays": 30,
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "WorkerRole8DD27D41": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      }
+    },
+    "WorkerRoleDefaultPolicy1750E153": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "WorkerLogGroup31FDBE4A",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:Query",
+                "dynamodb:PutItem",
+                "dynamodb:UpdateItem"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputFnGetAttMainTable74195DABArnE0EC388B"
+              }
+            },
+            {
+              "Action": "appsync:EventPublish",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::ImportValue": "FamilyHub-Dev-Realtime:ExportsOutputFnGetAttEventApiE141E6C0ApiArnC248C47E"
+                    },
+                    "/channelNamespace/household"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "sqs:ReceiveMessage",
+                "sqs:ChangeMessageVisibility",
+                "sqs:GetQueueUrl",
+                "sqs:DeleteMessage",
+                "sqs:GetQueueAttributes"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "JobsQueue86ED6666",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "WorkerRoleDefaultPolicy1750E153",
+        "Roles": [
+          {
+            "Ref": "WorkerRole8DD27D41"
+          }
+        ]
+      }
+    },
+    "WorkerFunctionACE6A4B0": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-072583796945-us-east-1",
+          "S3Key": "f0d80b90e9b84c67e4c41d83216479bed3bee74fb44360885cb3755fc0d57be6.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "FH_JOBS_QUEUE_URL": {
+              "Ref": "JobsQueue86ED6666"
+            },
+            "FH_TABLE_NAME": {
+              "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputRefMainTable74195DAB4503BD7E"
+            },
+            "FH_REALTIME_HTTP_ENDPOINT": {
+              "Fn::ImportValue": "FamilyHub-Dev-Realtime:ExportsOutputFnGetAttEventApiE141E6C0DnsHttp69EA43D9"
+            }
+          }
+        },
+        "FunctionName": "family-hub-dev-worker",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "WorkerLogGroup31FDBE4A"
+          }
+        },
+        "MemorySize": 1769,
+        "Role": {
+          "Fn::GetAtt": [
+            "WorkerRole8DD27D41",
+            "Arn"
+          ]
+        },
+        "Runtime": "nodejs26.x",
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ],
+        "Timeout": 60
+      },
+      "DependsOn": [
+        "WorkerRoleDefaultPolicy1750E153",
+        "WorkerRole8DD27D41"
+      ]
+    },
+    "WorkerFunctionSqsEventSourceFamilyHubDevApiJobsQueue6DB9A81AC14E2FF5": {
+      "Type": "AWS::Lambda::EventSourceMapping",
+      "Properties": {
+        "BatchSize": 1,
+        "EventSourceArn": {
+          "Fn::GetAtt": [
+            "JobsQueue86ED6666",
+            "Arn"
+          ]
+        },
+        "FunctionName": {
+          "Ref": "WorkerFunctionACE6A4B0"
+        },
+        "FunctionResponseTypes": [
+          "ReportBatchItemFailures"
+        ],
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      }
     },
     "AuthorizerLogGroup2583BEC8": {
       "Type": "AWS::Logs::LogGroup",
@@ -937,6 +1338,73 @@
           }
         ],
         "Threshold": 5,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "AlarmsQueueDepth9DD4FF9F": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9"
+          }
+        ],
+        "AlarmName": "family-hub-dev-queue-depth",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "EvaluationPeriods": 1,
+        "Metrics": [
+          {
+            "Expression": "MAX([m0])",
+            "Id": "expr_1",
+            "ReturnData": true
+          },
+          {
+            "Id": "m0",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "QueueName",
+                    "Value": {
+                      "Fn::GetAtt": [
+                        "JobsDeadLetterQueueE6E1CCE2",
+                        "QueueName"
+                      ]
+                    }
+                  }
+                ],
+                "MetricName": "ApproximateNumberOfMessagesVisible",
+                "Namespace": "AWS/SQS"
+              },
+              "Period": 300,
+              "Stat": "Maximum"
+            },
+            "ReturnData": false
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ],
+        "Threshold": 1,
         "TreatMissingData": "notBreaching"
       }
     },

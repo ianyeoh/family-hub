@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@aws-sdk/client-sqs": "3.1199.0",
     "@family-hub/connectors": "workspace:*",
     "@family-hub/core": "workspace:*",
     "@family-hub/db": "workspace:*",

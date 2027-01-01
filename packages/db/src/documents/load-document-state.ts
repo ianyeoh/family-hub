@@ -1,8 +1,11 @@
+import { AppError } from '@family-hub/core'
 import type { DbContext } from '../client/db-context'
 import { updateKey } from '../keys/update-key'
 import { readBytes, readNumber } from '../mappers/item-fields'
 import { queryAll } from '../queries/query-all'
 import { getDocumentMeta } from './document-meta'
+import { createDynamoSnapshotStore } from './dynamo-snapshot-store'
+import type { SnapshotStore } from './snapshot-store'
 
 export interface StoredUpdate {
   seq: number
@@ -18,10 +21,23 @@ export interface DocumentState {
 
 const LAST_SEQ = 999_999_999_999
 
+async function readSnapshot(
+  snapshots: SnapshotStore,
+  householdId: string,
+  docId: string,
+  snapshotSeq: number,
+): Promise<Uint8Array> {
+  if (snapshotSeq === 0) return new Uint8Array(0)
+  const bytes = await snapshots.read({ householdId, docId, snapshotSeq })
+  if (bytes === null) throw new AppError('INTERNAL', { issue: 'snapshot_missing', snapshotSeq })
+  return bytes
+}
+
 export async function loadDocumentState(
   ctx: DbContext,
   householdId: string,
   target: { docId: string },
+  snapshots: SnapshotStore = createDynamoSnapshotStore(ctx),
 ): Promise<DocumentState> {
   const meta = await getDocumentMeta(ctx, householdId, target.docId)
   if (meta === null) return { seq: 0, snapshotSeq: 0, snapshot: new Uint8Array(0), updates: [] }
@@ -32,10 +48,11 @@ export async function loadDocumentState(
     ExpressionAttributeValues: { ':pk': low.pk, ':low': low.sk, ':high': high.sk },
     ConsistentRead: true,
   })
+  const snapshot = await readSnapshot(snapshots, householdId, target.docId, meta.snapshotSeq)
   return {
     seq: meta.seq,
     snapshotSeq: meta.snapshotSeq,
-    snapshot: new Uint8Array(0),
+    snapshot,
     updates: items.map((item) => ({
       seq: readNumber(item, 'seq'),
       update: readBytes(item, 'update'),

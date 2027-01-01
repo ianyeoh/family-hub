@@ -31,6 +31,16 @@ export function composeFamilyHubApp(
   dataStack.addStackDependency(budgetStack)
   const authStack = new AuthStack(app, buildStackName(stage, 'Auth'), { stage, env })
   authStack.addStackDependency(budgetStack)
+  const realtimeStack = new RealtimeStack(app, buildStackName(stage, 'Realtime'), {
+    stage,
+    env,
+    table: dataStack.table,
+    userPoolId: authStack.userPool.userPoolId,
+    userPoolClientId: authStack.webClient.userPoolClientId,
+    ...options,
+  })
+  realtimeStack.addStackDependency(dataStack)
+  realtimeStack.addStackDependency(authStack)
   const apiStack = new ApiStack(app, buildStackName(stage, 'Api'), {
     stage,
     config,
@@ -39,6 +49,8 @@ export function composeFamilyHubApp(
     documentsBucket: dataStack.documentsBucket,
     userPool: authStack.userPool,
     userPoolClient: authStack.webClient,
+    realtimeHttpHost: realtimeStack.eventApi.httpDns,
+    realtimeApiArn: realtimeStack.eventApi.apiArn,
     ...options,
   })
   apiStack.addStackDependency(dataStack)
@@ -52,16 +64,6 @@ export function composeFamilyHubApp(
   })
   webStack.addStackDependency(apiStack)
   webStack.addStackDependency(authStack)
-  const realtimeStack = new RealtimeStack(app, buildStackName(stage, 'Realtime'), {
-    stage,
-    env,
-    table: dataStack.table,
-    userPoolId: authStack.userPool.userPoolId,
-    userPoolClientId: authStack.webClient.userPoolClientId,
-    ...options,
-  })
-  realtimeStack.addStackDependency(dataStack)
-  realtimeStack.addStackDependency(authStack)
   Validations.of(app).addPlugins(
     new AwsSolutionsChecks(app, { verbose: true, writeSuppressionsToCloudFormation: true }),
   )

@@ -7,12 +7,7 @@ import { Topic } from 'aws-cdk-lib/aws-sns'
 import { describe, expect, it } from 'vitest'
 import { getStageConfig } from '../config/stages'
 import { ApiAlarms } from '../lib/api-alarms'
-import { ApiStack } from '../lib/api-stack'
-import { applyAppTags } from '../lib/app-tags'
-import { AuthStack } from '../lib/auth-stack'
-import { DataStack } from '../lib/data-stack'
-import { buildStackName } from '../lib/stack-name'
-import { FIXTURE_LAMBDA_DIST } from './support/lambda-fixture'
+import { buildApiStack } from './support/build-api-stack'
 import { logicalIdsOf, resourcesOf, statementsOf } from './support/template-resources'
 
 const config = getStageConfig('dev')
@@ -57,23 +52,6 @@ function alarmNamed(template: Template, name: string): Record<string, unknown> {
 function metricQueries(alarm: Record<string, unknown>): Record<string, unknown>[] {
   const queries = alarm.Metrics
   return Array.isArray(queries) ? queries.map((query: Record<string, unknown>) => query) : []
-}
-
-function buildApiStack(): { stack: ApiStack; template: Template } {
-  const app = new App()
-  applyAppTags(app, 'dev')
-  const data = new DataStack(app, buildStackName('dev', 'Data'), { stage: 'dev', config })
-  const auth = new AuthStack(app, buildStackName('dev', 'Auth'), { stage: 'dev' })
-  const stack = new ApiStack(app, buildStackName('dev', 'Api'), {
-    stage: 'dev',
-    config,
-    table: data.table,
-    documentsBucket: data.documentsBucket,
-    userPool: auth.userPool,
-    userPoolClient: auth.webClient,
-    lambdaDistPath: FIXTURE_LAMBDA_DIST,
-  })
-  return { stack, template: Template.fromStack(stack) }
 }
 
 describe('FH-38 alarms', () => {
@@ -261,9 +239,33 @@ describe('FH-38 alarm topic in the api stack', () => {
   it('watches the api and authorizer functions and the api log group', () => {
     const { template } = buildApiStack()
 
-    template.resourceCountIs('AWS::CloudWatch::Alarm', 4)
+    template.resourceCountIs('AWS::CloudWatch::Alarm', 5)
     template.hasResourceProperties('AWS::Logs::MetricFilter', {
       LogGroupName: { Ref: Match.stringLikeRegexp('^ApiLogGroup') },
+    })
+  })
+
+  it('watches the jobs dead-letter queue depth', () => {
+    const { template } = buildApiStack()
+
+    template.hasResourceProperties('AWS::CloudWatch::Alarm', {
+      AlarmName: 'family-hub-dev-queue-depth',
+      Metrics: Match.arrayWith([
+        Match.objectLike({
+          MetricStat: Match.objectLike({
+            Metric: Match.objectLike({
+              Dimensions: [
+                {
+                  Name: 'QueueName',
+                  Value: {
+                    'Fn::GetAtt': [Match.stringLikeRegexp('^JobsDeadLetterQueue'), 'QueueName'],
+                  },
+                },
+              ],
+            }),
+          }),
+        }),
+      ]),
     })
   })
 })

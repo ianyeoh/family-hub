@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { loadApiConfig, loadAuthorizerConfig } from './load-api-config'
+import { loadApiConfig, loadAuthorizerConfig, loadWorkerConfig } from './load-api-config'
 
 const VALID_ENV = {
   FH_STAGE: 'dev',
@@ -10,6 +10,7 @@ const VALID_ENV = {
   FH_USER_POOL_CLIENT_ID: 'client',
   FH_WEB_ORIGIN: 'https://example.cloudfront.net',
   FH_LOG_LEVEL: 'info',
+  FH_JOBS_QUEUE_URL: 'https://sqs.us-east-1.amazonaws.com/123456789012/family-hub-dev-jobs',
 }
 
 describe('loadApiConfig', () => {
@@ -23,12 +24,13 @@ describe('loadApiConfig', () => {
       userPoolClientId: 'client',
       webOrigin: 'https://example.cloudfront.net',
       logLevel: 'info',
+      jobsQueueUrl: 'https://sqs.us-east-1.amazonaws.com/123456789012/family-hub-dev-jobs',
     })
   })
 
   it('names every missing variable in one error', () => {
     expect(() => loadApiConfig({ FH_STAGE: 'dev', FH_REGION: '' })).toThrow(
-      /FH_REGION, FH_TABLE_NAME, FH_DOCUMENTS_BUCKET, FH_USER_POOL_ID, FH_USER_POOL_CLIENT_ID, FH_WEB_ORIGIN, FH_LOG_LEVEL/,
+      /FH_REGION, FH_TABLE_NAME, FH_DOCUMENTS_BUCKET, FH_USER_POOL_ID, FH_USER_POOL_CLIENT_ID, FH_WEB_ORIGIN, FH_LOG_LEVEL, FH_JOBS_QUEUE_URL/,
     )
   })
 
@@ -50,5 +52,25 @@ describe('loadAuthorizerConfig', () => {
 
   it('names the missing pool variables', () => {
     expect(() => loadAuthorizerConfig({})).toThrow('FH_USER_POOL_ID, FH_USER_POOL_CLIENT_ID')
+  })
+})
+
+describe('loadWorkerConfig', () => {
+  it('reads the table, region and queue url', () => {
+    expect(
+      loadWorkerConfig({
+        FH_TABLE_NAME: 'family-hub-dev-main',
+        FH_JOBS_QUEUE_URL: 'https://queue',
+        AWS_REGION: 'us-east-1',
+      }),
+    ).toEqual({
+      tableName: 'family-hub-dev-main',
+      region: 'us-east-1',
+      jobsQueueUrl: 'https://queue',
+    })
+  })
+
+  it('names every missing variable in one error', () => {
+    expect(() => loadWorkerConfig({})).toThrow(/FH_TABLE_NAME, FH_JOBS_QUEUE_URL, AWS_REGION/)
   })
 })

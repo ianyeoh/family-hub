@@ -95,5 +95,10 @@ export {
   MAX_TRANSACTION_ITEMS,
   MAX_UPDATE_BYTES,
 } from './config/document-limits'
+export {
+  COMPACTION_UPDATE_THRESHOLD,
+  UPDATE_TTL_AFTER_COMPACTION_SECONDS,
+} from './config/compaction'
+export { JobMessageSchema, type JobMessage } from './jobs/job-message'
 export { SCHEMA_VERSION } from './documents/schema-version'
 export { CALENDAR_DOC_ID } from './documents/document-kind'

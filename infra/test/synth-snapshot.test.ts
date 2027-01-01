@@ -55,9 +55,9 @@ describe('F29 synthesized infrastructure', () => {
       'FamilyHub-Dev-Budget',
       'FamilyHub-Dev-Data',
       'FamilyHub-Dev-Auth',
+      'FamilyHub-Dev-Realtime',
       'FamilyHub-Dev-Api',
       'FamilyHub-Dev-Web',
-      'FamilyHub-Dev-Realtime',
     ])
   })
 

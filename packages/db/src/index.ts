@@ -24,6 +24,7 @@ export { updateKey } from './keys/update-key'
 export { listKey } from './keys/list-key'
 export { rateLimitKey } from './keys/rate-limit-key'
 export { originRangeKey } from './keys/origin-range-key'
+export { snapshotChunkKey, type SnapshotChunkAddress } from './keys/snapshot-chunk-key'
 export {
   appendDocumentUpdate,
   type AppendDocumentUpdateInput,
@@ -37,5 +38,10 @@ export {
 export { lookupOriginRanges } from './documents/lookup-origin-ranges'
 export { enforceRateLimit, type RateLimitInput } from './documents/rate-limit'
 export { listExists } from './documents/list-exists'
+export {
+  compactDocument,
+  type CompactDependencies,
+  type CompactResult,
+} from './documents/compact-document'
 export type { SnapshotAddress, SnapshotStore } from './documents/snapshot-store'
 export { createInMemorySnapshotStore } from './testing/in-memory-snapshot-store'

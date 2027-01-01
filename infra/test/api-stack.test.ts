@@ -1,34 +1,11 @@
-import { App, Validations } from 'aws-cdk-lib'
+import { Validations } from 'aws-cdk-lib'
 import { Match, Template } from 'aws-cdk-lib/assertions'
 import { AwsSolutionsChecks } from 'cdk-nag'
 import { describe, expect, it } from 'vitest'
-import { getStageConfig } from '../config/stages'
-import { ApiStack } from '../lib/api-stack'
-import { applyAppTags } from '../lib/app-tags'
-import { AuthStack } from '../lib/auth-stack'
-import { DataStack } from '../lib/data-stack'
-import { buildStackName } from '../lib/stack-name'
-import { FIXTURE_LAMBDA_DIST } from './support/lambda-fixture'
+import { buildApiStack } from './support/build-api-stack'
 import { resourcesOf, statementsOf } from './support/template-resources'
 
-const config = getStageConfig('dev')
-
-function build(): { app: App; stack: ApiStack; template: Template } {
-  const app = new App()
-  applyAppTags(app, 'dev')
-  const data = new DataStack(app, buildStackName('dev', 'Data'), { stage: 'dev', config })
-  const auth = new AuthStack(app, buildStackName('dev', 'Auth'), { stage: 'dev' })
-  const stack = new ApiStack(app, buildStackName('dev', 'Api'), {
-    stage: 'dev',
-    config,
-    table: data.table,
-    documentsBucket: data.documentsBucket,
-    userPool: auth.userPool,
-    userPoolClient: auth.webClient,
-    lambdaDistPath: FIXTURE_LAMBDA_DIST,
-  })
-  return { app, stack, template: Template.fromStack(stack) }
-}
+const build = buildApiStack
 
 function actionsOf(template: Template): string[] {
   return statementsOf(template, 'AWS::IAM::Policy').flatMap((statement) => {
@@ -84,7 +61,7 @@ describe('FH-37 api stack', () => {
   it('keeps logs 30 days', () => {
     const { template } = build()
 
-    template.resourceCountIs('AWS::Logs::LogGroup', 3)
+    template.resourceCountIs('AWS::Logs::LogGroup', 4)
     for (const group of resourcesOf(template, 'AWS::Logs::LogGroup')) {
       expect(group.properties.RetentionInDays).toBe(30)
     }
@@ -100,7 +77,7 @@ describe('FH-37 api stack', () => {
   it('grants no managed policy and no principal other than lambda', () => {
     const roles = resourcesOf(build().template, 'AWS::IAM::Role')
 
-    expect(roles).toHaveLength(2)
+    expect(roles).toHaveLength(3)
     for (const role of roles) {
       expect(role.properties.ManagedPolicyArns).toBeUndefined()
       expect(JSON.stringify(role.properties.AssumeRolePolicyDocument)).not.toContain('"AWS"')
@@ -211,11 +188,11 @@ describe('FH-37 api stack', () => {
     }
   })
 
-  it('creates no function URL and no queue', () => {
+  it('creates no function URL and only the jobs queue and its dead-letter queue', () => {
     const { template } = build()
 
     template.resourceCountIs('AWS::Lambda::Url', 0)
-    template.resourceCountIs('AWS::SQS::Queue', 0)
+    template.resourceCountIs('AWS::SQS::Queue', 2)
   })
 
   it('exports the API endpoint', () => {
