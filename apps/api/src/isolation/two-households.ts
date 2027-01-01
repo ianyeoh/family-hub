@@ -3,6 +3,7 @@ import { toHouseholdId, toMemberId, type Role } from '@family-hub/core'
 import { buildHousehold, buildMember, buildProfile } from '@family-hub/core/testing'
 import {
   createHouseholdWithFirstMember,
+  listKey,
   memberKey,
   userIndexKey,
   type DbContext,
@@ -11,6 +12,7 @@ import { newId } from '../testing/new-id'
 
 export interface HouseholdWorld {
   householdId: string
+  listId: string
   memberIds: Partial<Record<Role, string>>
   tokens: Partial<Record<Role, string>>
 }
@@ -23,6 +25,8 @@ export interface TwoHouseholds {
 }
 
 const NOW = '2026-01-01T00:00:00.000Z'
+
+export const SEEDED_LIST_ID = 'lst_01HZX3K9M2Q7R8S5T6V0W1XY2Z'
 
 export function tokenFor(sub: string): string {
   return `test-token-${sub}`
@@ -55,7 +59,31 @@ async function addMember(
   return memberId
 }
 
-async function seedHousehold(db: DbContext, adultUserId: string): Promise<HouseholdWorld> {
+async function addList(db: DbContext, householdId: string, listId: string): Promise<void> {
+  await db.client.send(
+    new PutCommand({
+      TableName: db.tableName,
+      Item: {
+        ...listKey(householdId, listId),
+        entity: 'list',
+        hhId: householdId,
+        listId,
+        title: 'Groceries',
+        kind: 'todo',
+        archived: false,
+        openItemCount: 0,
+        createdAt: NOW,
+        updatedAt: NOW,
+      },
+    }),
+  )
+}
+
+export async function seedHousehold(
+  db: DbContext,
+  adultUserId: string,
+  listId: string = newId('lst'),
+): Promise<HouseholdWorld> {
   const household = buildHousehold({ id: toHouseholdId(newId('hh')) })
   const member = buildMember({
     id: toMemberId(newId('mem')),
@@ -68,15 +96,17 @@ async function seedHousehold(db: DbContext, adultUserId: string): Promise<Househ
     member,
     profile: buildProfile({ memberId: member.id }),
   })
+  await addList(db, household.id, listId)
   return {
     householdId: household.id,
+    listId,
     memberIds: { adult: member.id },
     tokens: { adult: tokenFor(adultUserId) },
   }
 }
 
 export async function seedTwoHouseholds(db: DbContext): Promise<TwoHouseholds> {
-  const a = await seedHousehold(db, 'a-adult')
+  const a = await seedHousehold(db, 'a-adult', SEEDED_LIST_ID)
   for (const role of ['child', 'guest'] as const) {
     a.memberIds[role] = await addMember(db, a.householdId, `a-${role}`, role)
     a.tokens[role] = tokenFor(`a-${role}`)

@@ -8,6 +8,8 @@ import { authenticate } from './middleware/authenticate'
 import { errorResponse, onError } from './middleware/error-handler'
 import { requestContext, type LogWriter } from './middleware/request-context'
 import { requireClientId } from './middleware/require-client-id'
+import type { PublishDocUpdate } from './realtime/doc-update-message'
+import { docsRoutes } from './routes/docs'
 import { healthRoutes } from './routes/health'
 import { sessionRoutes } from './routes/session'
 
@@ -17,6 +19,7 @@ export interface AppDependencies {
   dbContext: DbContext
   clock: Clock
   writeLog: LogWriter
+  publishDocUpdate: PublishDocUpdate
 }
 
 export function createApp(dependencies: AppDependencies): Hono<AppEnv> {
@@ -26,6 +29,7 @@ export function createApp(dependencies: AppDependencies): Hono<AppEnv> {
   app.use('*', requireClientId())
   app.route('/api', healthRoutes(dependencies.config))
   app.route('/api', sessionRoutes)
+  app.route('/api', docsRoutes(dependencies))
   app.notFound((c) => errorResponse(c.get('requestId'), { code: 'NOT_FOUND', details: undefined }))
   app.onError(onError)
   return app

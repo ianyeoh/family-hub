@@ -19,3 +19,7 @@ export function newMemberId(): MemberId {
 export function newUserId(): string {
   return `user-${generator.newId('cli')}`
 }
+
+export function newListId(): string {
+  return generator.newId('lst')
+}

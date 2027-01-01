@@ -1,0 +1,5 @@
+export const DOCUMENT_UPDATES_PER_MINUTE = 120
+
+export const MAX_UPDATE_BYTES = 262_144
+
+export const MAX_TRANSACTION_ITEMS = 100

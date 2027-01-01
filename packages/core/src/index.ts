@@ -90,3 +90,10 @@ export {
   type RejectReason,
   type RuleContext,
 } from './documents/document-rules'
+export {
+  DOCUMENT_UPDATES_PER_MINUTE,
+  MAX_TRANSACTION_ITEMS,
+  MAX_UPDATE_BYTES,
+} from './config/document-limits'
+export { SCHEMA_VERSION } from './documents/schema-version'
+export { CALENDAR_DOC_ID } from './documents/document-kind'

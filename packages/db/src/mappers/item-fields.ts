@@ -31,3 +31,22 @@ export function readOf<T extends string>(
   const value = readString(item, field)
   return guard(value) ? value : malformed(field)
 }
+
+export function readNumber(item: Item, field: string): number {
+  const value = item[field]
+  return typeof value === 'number' ? value : malformed(field)
+}
+
+export function readBytes(item: Item, field: string): Uint8Array {
+  const value = item[field]
+  return value instanceof Uint8Array ? value : malformed(field)
+}
+
+export function readNullableStringList(item: Item, field: string): (string | null)[] {
+  const value = item[field]
+  if (!Array.isArray(value)) return malformed(field)
+  return value.map((entry: unknown) => {
+    if (entry === null || typeof entry === 'string') return entry
+    return malformed(field)
+  })
+}

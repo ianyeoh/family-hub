@@ -1,5 +1,6 @@
 import { createDbContext, type DbContext } from '@family-hub/db'
 import { createApp } from '../app'
+import type { PublishDocUpdate } from '../realtime/doc-update-message'
 import type { LogEntry } from '../middleware/request-context'
 import { createFakeTokenVerifier } from './fake-token-verifier'
 
@@ -25,7 +26,14 @@ export function unreachableDb(): DbContext {
   })
 }
 
-export function createTestApp(dbContext: DbContext = unreachableDb()): {
+export interface TestAppOptions {
+  publishDocUpdate?: PublishDocUpdate
+}
+
+export function createTestApp(
+  dbContext: DbContext = unreachableDb(),
+  options: TestAppOptions = {},
+): {
   app: ReturnType<typeof createApp>
   logs: LogEntry[]
 } {
@@ -36,6 +44,7 @@ export function createTestApp(dbContext: DbContext = unreachableDb()): {
     dbContext,
     clock: { now: () => '2026-01-01T00:00:00.000Z' },
     writeLog: (entry) => logs.push(entry),
+    publishDocUpdate: options.publishDocUpdate ?? ((): Promise<void> => Promise.resolve()),
   })
   return { app, logs }
 }
