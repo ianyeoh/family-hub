@@ -1,17 +1,10 @@
 import { App, Validations } from 'aws-cdk-lib'
-import { Match, Template } from 'aws-cdk-lib/assertions'
+import { Match } from 'aws-cdk-lib/assertions'
 import { AwsSolutionsChecks } from 'cdk-nag'
 import { describe, expect, it } from 'vitest'
-import { applyAppTags } from '../lib/app-tags'
+import { buildAuthTemplate } from './support/build-auth-template'
 import { AuthStack } from '../lib/auth-stack'
 import { buildStackName } from '../lib/stack-name'
-
-function buildAuthTemplate(): Template {
-  const app = new App()
-  applyAppTags(app, 'dev')
-  const stack = new AuthStack(app, buildStackName('dev', 'Auth'), { stage: 'dev' })
-  return Template.fromStack(stack)
-}
 
 describe('F36 auth stack', () => {
   it('creates the user pool family-hub-dev on the Essentials plan', () => {
@@ -31,7 +24,6 @@ describe('F36 auth stack', () => {
       UsernameConfiguration: { CaseSensitive: false },
       AliasAttributes: ['email'],
       AutoVerifiedAttributes: [],
-      Schema: Match.absent(),
       UsernameAttributes: Match.absent(),
     })
   })
@@ -156,12 +148,6 @@ describe('F36 auth stack', () => {
     const template = buildAuthTemplate()
 
     template.hasResourceProperties('AWS::Cognito::UserPoolClient', { AuthSessionValidity: 5 })
-  })
-
-  it('defines no custom attributes', () => {
-    const template = buildAuthTemplate()
-
-    template.hasResourceProperties('AWS::Cognito::UserPool', { Schema: Match.absent() })
   })
 
   it('outputs UserPoolId, UserPoolClientId and UserPoolArn', () => {

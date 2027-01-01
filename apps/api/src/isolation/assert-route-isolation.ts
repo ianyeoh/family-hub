@@ -110,7 +110,7 @@ function permissionChecks(
       name: 'answers NOT_FOUND on the foreign path',
       run: async (): Promise<void> => {
         const response = await send(harness, routeCase, foreignPath, world.b.tokens.adult)
-        await expectError(response, 404, 'NOT_FOUND')
+        await expectError(response, 404, routeCase.foreignCode ?? 'NOT_FOUND')
       },
     })
   }

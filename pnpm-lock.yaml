@@ -258,6 +258,9 @@ importers:
       '@aws-crypto/sha256-js':
         specifier: 5.2.0
         version: 5.2.0
+      '@aws-sdk/client-cognito-identity-provider':
+        specifier: 3.1199.0
+        version: 3.1199.0
       '@aws-sdk/client-sqs':
         specifier: 3.1199.0
         version: 3.1199.0
@@ -514,6 +517,10 @@ packages:
 
   '@aws-crypto/util@5.2.0':
     resolution: {integrity: sha512-4RkU9EsI6ZpBve5fseQlGNUWKMa1RLPQ1dnjnQoe07ldfIzcsGb5hC5W0Dm7u423KWzawlrpbjXBrXCEv9zazQ==}
+
+  '@aws-sdk/client-cognito-identity-provider@3.1199.0':
+    resolution: {integrity: sha512-rC0YZySDwDITpG49fZrTEdZ1G/g35EMuSQCVvbHwxVo4HRqzugtX4TgsyhaE/s0E9RmAMMMA5xMc4NeYHQvnkg==}
+    engines: {node: '>=20.0.0'}
 
   '@aws-sdk/client-dynamodb@3.1199.0':
     resolution: {integrity: sha512-se2cf2YtXlRVqGFEApwUnkIgbdm9SMdQ7YSjIw2QQh1ti5Mf1+2eHIGUEJ8mbevnzfmzydXBkPSQOQlo0R8ltQ==}
@@ -5351,6 +5358,17 @@ snapshots:
     dependencies:
       '@aws-sdk/types': 3.975.3
       '@smithy/util-utf8': 2.3.0
+      tslib: 2.9.1
+
+  '@aws-sdk/client-cognito-identity-provider@3.1199.0':
+    dependencies:
+      '@aws-sdk/core': 3.982.4
+      '@aws-sdk/credential-provider-node': 3.973.4
+      '@aws-sdk/types': 3.975.3
+      '@smithy/core': 3.44.0
+      '@smithy/fetch-http-handler': 5.8.1
+      '@smithy/node-http-handler': 4.14.2
+      '@smithy/types': 4.22.0
       tslib: 2.9.1
 
   '@aws-sdk/client-dynamodb@3.1199.0':

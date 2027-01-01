@@ -3,6 +3,9 @@ import { AppError, isEntityId } from '@family-hub/core'
 const USER_ID = /^[A-Za-z0-9_-]{1,128}$/
 const SHA256_HEX = /^[0-9a-f]{64}$/
 const MINUTE = /^\d{12}$/
+const HOUR = /^\d{10}$/
+const USERNAME = /^[A-Za-z0-9._-]{3,32}$/
+const CLAIMED_AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/
 const MAX_DIGITS_VALUE = 999_999_999_999
 const DIGITS_WIDTH = 12
 
@@ -24,6 +27,18 @@ export function requirePrincipalId(principalId: string): string {
 
 export function requireMinute(minute: string): string {
   return MINUTE.test(minute) ? minute : invalid('minute')
+}
+
+export function requireHour(hour: string): string {
+  return HOUR.test(hour) ? hour : invalid('hour')
+}
+
+export function requireUsername(username: string): string {
+  return USERNAME.test(username) ? username : invalid('username')
+}
+
+export function requireClaimedAt(claimedAt: string): string {
+  return CLAIMED_AT.test(claimedAt) ? claimedAt : invalid('claimedAt')
 }
 
 export function requireDocumentId(docId: string): string {

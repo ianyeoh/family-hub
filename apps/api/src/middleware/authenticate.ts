@@ -18,13 +18,14 @@ export function authenticate(dependencies: AuthenticateDependencies): Middleware
     }
     const token = readBearerToken(c.req.header('Authorization'))
     if (token === null) throw new AppError('UNAUTHENTICATED')
-    const { sub } = await dependencies.tokenVerifier.verify(token)
+    const { sub, username } = await dependencies.tokenVerifier.verify(token)
     const membership = await findMembershipByUserId(dependencies.dbContext, sub)
     const session: Session =
       membership === null
         ? { userId: sub, householdId: null, memberId: null, role: null, permissions: [] }
         : { userId: sub, ...membership, permissions: permissionsForRole(membership.role) }
     c.set('session', session)
+    c.set('username', username)
     await next()
   }
 }

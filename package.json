@@ -27,7 +27,8 @@
     "prepare": "husky",
     "cdk:synth": "pnpm --filter @family-hub/api build:lambdas && pnpm --filter @family-hub/infra exec cdk synth -c stage=dev",
     "deploy:web": "pnpm --filter @family-hub/infra exec tsx scripts/manual-deploy.mjs",
-    "cdk:diff": "pnpm --filter @family-hub/api build:lambdas && pnpm --filter @family-hub/infra exec cdk diff -c stage=dev"
+    "cdk:diff": "pnpm --filter @family-hub/api build:lambdas && pnpm --filter @family-hub/infra exec cdk diff -c stage=dev",
+    "admin:invite": "pnpm --filter @family-hub/api admin:invite"
   },
   "packageManager": "pnpm@12.31.0",
   "engines": {

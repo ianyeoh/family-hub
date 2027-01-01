@@ -2,6 +2,7 @@ import { createDbContext } from '@family-hub/db'
 import { handle } from '@hono/aws-lambda'
 import { createApp } from '../app'
 import { createCognitoTokenVerifier } from '../auth/token-verifier'
+import { createCognitoIdentityProvider } from '../invites/cognito-identity-provider'
 import { loadApiConfig } from '../config/load-api-config'
 import { createJobSender } from '../jobs/send-job'
 import { createLambdaPublishers } from '../realtime/create-lambda-publishers'
@@ -24,6 +25,10 @@ export const handler = handle(
     clock: { now: () => new Date().toISOString() },
     publishDocUpdate,
     enqueueJob: createJobSender({ region: config.region, jobsQueueUrl: config.jobsQueueUrl }),
+    identity: createCognitoIdentityProvider({
+      region: config.region,
+      userPoolId: config.userPoolId,
+    }),
     writeLog,
   }),
 )

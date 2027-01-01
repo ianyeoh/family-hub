@@ -12,6 +12,11 @@ import type { PublishDocUpdate } from './realtime/doc-update-message'
 import { docsRoutes } from './routes/docs'
 import { docsReadRoutes } from './routes/docs-read'
 import { healthRoutes } from './routes/health'
+import { inviteAcceptRoutes } from './routes/invites-accept'
+import { inviteJoinRoutes } from './routes/invites-join'
+import { inviteManageRoutes } from './routes/invites-manage'
+import { invitePreviewRoutes } from './routes/invites-preview'
+import type { IdentityProvider } from './invites/identity-provider'
 import { sessionRoutes } from './routes/session'
 
 export interface AppDependencies {
@@ -22,6 +27,7 @@ export interface AppDependencies {
   writeLog: LogWriter
   publishDocUpdate: PublishDocUpdate
   enqueueJob: (message: JobMessage) => Promise<void>
+  identity: IdentityProvider
 }
 
 export function createApp(dependencies: AppDependencies): Hono<AppEnv> {
@@ -33,6 +39,13 @@ export function createApp(dependencies: AppDependencies): Hono<AppEnv> {
   app.route('/api', sessionRoutes)
   app.route('/api', docsRoutes(dependencies))
   app.route('/api', docsReadRoutes(dependencies))
+  app.route('/api', invitePreviewRoutes(dependencies))
+  app.route('/api', inviteJoinRoutes(dependencies))
+  app.route('/api', inviteAcceptRoutes(dependencies))
+  app.route(
+    '/api',
+    inviteManageRoutes({ ...dependencies, webOrigin: dependencies.config.webOrigin }),
+  )
   app.notFound((c) => errorResponse(c.get('requestId'), { code: 'NOT_FOUND', details: undefined }))
   app.onError(onError)
   return app

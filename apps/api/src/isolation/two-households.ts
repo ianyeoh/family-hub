@@ -1,13 +1,15 @@
 import { PutCommand } from '@aws-sdk/lib-dynamodb'
-import { toHouseholdId, toMemberId, type Role } from '@family-hub/core'
+import { toHouseholdId, toInviteId, toMemberId, type Role } from '@family-hub/core'
 import { buildHousehold, buildMember, buildProfile } from '@family-hub/core/testing'
 import {
   createHouseholdWithFirstMember,
+  createInvite,
   listKey,
   memberKey,
   userIndexKey,
   type DbContext,
 } from '@family-hub/db'
+import { hashInviteToken } from '../invites/invite-secrets'
 import { newId } from '../testing/new-id'
 
 export interface HouseholdWorld {
@@ -27,6 +29,8 @@ export interface TwoHouseholds {
 const NOW = '2026-01-01T00:00:00.000Z'
 
 export const SEEDED_LIST_ID = 'lst_01HZX3K9M2Q7R8S5T6V0W1XY2Z'
+export const SEEDED_INVITE_ID = 'inv_01HZX3K9M2Q7R8S5T6V0W1XY2Z'
+export const SEEDED_INVITE_TOKEN = 'I'.repeat(43)
 
 export function tokenFor(sub: string): string {
   return `test-token-${sub}`
@@ -111,6 +115,24 @@ export async function seedTwoHouseholds(db: DbContext): Promise<TwoHouseholds> {
     a.memberIds[role] = await addMember(db, a.householdId, `a-${role}`, role)
     a.tokens[role] = tokenFor(`a-${role}`)
   }
+  await createInvite(db, a.householdId, {
+    now: NOW,
+    invite: {
+      id: toInviteId(SEEDED_INVITE_ID),
+      kind: 'member',
+      householdId: toHouseholdId(a.householdId),
+      tokenHash: hashInviteToken(SEEDED_INVITE_TOKEN),
+      status: 'open',
+      expiresAt: '2026-01-04T00:00:00.000Z',
+      createdBy: toMemberId(a.memberIds.adult ?? ''),
+      createdAt: NOW,
+      claimedUsername: null,
+      claimantSub: null,
+      claimPending: false,
+      claimedAt: null,
+      usedBy: null,
+    },
+  })
   const b = await seedHousehold(db, 'b-adult')
   const householdAIds = [a.householdId, ...Object.values(a.memberIds)]
   return { a, b, nobodyToken: tokenFor('nobody'), householdAIds }

@@ -16,6 +16,8 @@ export const messages = {
     INVITE_NOT_FOUND: 'This invite link does not exist. Ask for a new one.',
     INVITE_EXPIRED: 'This invite link has expired. Ask for a new one.',
     INVITE_USED: 'This invite link was already used. Ask for a new one.',
+    INVITE_KIND: 'This invite link cannot be used to join a household.',
+    INVITE_CONFLICT: 'This invite changed or was taken by another account. Try again.',
     PAIRING_EXPIRED: 'This code has expired. Start again on the screen.',
     PAIRING_CODE_INVALID: 'That code is not right. Check the screen and try again.',
     DOCUMENT_UPDATE_REJECTED:

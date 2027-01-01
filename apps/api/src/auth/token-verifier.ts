@@ -3,8 +3,13 @@ import { CognitoJwtVerifier } from 'aws-jwt-verify'
 import { JwtExpiredError } from 'aws-jwt-verify/error'
 import type { Jwks } from 'aws-jwt-verify/jwk'
 
+export interface VerifiedToken {
+  sub: string
+  username: string
+}
+
 export interface TokenVerifier {
-  verify(token: string): Promise<{ sub: string }>
+  verify(token: string): Promise<VerifiedToken>
 }
 
 export interface CognitoVerifierConfig {
@@ -21,10 +26,10 @@ export function createCognitoTokenVerifier(config: CognitoVerifierConfig): Token
   })
   if (config.jwks !== undefined) verifier.cacheJwks(config.jwks)
   return {
-    async verify(token): Promise<{ sub: string }> {
+    async verify(token): Promise<VerifiedToken> {
       try {
         const payload = await verifier.verify(token)
-        return { sub: payload.sub }
+        return { sub: payload.sub, username: payload.username }
       } catch (error) {
         throw new AppError(error instanceof JwtExpiredError ? 'TOKEN_EXPIRED' : 'UNAUTHENTICATED')
       }

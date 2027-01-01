@@ -1,4 +1,4 @@
-import type { Permission } from '@family-hub/core'
+import type { ErrorCode, Permission } from '@family-hub/core'
 
 export interface RouteCase {
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
@@ -6,4 +6,5 @@ export interface RouteCase {
   access: 'public' | 'user' | { permission: Permission }
   body?: unknown
   foreignPath?: string
+  foreignCode?: ErrorCode
 }

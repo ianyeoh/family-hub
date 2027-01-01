@@ -4,4 +4,9 @@ export const CROSS_HOUSEHOLD_QUERIES: readonly string[] = [
   'listTopUpSeries',
   'findMembershipByUserId',
   'createHouseholdWithFirstMember',
+  'findInviteByToken',
+  'findFoundInviteByUsername',
+  'listHouseholdIds',
+  'listCleanupFoundInvites',
+  'deleteUnfinishedInviteUsers',
 ]
