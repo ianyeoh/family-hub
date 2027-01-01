@@ -1,4 +1,4 @@
-import type { Clock } from '@family-hub/core'
+import type { Clock, JobMessage } from '@family-hub/core'
 import type { DbContext } from '@family-hub/db'
 import { Hono } from 'hono'
 import type { AppEnv } from './app-env'
@@ -20,6 +20,7 @@ export interface AppDependencies {
   clock: Clock
   writeLog: LogWriter
   publishDocUpdate: PublishDocUpdate
+  enqueueJob: (message: JobMessage) => Promise<void>
 }
 
 export function createApp(dependencies: AppDependencies): Hono<AppEnv> {

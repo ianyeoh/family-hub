@@ -11,6 +11,13 @@ const ApiEnvSchema = z.object({
   FH_USER_POOL_CLIENT_ID: nonEmpty,
   FH_WEB_ORIGIN: z.string(),
   FH_LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']),
+  FH_JOBS_QUEUE_URL: nonEmpty,
+})
+
+const WorkerEnvSchema = z.object({
+  FH_TABLE_NAME: nonEmpty,
+  FH_JOBS_QUEUE_URL: nonEmpty,
+  AWS_REGION: nonEmpty,
 })
 
 const AuthorizerEnvSchema = z.object({
@@ -27,6 +34,13 @@ export interface ApiConfig {
   userPoolClientId: string
   webOrigin: string
   logLevel: 'debug' | 'info' | 'warn' | 'error'
+  jobsQueueUrl: string
+}
+
+export interface WorkerConfig {
+  tableName: string
+  region: string
+  jobsQueueUrl: string
 }
 
 export interface AuthorizerConfig {
@@ -60,6 +74,16 @@ export function loadApiConfig(env: Env): ApiConfig {
     userPoolClientId: parsed.FH_USER_POOL_CLIENT_ID,
     webOrigin: parsed.FH_WEB_ORIGIN,
     logLevel: parsed.FH_LOG_LEVEL,
+    jobsQueueUrl: parsed.FH_JOBS_QUEUE_URL,
+  }
+}
+
+export function loadWorkerConfig(env: Env): WorkerConfig {
+  const parsed = parseEnv(WorkerEnvSchema, env)
+  return {
+    tableName: parsed.FH_TABLE_NAME,
+    region: parsed.AWS_REGION,
+    jobsQueueUrl: parsed.FH_JOBS_QUEUE_URL,
   }
 }
 

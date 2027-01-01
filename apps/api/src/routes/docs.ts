@@ -23,6 +23,7 @@ import { Hono, type Context } from 'hono'
 import { routePath } from 'hono/route'
 import type { AppEnv } from '../app-env'
 import type { LogWriter } from '../middleware/request-context'
+import { enqueueCompactionWhenDue, type EnqueueJob } from './enqueue-compaction'
 import type { PublishDocUpdate } from '../realtime/doc-update-message'
 
 export interface DocsDependencies {
@@ -30,6 +31,7 @@ export interface DocsDependencies {
   clock: Clock
   writeLog: LogWriter
   publishDocUpdate: PublishDocUpdate
+  enqueueJob: EnqueueJob
 }
 
 const CALENDAR_WRITE_PERMISSIONS: Permission[] = [
@@ -183,6 +185,7 @@ export function docsRoutes(dependencies: DocsDependencies): Hono<AppEnv> {
       byMemberId: session.memberId,
       clientId,
     })
+    await enqueueCompactionWhenDue(dependencies, c, { householdId, docId, seq })
     const response: AppendUpdateResponse = { seq, openItemCount: null }
     return c.json(response)
   })

@@ -332,6 +332,28 @@
           "Dns.Realtime"
         ]
       }
+    },
+    "ExportsOutputFnGetAttEventApiE141E6C0ApiArnC248C47E": {
+      "Value": {
+        "Fn::GetAtt": [
+          "EventApiE141E6C0",
+          "ApiArn"
+        ]
+      },
+      "Export": {
+        "Name": "FamilyHub-Dev-Realtime:ExportsOutputFnGetAttEventApiE141E6C0ApiArnC248C47E"
+      }
+    },
+    "ExportsOutputFnGetAttEventApiE141E6C0DnsHttp69EA43D9": {
+      "Value": {
+        "Fn::GetAtt": [
+          "EventApiE141E6C0",
+          "Dns.Http"
+        ]
+      },
+      "Export": {
+        "Name": "FamilyHub-Dev-Realtime:ExportsOutputFnGetAttEventApiE141E6C0DnsHttp69EA43D9"
+      }
     }
   },
   "Parameters": {

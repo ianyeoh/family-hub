@@ -19,10 +19,11 @@ import { Architecture, Code, Function as LambdaFunction, Runtime } from 'aws-cdk
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs'
 import type { IBucket } from 'aws-cdk-lib/aws-s3'
 import { Subscription, SubscriptionProtocol, Topic } from 'aws-cdk-lib/aws-sns'
-import type { IQueue } from 'aws-cdk-lib/aws-sqs'
+import { Queue, type IQueue } from 'aws-cdk-lib/aws-sqs'
 import type { Construct } from 'constructs'
 import type { StageConfig, StageName } from '../config/stages'
 import { ApiAlarms } from './api-alarms'
+import { createJobsQueues, createWorkerFunction } from './worker-function'
 
 export const DEFAULT_LAMBDA_DIST_PATH = path.join(import.meta.dirname, '../../apps/api/dist')
 
@@ -33,6 +34,8 @@ export interface ApiStackProps extends StackProps {
   documentsBucket: IBucket
   userPool: IUserPool
   userPoolClient: IUserPoolClient
+  realtimeHttpHost: string
+  realtimeApiArn: string
   lambdaDistPath?: string
 }
 
@@ -59,11 +62,23 @@ export class ApiStack extends Stack {
   readonly httpApi: HttpApi
 
   constructor(scope: Construct, id: string, props: ApiStackProps) {
-    const { stage, config, table, documentsBucket, userPool, userPoolClient, ...stackProps } = props
+    const {
+      stage,
+      config,
+      table,
+      documentsBucket,
+      userPool,
+      userPoolClient,
+      realtimeHttpHost,
+      realtimeApiArn,
+      ...stackProps
+    } = props
     const { lambdaDistPath = DEFAULT_LAMBDA_DIST_PATH, ...rest } = stackProps
     super(scope, id, rest)
 
+    const { jobsQueue, deadLetterQueue } = createJobsQueues(this, stage)
     const apiFunction = this.createApiFunction({
+      jobsQueue,
       stage,
       config,
       table,
@@ -72,6 +87,14 @@ export class ApiStack extends Stack {
       userPoolClient,
       codePath: path.join(lambdaDistPath, 'api'),
     })
+    createWorkerFunction(this, {
+      stage,
+      table,
+      jobsQueue,
+      realtimeHttpHost,
+      realtimeApiArn,
+      codePath: path.join(lambdaDistPath, 'worker'),
+    })
     const authorizerFunction = this.createAuthorizerFunction({
       stage,
       userPool,
@@ -79,7 +102,7 @@ export class ApiStack extends Stack {
       codePath: path.join(lambdaDistPath, 'authorizer'),
     })
     this.httpApi = this.createHttpApi({ stage, apiFunction, authorizerFunction })
-    const queues: IQueue[] = []
+    const queues: IQueue[] = [deadLetterQueue]
     new ApiAlarms(this, 'Alarms', {
       stage,
       topic: this.createAlarmTopic(stage, config.alertEmail),
@@ -137,6 +160,7 @@ export class ApiStack extends Stack {
   }
 
   private createApiFunction(options: {
+    jobsQueue: Queue
     stage: StageName
     config: StageConfig
     table: ITable
@@ -145,7 +169,8 @@ export class ApiStack extends Stack {
     userPoolClient: IUserPoolClient
     codePath: string
   }): LambdaFunction {
-    const { stage, config, table, documentsBucket, userPool, userPoolClient, codePath } = options
+    const { jobsQueue, stage, config, table, documentsBucket, userPool, userPoolClient, codePath } =
+      options
     const name = `family-hub-${stage}-api`
     const logGroup = this.createLogGroup('ApiLogGroup', `/aws/lambda/${name}`)
     const role = this.createRole('ApiRole', logGroup)
@@ -166,6 +191,9 @@ export class ApiStack extends Stack {
     )
     role.addToPolicy(
       new PolicyStatement({ actions: ['s3:ListBucket'], resources: [documentsBucket.bucketArn] }),
+    )
+    role.addToPolicy(
+      new PolicyStatement({ actions: ['sqs:SendMessage'], resources: [jobsQueue.queueArn] }),
     )
     Validations.of(role).acknowledge({
       id: 'AwsSolutions-IAM5',
@@ -191,6 +219,7 @@ export class ApiStack extends Stack {
         FH_USER_POOL_CLIENT_ID: userPoolClient.userPoolClientId,
         FH_WEB_ORIGIN: config.webOrigin,
         FH_LOG_LEVEL: 'info',
+        FH_JOBS_QUEUE_URL: jobsQueue.queueUrl,
       },
     })
   }
