@@ -59,6 +59,7 @@ Any new or changed UI is drafted as screenshots and approved by the repository o
 - Text contrast 4.5:1, large text and icons 3:1, in both themes. Dark theme uses dark grey and off-white, never pure black on pure white.
 - Danger colour appears on an icon or a thin accent, never on a paragraph.
 - Each member has one colour token pair (light and dark) and an initial or icon. The palette has 8 or more hues that stay distinct for common colour blindness. A member's colour is identical on every screen. Family-wide items use a neutral token.
+- The member colour picker is one column: a saturation and brightness area, a hue slider and a full-width Hex field with equal spacing between them. Under the field, one line `Adjusted from #x for contrast.` shows only when the colour was adjusted. The picker has no avatar preview, no second swatch and no arrows. The avatar on the page shows the result.
 
 ## Motion
 

@@ -12,14 +12,14 @@ Single column, one task per screen, drill-down navigation.
 - A section is a heading and a divider, never a second column.
 - Form width is capped at 40 rem. A list width is capped at 44 rem. The column sits at the left edge of the content area, under the page title, at every size.
 - A sign-in, join or set-up screen is one centred card, 28 rem wide on desktop and 36 rem on a touch tablet. On a phone the card drops its border and fills the width.
-- The primary action sits bottom right of the form on tablet and desktop and is full width on a phone. The sign-in card keeps its full-width button.
+- The primary action sits bottom right of the form on tablet and desktop and is full width at the bottom of the form on a phone, on every form including the join profile step and the event form. Cancel and the primary action stay on one row on tablet and desktop. The top bar never holds Save. The sign-in card keeps its full-width button.
 
 ## Sizes
 
 | Size | Content | Primary action |
 |---|---|---|
-| Phone, below 700 px | One column, full width, scrolls | Full width, below the last field |
-| Tablet, 700 px and up | One column, capped, left under the title | Bottom right of the form |
+| Phone, below 700 px | One column, full width, scrolls | Full width, at the bottom of the form |
+| Tablet, 700 px and up | One column, capped, left under the title | Bottom right of the form, on one row with Cancel |
 | Desktop, 1240 px and up | Same column beside the side nav | Bottom right of the form |
 
 ## Allowed inside a row
@@ -28,11 +28,11 @@ These are parts of one row, not columns:
 
 - A leading icon or avatar, then the text of the row (Google Calendar event rows, list rows).
 - A trailing control, count or chevron.
-- A control group that reads as one field, such as the date and time of an event or the colour area with its hue slider.
+- The colour area with its hue slider, which reads as one field.
 
 ## Not allowed
 
-- Two fields side by side.
+- Two fields side by side, at any size. Date, start time and end time of an event are three full-width rows, one field per row.
 - A preview or summary floating beside a field.
 - A list pane beside a detail pane.
 - A marketing or progress panel beside a form. Progress is a step bar above the title.
@@ -52,16 +52,19 @@ These pattern notes come from product knowledge. Only the Google Calendar help p
 
 ## Colour picker
 
-The picker is one column: the colour area, the hue slider, a full-width Hex field. A colour that was adjusted for contrast shows one line under the field: `Adjusted from #f2d94e for contrast.` The Hex field holds the stored colour. There is no second swatch, no arrow and no avatar preview beside the field. The avatar in the page shows the result.
+The picker is one column: the colour area, the hue slider, a full-width Hex field, with the same gap between the three. A colour that was adjusted for contrast shows one line under the field: `Adjusted from #f2d94e for contrast.` The Hex field holds the stored colour. There is no second swatch, no arrow and no avatar preview beside the field. The avatar in the page shows the result.
 
 ## Screens
 
 | Screen | Layout |
 |---|---|
 | U1 sign in | One centred card |
-| U2 create household | One centred card, step bar above the title |
+| U2 create household | One centred card, step bar above the title at every size |
 | U3 people | People list, then one edit screen per person |
 | U4 join by invite | One centred card |
 | U9 event form | One column of icon rows |
-| U11 lists | One column list |
+| U11 lists | One column list, capped at 44 rem at every size |
 | U12 one list | One column list, back link to Lists |
+| U13 connect a calendar | One column, 40 rem |
+| U23 calendar feeds | Feed list, then one screen per feed |
+| U6 today | Agenda, then the lists panel below it, one column |

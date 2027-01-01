@@ -88,7 +88,7 @@ Default: `U4/desktop.png`, `phone.png`, `tablet.png` (the invite page, step 1). 
 
 ## U13 Connect a calendar
 
-Default: `U13/desktop.png`, `phone.png`, `tablet.png`.
+Redrawn in one column (`docs/design/layout.md`). Default: `U13/desktop.png`, `phone.png`, `tablet.png`.
 
 - state-choose-calendars
 - state-connecting
@@ -116,7 +116,7 @@ Default: `U14/desktop.png`, `phone.png`, `tablet.png`.
 
 ## U23 Calendar feeds
 
-Default: `U23/desktop.png`, `phone.png`, `tablet.png`.
+Redrawn in one column: the feed list, then one screen per feed. Default: `U23/desktop.png`, `phone.png`, `tablet.png`.
 
 - state-copied
 - state-detail
