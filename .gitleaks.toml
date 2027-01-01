@@ -2,3 +2,10 @@ title = "family-hub"
 
 [extend]
 useDefault = true
+
+[[allowlists]]
+description = "CDK asset content hashes in synthesized snapshot templates"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''^infra/test/snapshots/[^/]+\.template\.json$''']
+regexes = ['''^[a-f0-9]{64}(\.zip|\.json)?$''']

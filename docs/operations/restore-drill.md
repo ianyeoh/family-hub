@@ -49,3 +49,4 @@ The result must be `[]`.
 
 | Date | Source count | Restored count | Restore seconds | Run by |
 |---|---|---|---|---|
+| 2026-12-31 | 1 (test item) | 1 | 274 | automated run |
