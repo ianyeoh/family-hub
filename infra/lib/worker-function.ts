@@ -13,6 +13,7 @@ const WORKER_TABLE_ACTIONS = [
   'dynamodb:Query',
   'dynamodb:PutItem',
   'dynamodb:UpdateItem',
+  'dynamodb:BatchWriteItem',
 ]
 const WORKER_MEMORY_MB = 1769
 const WORKER_TIMEOUT_SECONDS = 60
