@@ -146,6 +146,12 @@ export {
   UPDATE_TTL_AFTER_COMPACTION_SECONDS,
 } from './config/compaction'
 export { JobMessageSchema, type JobMessage } from './jobs/job-message'
+export {
+  checkDocumentInvariants,
+  type CheckDocumentInvariantsResult,
+  type InvariantViolation,
+} from './documents/check-document-invariants'
+export { planInvariantRepairs } from './documents/plan-invariant-repairs'
 export { SCHEMA_VERSION } from './documents/schema-version'
 export { CALENDAR_DOC_ID } from './documents/document-kind'
 export { buildLiveRanges, knownClocks } from './documents/live-ranges'

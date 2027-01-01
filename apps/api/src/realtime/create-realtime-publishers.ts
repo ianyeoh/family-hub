@@ -1,9 +1,11 @@
 import type { Clock } from '@family-hub/core'
 import type { DocCompactedMessage } from '../jobs/doc-compact'
+import type { EntityChangedMessage } from './entity-changed-message'
 import type { DocUpdateMessage, PublishContext, PublishDocUpdate } from './doc-update-message'
 import type {
   DocCompactedPayload,
   DocUpdatePayload,
+  EntityChangedPayload,
   RealtimeMessage,
   RealtimeStream,
 } from './realtime-message'
@@ -24,6 +26,7 @@ export interface RealtimePublisherDependencies {
 export interface RealtimePublishers {
   publishDocUpdate: PublishDocUpdate
   publishDocCompacted: (message: DocCompactedMessage) => Promise<void>
+  publishEntityChanged: (message: EntityChangedMessage) => Promise<void>
 }
 
 export function createRealtimePublishers(
@@ -60,5 +63,15 @@ export function createRealtimePublishers(
       message: envelope(householdId, 'doc.compacted', body),
     })
   }
-  return { publishDocUpdate, publishDocCompacted }
+  async function publishEntityChanged(message: EntityChangedMessage): Promise<void> {
+    const { householdId, ...payload } = message
+    const body: EntityChangedPayload = payload
+    await publish({
+      householdId,
+      stream: 'entities',
+      requestId: undefined,
+      message: envelope(householdId, 'entity.changed', body),
+    })
+  }
+  return { publishDocUpdate, publishDocCompacted, publishEntityChanged }
 }

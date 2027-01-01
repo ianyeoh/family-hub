@@ -25,6 +25,7 @@ import { createApiFunction } from './api-function'
 import { createAuthorizerFunction } from './authorizer-function'
 import { createCleanupFunction } from './cleanup-function'
 import { createLogGroup } from './lambda-support'
+import { createProjectorFunction } from './projector-function'
 import { createJobsQueues, createWorkerFunction } from './worker-function'
 
 export const DEFAULT_LAMBDA_DIST_PATH = path.join(import.meta.dirname, '../../apps/api/dist')
@@ -88,6 +89,14 @@ export class ApiStack extends Stack {
       table,
       userPool,
       codePath: path.join(lambdaDistPath, 'cleanup-invite-users'),
+    })
+    createProjectorFunction(this, {
+      stage,
+      table,
+      deadLetterQueue,
+      realtimeHttpHost,
+      realtimeApiArn,
+      codePath: path.join(lambdaDistPath, 'projector'),
     })
     const authorizerFunction = createAuthorizerFunction(this, {
       stage,

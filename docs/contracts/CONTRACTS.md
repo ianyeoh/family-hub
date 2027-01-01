@@ -623,6 +623,8 @@ createSharedDocument({ docId, clock, actor, state? }): SharedDocument
 
 Projectors: `type DocumentProjector = (input: { householdId: HouseholdId; docId: string; before: SharedDocument; after: SharedDocument; update: Uint8Array }) => TransactWriteItem[]`. The append path holds no document, so projectors run outside it, from the `UPD#` stream (issue #185). FH-42 registers the `lst_` projector (`LIST#.openItemCount`); FH-70 registers the `cal` projector (`EVT#`, `RECUR#`, reminders).
 
+The `projector` Lambda (issue #185, `family-hub-dev-projector`) reads the table stream with batch size 1, an `INSERT` filter on `sk` beginning `UPD#`, 3 retry attempts, a 1-hour record age limit and the jobs dead-letter queue as failure destination. For each update it loads the snapshot and the tail up to `seq - 1` (`before`), applies the update (`after`), runs the registered projectors in one transaction, and publishes `entity.changed` for a list when `openItemCount` changed. A projector returns items without `TableName`; the runner adds it. For `cal` it then runs `checkDocumentInvariants({ after })` (`packages/core/src/documents/`). On an `end_before_start` violation it logs `warn` with ids and `code`, reloads the current document, and appends one compensating update per still-broken event as client `cli_worker` with `by: null`, then publishes `doc.update`. The repair restores the previous value of each of `startUtc`, `endUtc`, `startDate`, `endDate` that the checked update changed. When no valid previous value exists (a new event, or an all-day switch) it sets `endUtc` to one hour after `startUtc`, or `endDate` to `startDate`.
+
 Documents (DECIDED):
 
 | Document | `docId` | One document is | Writers |

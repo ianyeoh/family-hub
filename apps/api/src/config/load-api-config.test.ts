@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { loadApiConfig, loadAuthorizerConfig, loadWorkerConfig } from './load-api-config'
+import {
+  loadApiConfig,
+  loadAuthorizerConfig,
+  loadProjectorConfig,
+  loadWorkerConfig,
+} from './load-api-config'
 
 const VALID_ENV = {
   FH_STAGE: 'dev',
@@ -77,6 +82,28 @@ describe('loadWorkerConfig', () => {
   it('names every missing variable in one error', () => {
     expect(() => loadWorkerConfig({})).toThrow(
       /FH_TABLE_NAME, FH_JOBS_QUEUE_URL, FH_REALTIME_HTTP_ENDPOINT, AWS_REGION/,
+    )
+  })
+})
+
+describe('loadProjectorConfig', () => {
+  it('reads the table, region and realtime endpoint', () => {
+    expect(
+      loadProjectorConfig({
+        FH_TABLE_NAME: 'family-hub-dev-main',
+        FH_REALTIME_HTTP_ENDPOINT: 'events.example.com',
+        AWS_REGION: 'us-east-1',
+      }),
+    ).toEqual({
+      tableName: 'family-hub-dev-main',
+      region: 'us-east-1',
+      realtimeHttpEndpoint: 'events.example.com',
+    })
+  })
+
+  it('names every missing variable', () => {
+    expect(() => loadProjectorConfig({})).toThrow(
+      /FH_TABLE_NAME, FH_REALTIME_HTTP_ENDPOINT, AWS_REGION/,
     )
   })
 })

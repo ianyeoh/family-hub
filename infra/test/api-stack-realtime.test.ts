@@ -20,15 +20,16 @@ describe('FH-50 api realtime publish', () => {
     expect(policy).toContain('/channelNamespace/household"')
   })
 
-  it('grants the publish action to the api and worker roles only', () => {
+  it('grants the publish action to the api, worker and projector roles only', () => {
     const { template } = buildApiStack()
     const granted = Object.entries(template.findResources('AWS::IAM::Policy'))
       .filter(([, policy]) => JSON.stringify(policy).includes(PUBLISH))
       .map(([logicalId]) => logicalId)
 
-    expect(granted).toHaveLength(2)
+    expect(granted).toHaveLength(3)
     expect(granted.some((id) => id.startsWith('ApiRole'))).toBe(true)
     expect(granted.some((id) => id.startsWith('WorkerRole'))).toBe(true)
+    expect(granted.some((id) => id.startsWith('ProjectorRole'))).toBe(true)
   })
 
   it('has no IAM statement with a * action', () => {
