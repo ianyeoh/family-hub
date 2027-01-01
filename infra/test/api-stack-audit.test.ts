@@ -42,11 +42,16 @@ describe('F78 audit function', () => {
     expect(mapping['BisectBatchOnFunctionError']).toBe(true)
   })
 
-  it('filters the audit stream source on inserted UPD# items', () => {
-    const filter = JSON.stringify(auditMapping()['FilterCriteria'])
+  it('filters the audit stream source on inserted UPD# items only', () => {
+    const pattern = {
+      eventName: ['INSERT'],
+      dynamodb: { Keys: { sk: { S: [{ prefix: 'UPD#' }] } } },
+    }
 
-    expect(filter).toContain('UPD#')
-    expect(filter).toContain('INSERT')
+    buildApiStack().template.hasResourceProperties('AWS::Lambda::EventSourceMapping', {
+      BatchSize: AUDIT_BATCH_SIZE,
+      FilterCriteria: { Filters: [{ Pattern: JSON.stringify(pattern) }] },
+    })
   })
 
   it('sets no failure destination on the audit stream source', () => {
