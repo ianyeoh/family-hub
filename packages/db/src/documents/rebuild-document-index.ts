@@ -3,9 +3,9 @@ import { buildLiveRanges, knownClocks, type OriginRange } from '@family-hub/core
 import type { DbContext } from '../client/db-context'
 import { originRangeKey, originRangePrefix } from '../keys/origin-range-key'
 import { mapOriginRange, toOriginRangeItem } from '../mappers/origin-range-mapper'
-import type { Item } from '../mappers/item-fields'
 import { queryAll } from '../queries/query-all'
 import { inGroups } from './in-groups'
+import { planIndexWrites, type StoredIndex } from './plan-index-writes'
 import { setItemTtl } from './set-item-ttl'
 
 const BATCH_SIZE = 25
@@ -18,18 +18,6 @@ export interface IndexRebuild {
 }
 
 type WriteRequests = NonNullable<ConstructorParameters<typeof BatchWriteCommand>[0]['RequestItems']>
-
-function isSame(left: OriginRange, right: OriginRange): boolean {
-  return (
-    left.client === right.client &&
-    left.clock === right.clock &&
-    left.length === right.length &&
-    left.eventId === right.eventId &&
-    left.owner === right.owner &&
-    left.fields.length === right.fields.length &&
-    left.fields.every((field, index) => field === right.fields[index])
-  )
-}
 
 async function writeBatch(ctx: DbContext, requests: WriteRequests[string]): Promise<void> {
   let pending = requests
@@ -79,30 +67,21 @@ export async function rebuildDocumentIndex(
     },
     ConsistentRead: true,
   })
-  const current = new Map<string, { item: Item; range: OriginRange }>()
+  const current: StoredIndex = new Map()
   for (const item of stored) current.set(String(item['sk']), { item, range: mapOriginRange(item) })
   const live = buildLiveRanges(
     state,
     [...current.values()].map((entry) => entry.range),
   )
-  const liveKeys = new Set<string>()
-  const missing: OriginRange[] = []
-  for (const range of live) {
-    const key = originRangeKey(target.householdId, target.docId, range.client, range.clock).sk
-    liveKeys.add(key)
-    const found = current.get(key)
-    if (!found || found.item['ttl'] !== undefined || !isSame(found.range, range)) {
-      missing.push(range)
-    }
-  }
+  const { toWrite, keptKeys } = planIndexWrites(target, current, live)
   const known = knownClocks(state)
   const replaced = [...current.entries()].filter(
     ([key, { item, range }]) =>
-      !liveKeys.has(key) &&
+      !keptKeys.has(key) &&
       item['ttl'] === undefined &&
       range.clock + range.length <= (known.get(range.client) ?? 0),
   )
-  await writeRanges(ctx, target, missing)
+  await writeRanges(ctx, target, toWrite)
   await inGroups(replaced, ([, { item }]) => setItemTtl(ctx, item, ttl))
-  return { rangesWritten: missing.length, rangesExpired: replaced.length }
+  return { rangesWritten: toWrite.length, rangesExpired: replaced.length }
 }

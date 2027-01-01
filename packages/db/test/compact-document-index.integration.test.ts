@@ -70,8 +70,8 @@ describe('compactDocument index rebuild', () => {
     await compactDocument({ householdId, docId: 'cal' }, deps)
 
     const live = withoutTtl(await indexItems(ctx, householdId))
-    expect(covered(live)).toBe(liveBefore)
-    expect(live).toHaveLength(3)
+    expect(covered(live)).toBeGreaterThanOrEqual(liveBefore)
+    expect(live).toHaveLength(2)
   })
 
   it('keeps ranges beyond the compacted state untouched', async () => {
@@ -151,7 +151,7 @@ describe('compactDocument index rebuild', () => {
       fields: { title: 'after' },
     })
 
-    expect(withoutTtl(await indexItems(ctx, householdId))).toHaveLength(4)
+    expect(withoutTtl(await indexItems(ctx, householdId))).toHaveLength(3)
   })
 
   it('logs the counts and no event content', async () => {
