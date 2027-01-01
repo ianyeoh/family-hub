@@ -1,3 +1,13 @@
+import {
+  cognitoError,
+  cognitoResponse,
+  ISSUER,
+  makeJwt,
+  readAuthParameter,
+  readBody,
+  readTarget,
+} from './fake-cognito-wire'
+
 export type FakeUserOutcome =
   'ok' | 'wrong' | 'locked' | 'newPassword' | 'tempExpired' | 'unavailable'
 
@@ -10,46 +20,9 @@ export type FakeCognito = {
   setRevoke: (outcome: 'ok' | 'offline') => void
   setChangePassword: (outcome: 'ok' | 'wrong') => void
   setAccessTtlSeconds: (seconds: number) => void
-}
-
-const ISSUER = 'https://cognito-idp.us-east-1.amazonaws.com/us-east-1_test'
-
-function encode(value: unknown): string {
-  return btoa(JSON.stringify(value)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
-}
-
-function makeJwt(payload: Record<string, unknown>): string {
-  return `${encode({ alg: 'none' })}.${encode(payload)}.signature`
-}
-
-function cognitoResponse(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/x-amz-json-1.1' },
-  })
-}
-
-function cognitoError(type: string, message: string, status = 400): Response {
-  return cognitoResponse(status, { __type: type, message })
-}
-
-function readBody(init: RequestInit): Record<string, unknown> {
-  const parsed: unknown = JSON.parse(typeof init.body === 'string' ? init.body : '{}')
-  return typeof parsed === 'object' && parsed !== null
-    ? Object.fromEntries(Object.entries(parsed))
-    : {}
-}
-
-function readTarget(init: RequestInit): string {
-  const headers = new Headers(init.headers)
-  return headers.get('X-Amz-Target')?.split('.')[1] ?? ''
-}
-
-function readAuthParameter(body: Record<string, unknown>, field: string): string {
-  const parameters: unknown = body['AuthParameters'] ?? body['ChallengeResponses']
-  if (typeof parameters !== 'object' || parameters === null) return ''
-  const value: unknown = Reflect.get(parameters, field)
-  return typeof value === 'string' ? value : ''
+  rotateRefreshTokens: () => void
+  holdRefreshResponses: (count: number) => void
+  releaseRefreshResponse: (index: number) => void
 }
 
 export function createFakeCognito(
@@ -62,10 +35,20 @@ export function createFakeCognito(
   let changePasswordOutcome: 'ok' | 'wrong' = 'ok'
   let accessTtlSeconds = 3600
   let counter = 0
+  let rotating = false
+  let holdCount = 0
+  let currentRefresh = ''
+  let rotations = 0
+  const held: (() => void)[] = []
   let pendingUsername = ''
 
-  function tokens(username: string, withRefresh: boolean): Response {
+  function tokens(
+    username: string,
+    withRefresh: boolean,
+    refreshToken = `refresh-${username}`,
+  ): Response {
     counter += 1
+    if (withRefresh) currentRefresh = refreshToken
     const issuedAt = nowSeconds()
     const common = {
       sub: `sub-${username}`,
@@ -89,7 +72,7 @@ export function createFakeCognito(
           aud: 'client',
           token_use: 'id',
         }),
-        ...(withRefresh ? { RefreshToken: `refresh-${username}` } : {}),
+        ...(withRefresh ? { RefreshToken: refreshToken } : {}),
         ExpiresIn: accessTtlSeconds,
         TokenType: 'Bearer',
       },
@@ -137,18 +120,23 @@ export function createFakeCognito(
     return tokens(username, true)
   }
 
-  function refresh(): Response {
+  function refresh(body: Record<string, unknown>): Response {
     if (refreshOutcome === 'revoked')
       return cognitoError('NotAuthorizedException', 'Refresh Token has been revoked')
     if (refreshOutcome === 'unavailable')
       return cognitoError('InternalErrorException', 'Internal error', 500)
-    return tokens(pendingUsername || 'mia', false)
+    const username = pendingUsername || 'mia'
+    if (!rotating) return tokens(username, false)
+    if (body['RefreshToken'] !== currentRefresh)
+      return cognitoError('NotAuthorizedException', 'Refresh Token has been revoked')
+    rotations += 1
+    return tokens(username, true, `refresh-${username}-${String(rotations)}`)
   }
 
   function handle(target: string, body: Record<string, unknown>): Response {
     if (target === 'InitiateAuth') return startSignIn(readAuthParameter(body, 'USERNAME'))
     if (target === 'RespondToAuthChallenge') return respond(body)
-    if (target === 'GetTokensFromRefreshToken') return refresh()
+    if (target === 'GetTokensFromRefreshToken') return refresh(body)
     if (target === 'ChangePassword') {
       return changePasswordOutcome === 'wrong'
         ? cognitoError('NotAuthorizedException', 'Incorrect username or password.')
@@ -169,7 +157,16 @@ export function createFakeCognito(
       if (target === 'RevokeToken' && revokeOutcome === 'offline') {
         return Promise.reject(new TypeError('Failed to fetch'))
       }
-      return Promise.resolve(handle(target, body))
+      const response = handle(target, body)
+      if (target === 'GetTokensFromRefreshToken' && holdCount > 0) {
+        holdCount -= 1
+        return new Promise((resolve) => {
+          held.push(() => {
+            resolve(response)
+          })
+        })
+      }
+      return Promise.resolve(response)
     },
     setRefresh: (outcome) => {
       refreshOutcome = outcome
@@ -182,6 +179,15 @@ export function createFakeCognito(
     },
     setAccessTtlSeconds: (seconds) => {
       accessTtlSeconds = seconds
+    },
+    rotateRefreshTokens: () => {
+      rotating = true
+    },
+    holdRefreshResponses: (count) => {
+      holdCount = count
+    },
+    releaseRefreshResponse: (index) => {
+      held[index]?.()
     },
   }
   return fake

@@ -60,6 +60,7 @@ export class AuthStack extends Stack {
       accessTokenValidity: Duration.hours(1),
       idTokenValidity: Duration.hours(1),
       refreshTokenValidity: Duration.days(30),
+      refreshTokenRotationGracePeriod: Duration.seconds(10),
       authSessionValidity: Duration.minutes(5),
       preventUserExistenceErrors: true,
       enableTokenRevocation: true,
