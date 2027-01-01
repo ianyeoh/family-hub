@@ -23,7 +23,7 @@ describe('FH-37 api stack permissions', () => {
   it('grants no managed policy and no principal other than lambda', () => {
     const roles = resourcesOf(build().template, 'AWS::IAM::Role')
 
-    expect(roles).toHaveLength(6)
+    expect(roles).toHaveLength(7)
     for (const role of roles) {
       expect(role.properties.ManagedPolicyArns).toBeUndefined()
       expect(JSON.stringify(role.properties.AssumeRolePolicyDocument)).not.toContain('"AWS"')
