@@ -12,7 +12,8 @@ Single column, one task per screen, drill-down navigation.
 - A section is a heading and a divider, never a second column.
 - Form width is capped at 40 rem. A list width is capped at 44 rem. The column sits at the left edge of the content area, under the page title, at every size.
 - A sign-in, join or set-up screen is one centred card, 28 rem wide on desktop and 36 rem on a touch tablet. On a phone the card drops its border and fills the width.
-- The primary action sits bottom right of the form on tablet and desktop and is full width at the bottom of the form on a phone, on every form including the join profile step and the event form. Cancel and the primary action stay on one row on tablet and desktop. The top bar never holds Save. The sign-in card keeps its full-width button.
+- The primary action sits bottom right of the form on tablet and desktop and is full width at the bottom of the form on a phone, on every form including the join profile step and the event form. Cancel and the primary action stay on one row on tablet and desktop. The top bar never holds Save.
+- Sign-in card screens (U1, U4 sign in and create account) keep a full-width button. All other forms put the primary action bottom right on tablet and desktop.
 
 ## Sizes
 
@@ -66,5 +67,5 @@ The picker is one column: the colour area, the hue slider, a full-width Hex fiel
 | U11 lists | One column list, capped at 44 rem at every size |
 | U12 one list | One column list, back link to Lists |
 | U13 connect a calendar | One column, 40 rem |
-| U23 calendar feeds | Feed list, then one screen per feed |
-| U6 today | Agenda, then the lists panel below it, one column |
+| U23 calendar feeds | Feed list, then one screen per feed. Copy link sits below the link field at every size |
+| U6 today | Agenda, then the Groceries panel below it, one column at every width. On a touch tablet the week strip and all but two list rows drop so the screen fits. On the wall tier the panel is a chip in the footer |
