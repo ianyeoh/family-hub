@@ -137,6 +137,7 @@ export {
 } from './documents/document-rules'
 export {
   CATCH_UP_PAGE_MAX_BYTES,
+  STATE_RESPONSE_MAX_BYTES,
   DOCUMENT_UPDATES_PER_MINUTE,
   MAX_TRANSACTION_ITEMS,
   MAX_UPDATE_BYTES,

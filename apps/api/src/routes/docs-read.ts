@@ -1,5 +1,7 @@
 import {
   AppError,
+  CATCH_UP_PAGE_MAX_BYTES,
+  STATE_RESPONSE_MAX_BYTES,
   DocumentUpdatesQuerySchema,
   type DocumentStateResponse,
   type DocumentUpdatesResponse,
@@ -31,21 +33,34 @@ async function authorize(
   return { householdId, docId }
 }
 
+interface Target {
+  householdId: string
+  docId: string
+}
+
 async function pageAfter(
   dbContext: DbContext,
-  target: { householdId: string; docId: string },
+  target: Target,
   after: number,
+  meta: { seq: number; snapshotSeq: number },
+  maxBytes: number,
 ): Promise<DocumentUpdatesResponse> {
-  const meta = await getDocumentMeta(dbContext, target.householdId, target.docId)
-  const seq = meta?.seq ?? 0
-  const snapshotSeq = meta?.snapshotSeq ?? 0
   const stored = await listDocumentUpdates(dbContext, target.householdId, {
     docId: target.docId,
-    afterSeq: Math.max(after, snapshotSeq),
+    afterSeq: Math.max(after, meta.snapshotSeq),
     limit: PAGE_MAX_UPDATES,
+    maxBytes,
   })
   const updates = stored.map((entry) => ({ seq: entry.seq, update: toBase64(entry.update) }))
-  return { seq, snapshotSeq, updates }
+  return { seq: meta.seq, snapshotSeq: meta.snapshotSeq, updates }
+}
+
+async function metaOf(
+  dbContext: DbContext,
+  target: Target,
+): Promise<{ seq: number; snapshotSeq: number }> {
+  const meta = await getDocumentMeta(dbContext, target.householdId, target.docId)
+  return { seq: meta?.seq ?? 0, snapshotSeq: meta?.snapshotSeq ?? 0 }
 }
 
 export function docsReadRoutes(dependencies: { dbContext: DbContext }): Hono<AppEnv> {
@@ -53,25 +68,31 @@ export function docsReadRoutes(dependencies: { dbContext: DbContext }): Hono<App
   const routes = new Hono<AppEnv>()
   routes.get('/docs/:docId', async (c) => {
     const target = await authorize(c, dbContext)
-    const page = await pageAfter(dbContext, target, 0)
+    const meta = await metaOf(dbContext, target)
     const bytes =
-      page.snapshotSeq === 0
+      meta.snapshotSeq === 0
         ? null
         : await readDocumentSnapshot(dbContext, target.householdId, {
             docId: target.docId,
-            snapshotSeq: page.snapshotSeq,
+            snapshotSeq: meta.snapshotSeq,
           })
-    const response: DocumentStateResponse = {
-      docId: target.docId,
-      ...page,
-      snapshot: bytes === null ? null : toBase64(bytes),
-    }
+    const snapshot = bytes === null ? null : toBase64(bytes)
+    const room = STATE_RESPONSE_MAX_BYTES - (snapshot?.length ?? 0)
+    const page = await pageAfter(
+      dbContext,
+      target,
+      0,
+      meta,
+      Math.min(CATCH_UP_PAGE_MAX_BYTES, room),
+    )
+    const response: DocumentStateResponse = { docId: target.docId, ...page, snapshot }
     return c.json(response)
   })
   routes.get('/docs/:docId/updates', async (c) => {
     const target = await authorize(c, dbContext)
     const { after } = DocumentUpdatesQuerySchema.parse({ after: c.req.query('after') })
-    return c.json(await pageAfter(dbContext, target, after))
+    const meta = await metaOf(dbContext, target)
+    return c.json(await pageAfter(dbContext, target, after, meta, CATCH_UP_PAGE_MAX_BYTES))
   })
   return routes
 }
