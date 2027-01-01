@@ -34,3 +34,11 @@ The api role can read, write and delete any object in the documents bucket and n
 Invite accounts (issue #148) need four Cognito actions in the api role: `cognito-idp:AdminCreateUser` and `cognito-idp:AdminSetUserPassword` (`join`), `cognito-idp:AdminGetUser` (revoke, `accept` step 7 and the cleanup of #197) and `cognito-idp:AdminDeleteUser` (a lost claim, revoke, an orphan login at `accept`).
 
 The statement names the four actions and one resource, the user pool ARN from the auth stack. It holds no wildcard, so it needs no suppression. `ListUsers` is not granted: every lookup is `AdminGetUser` on a stored or verified username. `AdminUserGlobalSignOut` is not part of this change (#149). The api function timeout stays at 10 seconds, under the 5 minutes the pending-claim cleanup relies on.
+
+## Daily snapshot copies (issue #79)
+
+The worker writes one gzip copy of each document snapshot per day to `<household id>/docs/<document id>/daily/<yyyy-MM-dd>.bin` and tags it `retention=daily`. Its role holds `s3:PutObject` and `s3:PutObjectTagging` on `<bucket ARN>/*/docs/*/daily/*` and nothing else on S3. The resource has wildcards in the middle of the ARN, so `AwsSolutions-IAM5` is suppressed on the worker role with the reason in the code. A bucket lifecycle rule expires objects tagged `retention=daily` after 30 days.
+
+The worker signs the S3 request with SigV4 through `@smithy/signature-v4`, as the realtime publisher does for AppSync, so no S3 client dependency is added.
+
+The `daily-snapshots` function scans the table and sends messages to the jobs queue. Its role holds `dynamodb:Scan` on the table ARN and `sqs:SendMessage` on the jobs queue ARN, with no wildcard.

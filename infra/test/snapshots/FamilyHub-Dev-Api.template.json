@@ -509,6 +509,16 @@
             "Value": "dev"
           }
         ]
+      },
+      "Metadata": {
+        "cdk_nag": {
+          "rules_to_suppress": [
+            {
+              "id": "AwsSolutions-IAM5",
+              "reason": "Daily copies sit under <household>/docs/<document>/daily/, so the object ARN holds wildcards. See docs/adr/0021-cdk-nag-suppressions-api.md."
+            }
+          ]
+        }
       }
     },
     "WorkerRoleDefaultPolicy1750E153": {
@@ -559,6 +569,24 @@
             },
             {
               "Action": [
+                "s3:PutObject",
+                "s3:PutObjectTagging"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputFnGetAttDocumentsBucket9EC9DEB9ArnEA5095A7"
+                    },
+                    "/*/docs/*/daily/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
                 "sqs:ReceiveMessage",
                 "sqs:ChangeMessageVisibility",
                 "sqs:GetQueueUrl",
@@ -582,6 +610,16 @@
             "Ref": "WorkerRole8DD27D41"
           }
         ]
+      },
+      "Metadata": {
+        "cdk_nag": {
+          "rules_to_suppress": [
+            {
+              "id": "AwsSolutions-IAM5",
+              "reason": "Daily copies sit under <household>/docs/<document>/daily/, so the object ARN holds wildcards. See docs/adr/0021-cdk-nag-suppressions-api.md."
+            }
+          ]
+        }
       }
     },
     "WorkerFunctionACE6A4B0": {
@@ -601,6 +639,9 @@
             },
             "FH_TABLE_NAME": {
               "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputRefMainTable74195DAB4503BD7E"
+            },
+            "FH_DOCUMENTS_BUCKET": {
+              "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputRefDocumentsBucket9EC9DEB9131399C0"
             },
             "FH_REALTIME_HTTP_ENDPOINT": {
               "Fn::ImportValue": "FamilyHub-Dev-Realtime:ExportsOutputFnGetAttEventApiE141E6C0DnsHttp69EA43D9"
@@ -689,6 +730,246 @@
             "Value": "dev"
           }
         ]
+      }
+    },
+    "DailySnapshotsLogGroup68C28298": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/family-hub-dev-daily-snapshots",
+        "RetentionInDays": 30,
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "DailySnapshotsRoleFB61CEA8": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      }
+    },
+    "DailySnapshotsRoleDefaultPolicy914A57E4": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "DailySnapshotsLogGroup68C28298",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": "dynamodb:Scan",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputFnGetAttMainTable74195DABArnE0EC388B"
+              }
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "JobsQueue86ED6666",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "DailySnapshotsRoleDefaultPolicy914A57E4",
+        "Roles": [
+          {
+            "Ref": "DailySnapshotsRoleFB61CEA8"
+          }
+        ]
+      }
+    },
+    "DailySnapshotsFunctionED4CBCCD": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-072583796945-us-east-1",
+          "S3Key": "f0d80b90e9b84c67e4c41d83216479bed3bee74fb44360885cb3755fc0d57be6.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "FH_TABLE_NAME": {
+              "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputRefMainTable74195DAB4503BD7E"
+            },
+            "FH_JOBS_QUEUE_URL": {
+              "Ref": "JobsQueue86ED6666"
+            }
+          }
+        },
+        "FunctionName": "family-hub-dev-daily-snapshots",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "DailySnapshotsLogGroup68C28298"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "DailySnapshotsRoleFB61CEA8",
+            "Arn"
+          ]
+        },
+        "Runtime": "nodejs26.x",
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ],
+        "Timeout": 60
+      },
+      "DependsOn": [
+        "DailySnapshotsRoleDefaultPolicy914A57E4",
+        "DailySnapshotsRoleFB61CEA8"
+      ]
+    },
+    "DailySnapshotsSchedule2C7AC3F1": {
+      "Type": "AWS::Events::Rule",
+      "Properties": {
+        "Name": "family-hub-dev-daily-snapshots",
+        "ScheduleExpression": "rate(1 day)",
+        "State": "ENABLED",
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ],
+        "Targets": [
+          {
+            "Arn": {
+              "Fn::GetAtt": [
+                "DailySnapshotsFunctionED4CBCCD",
+                "Arn"
+              ]
+            },
+            "Id": "Target0"
+          }
+        ]
+      }
+    },
+    "DailySnapshotsScheduleAllowEventRuleFamilyHubDevApiDailySnapshotsFunction46A7924BC68FC6C8": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "DailySnapshotsFunctionED4CBCCD",
+            "Arn"
+          ]
+        },
+        "Principal": "events.amazonaws.com",
+        "SourceArn": {
+          "Fn::GetAtt": [
+            "DailySnapshotsSchedule2C7AC3F1",
+            "Arn"
+          ]
+        }
       }
     },
     "CleanupLogGroupC64EFC81": {

@@ -69,6 +69,7 @@ describe('loadWorkerConfig', () => {
         FH_TABLE_NAME: 'family-hub-dev-main',
         FH_JOBS_QUEUE_URL: 'https://queue',
         FH_REALTIME_HTTP_ENDPOINT: 'events.example.com',
+        FH_DOCUMENTS_BUCKET: 'documents',
         AWS_REGION: 'us-east-1',
       }),
     ).toEqual({
@@ -76,12 +77,13 @@ describe('loadWorkerConfig', () => {
       region: 'us-east-1',
       jobsQueueUrl: 'https://queue',
       realtimeHttpEndpoint: 'events.example.com',
+      documentsBucket: 'documents',
     })
   })
 
   it('names every missing variable in one error', () => {
     expect(() => loadWorkerConfig({})).toThrow(
-      /FH_TABLE_NAME, FH_JOBS_QUEUE_URL, FH_REALTIME_HTTP_ENDPOINT, AWS_REGION/,
+      /FH_TABLE_NAME, FH_JOBS_QUEUE_URL, FH_REALTIME_HTTP_ENDPOINT, FH_DOCUMENTS_BUCKET, AWS_REGION/,
     )
   })
 })

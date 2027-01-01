@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AppError, InvalidEntityIdError } from '@family-hub/core'
-import { documentKey } from './document-key'
+import { documentKey, documentTargetOf } from './document-key'
 import { listKey } from './list-key'
 import { originRangeKey } from './origin-range-key'
 import { rateLimitKey } from './rate-limit-key'
@@ -10,6 +10,12 @@ const ULID = '01HZX3K9M2Q7R8S5T6V0W1XY2Z'
 const HH = `hh_${ULID}`
 const LIST = `lst_${ULID}`
 const MEMBER = `mem_${ULID}`
+
+describe('documentTargetOf', () => {
+  it.each(['cal', LIST])('reads the household and document ids of the key of %s', (docId) => {
+    expect(documentTargetOf(documentKey(HH, docId))).toEqual({ householdId: HH, docId })
+  })
+})
 
 describe('documentKey', () => {
   it.each([

@@ -1,5 +1,6 @@
-import { createDbContext, compactDocument } from '@family-hub/db'
+import { createDbContext, compactDocument, copyDailySnapshot } from '@family-hub/db'
 import { loadWorkerConfig } from '../config/load-api-config'
+import { createObjectWriter } from '../jobs/create-object-writer'
 import { handleDocCompactJob } from '../jobs/doc-compact'
 import { createWorkerHandler } from '../jobs/worker'
 import { createLambdaPublishers } from '../realtime/create-lambda-publishers'
@@ -15,6 +16,7 @@ const { publishDocCompacted } = createLambdaPublishers({
   writeLog,
 })
 const clock = { now: (): string => new Date().toISOString() }
+const putObject = createObjectWriter({ region: config.region, bucket: config.documentsBucket })
 
 export const handler = createWorkerHandler({
   writeLog,
@@ -22,5 +24,7 @@ export const handler = createWorkerHandler({
     handleDocCompactJob(message, {
       compact: (target) => compactDocument(target, { ctx: dbContext, clock, writeLog }),
       publishDocCompacted,
+      copyDailySnapshot: (target) => copyDailySnapshot(target, { ctx: dbContext, putObject }),
+      clock,
     }),
 })

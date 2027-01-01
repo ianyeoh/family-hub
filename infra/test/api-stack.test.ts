@@ -54,7 +54,7 @@ describe('FH-37 api stack', () => {
   it('keeps logs 30 days', () => {
     const { template } = build()
 
-    template.resourceCountIs('AWS::Logs::LogGroup', 7)
+    template.resourceCountIs('AWS::Logs::LogGroup', 8)
     for (const group of resourcesOf(template, 'AWS::Logs::LogGroup')) {
       expect(group.properties.RetentionInDays).toBe(30)
     }
@@ -147,6 +147,7 @@ describe('FH-37 api stack', () => {
     expect(principals).toEqual([
       'apigateway.amazonaws.com',
       'apigateway.amazonaws.com',
+      'events.amazonaws.com',
       'events.amazonaws.com',
     ])
     for (const permission of permissions) expect(permission.properties.SourceArn).toBeDefined()

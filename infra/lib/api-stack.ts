@@ -24,6 +24,7 @@ import { createAlarmTopic } from './alarm-topic'
 import { createApiFunction } from './api-function'
 import { createAuthorizerFunction } from './authorizer-function'
 import { createCleanupFunction } from './cleanup-function'
+import { createDailySnapshotsFunction } from './daily-snapshots-function'
 import { createLogGroup } from './lambda-support'
 import { createAuditFunction } from './audit-function'
 import { createProjectorFunction } from './projector-function'
@@ -81,9 +82,16 @@ export class ApiStack extends Stack {
       stage,
       table,
       jobsQueue,
+      documentsBucket,
       realtimeHttpHost,
       realtimeApiArn,
       codePath: path.join(lambdaDistPath, 'worker'),
+    })
+    createDailySnapshotsFunction(this, {
+      stage,
+      table,
+      jobsQueue,
+      codePath: path.join(lambdaDistPath, 'daily-snapshots'),
     })
     const cleanupFunction = createCleanupFunction(this, {
       stage,
