@@ -11,7 +11,7 @@ Single column, one task per screen, drill-down navigation.
 - A screen does not carry an aside. Something that needs a second panel gets its own screen or moves behind a row that opens it.
 - A section is a heading and a divider, never a second column.
 - Form width is capped at 40 rem. A list, detail or settings column is capped at 44 rem (704 px, `--column`). On tablet and desktop the page title and the column are centred together in the content area, like Todoist, Apple Reminders and AnyList. The column is full width only on a phone. Today and the Calendar week keep their own layout.
-- A sign-in, join or set-up screen is one centred card, 28 rem wide on desktop and 36 rem on a touch tablet. On a phone the card drops its border and fills the width.
+- A sign-in, join or set-up screen is one centred card, 30 rem (480 px) wide on desktop and 36 rem (576 px) on a tablet. On a phone the card drops its border and fills the width.
 - The primary action sits bottom right of the form on tablet and desktop and is full width at the bottom of the form on a phone, on every form including the join profile step and the event form. Cancel and the primary action stay on one row on tablet and desktop. The top bar never holds Save.
 - Sign-in card screens (U1, U4 sign in and create account) keep a full-width button. All other forms put the primary action bottom right on tablet and desktop.
 
@@ -37,7 +37,7 @@ One scale, in `tokens.css`. Screens use these tokens and not raw pixel values.
 | Size | Content | Primary action |
 |---|---|---|
 | Phone, below 700 px | One column, full width, scrolls | Full width, at the bottom of the form |
-| Tablet, 700 px and up | One column, capped, left under the title | Bottom right of the form, on one row with Cancel |
+| Tablet, 700 px and up | One column, capped, centred with the title | Bottom right of the form, on one row with Cancel |
 | Desktop, 1240 px and up | Same column beside the side nav | Bottom right of the form |
 
 ## Allowed inside a row
@@ -79,7 +79,7 @@ The picker is one column: the colour area, the hue slider, a full-width Hex fiel
 |---|---|
 | U1 sign in | One centred card |
 | U2 create household | One centred card, step bar above the title at every size |
-| U3 people | People list, then one edit screen per person |
+| U3 people | People list, then one edit screen per person. On a phone the add and edit form has no border and no card padding: fields sit on the page edge, full width |
 | U4 join by invite | One centred card |
 | U8 calendar | Day list, week and month. Week is one column: each day is one row and its events stack at full row width, never two cards side by side. `tablet.png` is the hand tablet, `wall.png` the wall tier. The rail shows no People key |
 | U9 event form | One column of icon rows. Rows shrink to the card at 320 px, with no sideways scroll |
@@ -87,7 +87,7 @@ The picker is one column: the colour area, the hue slider, a full-width Hex fiel
 | U12 one list | One column list, back link to Lists |
 | U13 connect a calendar | One column, 40 rem |
 | U23 calendar feeds | Feed list, then one screen per feed. Copy link sits below the link field at every size. Fields, buttons and the Subscribe segments fit inside the card at 320 px |
-| U5 set up this tablet | Title, then one card with the screen name field. Use as household screen is bottom right on tablet and desktop, full width on a phone. No explainer list |
+| U5 set up this tablet | Title, then one centred card with the screen name field. Use as household screen is bottom right on tablet and desktop, full width on a phone. No explainer list |
 | U10 event detail | One column of detail rows, capped at 44 rem, Delete event at the end |
 | U15 settings | One column list, capped at 44 rem. The PIN dialog is one column, 40 rem, and the six PIN boxes shrink to fit at 320 px |
 | U18 reminder alerts | One column, 44 rem: This phone, Your reminders, Missed reminders. Quiet hours From and To stack. No explainer lines |
