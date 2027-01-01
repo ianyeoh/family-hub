@@ -1,0 +1,180 @@
+import * as Y from 'yjs'
+import { describe, expect, it } from 'vitest'
+import { toEventId } from '../domain/event-id'
+import { buildCalendarEvent } from '../testing/build-calendar-event'
+import { adult, child, create, eventId, indexOf, noExisting } from '../testing/check-fixtures'
+import { forgeUpdate } from '../testing/forge-update'
+import { MEMBER_A, MEMBER_B, openCopy } from '../testing/document-copies'
+import {
+  checkDocumentChange,
+  type CheckDocumentChangeResult,
+  type DocumentPrincipal,
+  type OriginRange,
+} from './check-document-change'
+import { eventEntry, rawChange } from './raw-document-edit'
+import type { SharedDocument } from './shared-document'
+
+const OTHER_ID = toEventId('evt_01HZX3K9M2Q7R8S5T6V0W1XY2B')
+
+function check(
+  who: DocumentPrincipal,
+  update: Uint8Array,
+  ranges: OriginRange[],
+): Promise<CheckDocumentChangeResult> {
+  return checkDocumentChange({
+    principal: who,
+    update,
+    lookupOrigins: indexOf(ranges),
+    lookupExisting: noExisting,
+  })
+}
+
+async function twoEvents(): Promise<{ doc: SharedDocument; ranges: OriginRange[] }> {
+  const doc = openCopy('cal', 'cli_a', MEMBER_A)
+  const adults = await create(doc, adult, { kind: 'event.create', event: buildCalendarEvent() })
+  const childs = await create(doc, child, {
+    kind: 'event.create',
+    event: buildCalendarEvent({ id: OTHER_ID }),
+  })
+  return { doc, ranges: [...adults, ...childs] }
+}
+
+function titleId(ranges: OriginRange[], id: string): { client: number; clock: number } {
+  for (const range of ranges) {
+    const offset = range.fields.indexOf('title')
+    if (range.eventId === id && offset >= 0) {
+      return { client: range.client, clock: range.clock + offset }
+    }
+  }
+  throw new Error('no title range')
+}
+
+function editOwnTitle(doc: SharedDocument): Uint8Array {
+  return rawChange(doc, (raw) => {
+    raw.getMap<Y.Map<unknown>>('events').get(OTHER_ID)?.set('title', 'mine')
+  })
+}
+
+describe('F6 validate update: hostile shapes', () => {
+  it('accepts an honest edit of an own event', async () => {
+    const { doc, ranges } = await twoEvents()
+
+    const result = await check(child, editOwnTitle(doc), ranges)
+
+    expect(result.ok).toBe(true)
+  })
+
+  it('refuses a rightOrigin that points at another member’s event', async () => {
+    const { doc, ranges } = await twoEvents()
+    const foreign = titleId(ranges, eventId)
+    const update = forgeUpdate(editOwnTitle(doc), (item) => {
+      item.rightOrigin = Y.createID(foreign.client, foreign.clock)
+    })
+
+    const result = await check(child, update, ranges)
+
+    expect(result.ok).toBe(false)
+  })
+
+  it('refuses a rightOrigin that is not in the index', async () => {
+    const { doc, ranges } = await twoEvents()
+    const update = forgeUpdate(editOwnTitle(doc), (item) => {
+      item.rightOrigin = Y.createID(987654, 3)
+    })
+
+    const result = await check(child, update, ranges)
+
+    expect(result).toEqual({ ok: false, reason: 'unknown_origin' })
+  })
+
+  it('refuses a parent that disagrees with the origin', async () => {
+    const { doc, ranges } = await twoEvents()
+    const update = forgeUpdate(editOwnTitle(doc), (item) => {
+      item.parentSub = 'createdBy'
+    })
+
+    const result = await check(child, update, ranges)
+
+    expect(result).toEqual({ ok: false, reason: 'invalid_document' })
+  })
+
+  it('refuses a new key written into another member’s event', async () => {
+    const { doc, ranges } = await twoEvents()
+    const update = rawChange(doc, (raw) => {
+      eventEntry(raw).set('extra', 'x')
+    })
+
+    const result = await check(child, update, ranges)
+
+    expect(result).toEqual({ ok: false, reason: 'not_permitted' })
+  })
+})
+
+describe('F6 validate update: concurrent edits', () => {
+  it('accepts two edits of one field made from the same origin', async () => {
+    const { doc, ranges } = await twoEvents()
+    const first = rawChange(doc, (raw) => {
+      raw.getMap<Y.Map<unknown>>('events').get(OTHER_ID)?.set('title', 'one')
+    })
+    const second = rawChange(doc, (raw) => {
+      raw.getMap<Y.Map<unknown>>('events').get(OTHER_ID)?.set('title', 'two')
+    })
+
+    const a = await check(child, first, ranges)
+    const b = await check(child, second, ranges)
+
+    expect(a.ok && b.ok).toBe(true)
+    if (!a.ok || !b.ok) return
+    const kept = [...ranges, ...a.newRanges, ...b.newRanges]
+    const merged = new Y.Doc()
+    Y.applyUpdate(merged, doc.encodeState())
+    Y.applyUpdate(merged, first)
+    Y.applyUpdate(merged, second)
+    const winner = merged.getMap<Y.Map<unknown>>('events').get(OTHER_ID)?.get('title')
+    const later = rawChange(doc, (raw) => {
+      Y.applyUpdate(raw, first)
+      Y.applyUpdate(raw, second)
+      raw.getMap<Y.Map<unknown>>('events').get(OTHER_ID)?.set('title', 'three')
+    })
+    const third = await check(child, later, kept)
+    expect(winner === 'one' || winner === 'two').toBe(true)
+    expect(third.ok).toBe(true)
+    expect(kept.filter((range) => range.fields.includes('title')).length).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe('F6 validate update: re-assignment', () => {
+  function reassign(doc: SharedDocument): Uint8Array {
+    return rawChange(doc, (raw) => {
+      raw.getMap<Y.Map<unknown>>('events').get(OTHER_ID)?.set('memberId', MEMBER_A)
+    })
+  }
+
+  it('refuses a child changing memberId on an event it owns', async () => {
+    const { doc, ranges } = await twoEvents()
+
+    const result = await check(child, reassign(doc), ranges)
+
+    expect(result).toEqual({ ok: false, reason: 'not_permitted' })
+  })
+
+  it('lets an adult re-assign an event and reports the new owner for the index', async () => {
+    const { doc, ranges } = await twoEvents()
+
+    const result = await check(adult, reassign(doc), ranges)
+
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.reassigned).toEqual([{ eventId: OTHER_ID, owner: MEMBER_A }])
+    expect(result.newRanges.every((range) => range.owner === MEMBER_A)).toBe(true)
+  })
+
+  it('reports no re-assignment for an ordinary edit', async () => {
+    const { doc, ranges } = await twoEvents()
+
+    const result = await check(adult, editOwnTitle(doc), ranges)
+
+    expect(result.ok && result.reassigned).toEqual([])
+    expect(MEMBER_B).toBeDefined()
+  })
+})
