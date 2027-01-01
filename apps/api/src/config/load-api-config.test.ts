@@ -11,6 +11,7 @@ const VALID_ENV = {
   FH_WEB_ORIGIN: 'https://example.cloudfront.net',
   FH_LOG_LEVEL: 'info',
   FH_JOBS_QUEUE_URL: 'https://sqs.us-east-1.amazonaws.com/123456789012/family-hub-dev-jobs',
+  FH_REALTIME_HTTP_ENDPOINT: 'abc123.appsync-api.us-east-1.amazonaws.com',
 }
 
 describe('loadApiConfig', () => {
@@ -25,12 +26,13 @@ describe('loadApiConfig', () => {
       webOrigin: 'https://example.cloudfront.net',
       logLevel: 'info',
       jobsQueueUrl: 'https://sqs.us-east-1.amazonaws.com/123456789012/family-hub-dev-jobs',
+      realtimeHttpEndpoint: 'abc123.appsync-api.us-east-1.amazonaws.com',
     })
   })
 
   it('names every missing variable in one error', () => {
     expect(() => loadApiConfig({ FH_STAGE: 'dev', FH_REGION: '' })).toThrow(
-      /FH_REGION, FH_TABLE_NAME, FH_DOCUMENTS_BUCKET, FH_USER_POOL_ID, FH_USER_POOL_CLIENT_ID, FH_WEB_ORIGIN, FH_LOG_LEVEL, FH_JOBS_QUEUE_URL/,
+      /FH_REGION, FH_TABLE_NAME, FH_DOCUMENTS_BUCKET, FH_USER_POOL_ID, FH_USER_POOL_CLIENT_ID, FH_WEB_ORIGIN, FH_LOG_LEVEL, FH_JOBS_QUEUE_URL, FH_REALTIME_HTTP_ENDPOINT/,
     )
   })
 
@@ -61,16 +63,20 @@ describe('loadWorkerConfig', () => {
       loadWorkerConfig({
         FH_TABLE_NAME: 'family-hub-dev-main',
         FH_JOBS_QUEUE_URL: 'https://queue',
+        FH_REALTIME_HTTP_ENDPOINT: 'events.example.com',
         AWS_REGION: 'us-east-1',
       }),
     ).toEqual({
       tableName: 'family-hub-dev-main',
       region: 'us-east-1',
       jobsQueueUrl: 'https://queue',
+      realtimeHttpEndpoint: 'events.example.com',
     })
   })
 
   it('names every missing variable in one error', () => {
-    expect(() => loadWorkerConfig({})).toThrow(/FH_TABLE_NAME, FH_JOBS_QUEUE_URL, AWS_REGION/)
+    expect(() => loadWorkerConfig({})).toThrow(
+      /FH_TABLE_NAME, FH_JOBS_QUEUE_URL, FH_REALTIME_HTTP_ENDPOINT, AWS_REGION/,
+    )
   })
 })

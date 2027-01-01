@@ -55,6 +55,7 @@ export function composeFamilyHubApp(
   })
   apiStack.addStackDependency(dataStack)
   apiStack.addStackDependency(authStack)
+  apiStack.addStackDependency(realtimeStack)
   const webStack = new WebStack(app, buildStackName(stage, 'Web'), {
     stage,
     config,

@@ -123,7 +123,9 @@ async function publish(
       reject(new Error('publish_timeout'))
     }, PUBLISH_TIMEOUT_MS)
   })
-  const publishing = Promise.resolve().then(() => dependencies.publishDocUpdate(message))
+  const publishing = Promise.resolve().then(() =>
+    dependencies.publishDocUpdate(message, { requestId: c.get('requestId') }),
+  )
   await Promise.race([publishing, timeout])
     .catch(() => {
       dependencies.writeLog({

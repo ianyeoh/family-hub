@@ -33,11 +33,23 @@ export function createApiFunction(
     documentsBucket: IBucket
     userPool: IUserPool
     userPoolClient: IUserPoolClient
+    realtimeHttpHost: string
+    realtimeApiArn: string
     codePath: string
   },
 ): LambdaFunction {
-  const { jobsQueue, stage, config, table, documentsBucket, userPool, userPoolClient, codePath } =
-    options
+  const {
+    jobsQueue,
+    stage,
+    config,
+    table,
+    documentsBucket,
+    userPool,
+    userPoolClient,
+    realtimeHttpHost,
+    realtimeApiArn,
+    codePath,
+  } = options
   const name = `family-hub-${stage}-api`
   const logGroup = createLogGroup(scope, 'ApiLogGroup', `/aws/lambda/${name}`)
   const role = createRole(scope, 'ApiRole', logGroup)
@@ -61,6 +73,12 @@ export function createApiFunction(
   )
   role.addToPolicy(
     new PolicyStatement({ actions: ['sqs:SendMessage'], resources: [jobsQueue.queueArn] }),
+  )
+  role.addToPolicy(
+    new PolicyStatement({
+      actions: ['appsync:EventPublish'],
+      resources: [`${realtimeApiArn}/channelNamespace/household`],
+    }),
   )
   Validations.of(role).acknowledge({
     id: 'AwsSolutions-IAM5',
@@ -87,6 +105,7 @@ export function createApiFunction(
       FH_WEB_ORIGIN: config.webOrigin,
       FH_LOG_LEVEL: 'info',
       FH_JOBS_QUEUE_URL: jobsQueue.queueUrl,
+      FH_REALTIME_HTTP_ENDPOINT: realtimeHttpHost,
     },
   })
 }

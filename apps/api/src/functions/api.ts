@@ -4,8 +4,17 @@ import { createApp } from '../app'
 import { createCognitoTokenVerifier } from '../auth/token-verifier'
 import { loadApiConfig } from '../config/load-api-config'
 import { createJobSender } from '../jobs/send-job'
+import { createLambdaPublishers } from '../realtime/create-lambda-publishers'
 
 const config = loadApiConfig(process.env)
+const writeLog = (entry: object): void => {
+  process.stdout.write(`${JSON.stringify(entry)}\n`)
+}
+const { publishDocUpdate } = createLambdaPublishers({
+  endpoint: config.realtimeHttpEndpoint,
+  region: config.region,
+  writeLog,
+})
 
 export const handler = handle(
   createApp({
@@ -13,8 +22,8 @@ export const handler = handle(
     tokenVerifier: createCognitoTokenVerifier(config),
     dbContext: createDbContext({ tableName: config.tableName, region: config.region }),
     clock: { now: () => new Date().toISOString() },
-    publishDocUpdate: () => Promise.resolve(),
+    publishDocUpdate,
     enqueueJob: createJobSender({ region: config.region, jobsQueueUrl: config.jobsQueueUrl }),
-    writeLog: (entry) => process.stdout.write(`${JSON.stringify(entry)}\n`),
+    writeLog,
   }),
 )
