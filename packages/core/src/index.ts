@@ -39,3 +39,29 @@ export { ErrorResponseSchema, type ErrorResponse } from './api/error-response'
 export { HealthResponseSchema, type HealthResponse } from './api/health'
 export { SessionResponseSchema, type SessionResponse } from './api/session'
 export { PUBLIC_ROUTES, isPublicRoute, type PublicRoute } from './api/public-routes'
+export { isEventId, isListItemId, toEventId, toListItemId } from './domain/event-id'
+export type { EventId, ListItemId } from './domain/event-id'
+export { isConnectionId, toConnectionId, type ConnectionId } from './domain/connection-id'
+export type { LocalDate } from './domain/local-date'
+export type {
+  AllDayEvent,
+  CalendarEvent,
+  EventOverride,
+  EventSource,
+  Recurrence,
+  ReminderOffsetMinutes,
+  ReminderRule,
+  TimedEvent,
+} from './domain/calendar-event'
+export type { ListItem } from './domain/list-item'
+export type {
+  DocumentChange,
+  EventFieldChanges,
+  ItemFieldChanges,
+} from './documents/document-change'
+export type { SharedDocument } from './documents/shared-document'
+export {
+  createSharedDocument,
+  type CreateSharedDocumentOptions,
+  type DocumentActor,
+} from './documents/create-shared-document'

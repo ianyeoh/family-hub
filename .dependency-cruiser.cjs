@@ -81,7 +81,7 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '(^|/)(dist|build|coverage|cdk\\.out)/' },
+    exclude: { path: '^((apps|packages)/[^/]+|infra|e2e|tools)/(dist|build|coverage|cdk\\.out)/' },
     tsPreCompilationDeps: true,
     enhancedResolveOptions: {
       exportsFields: ['exports'],

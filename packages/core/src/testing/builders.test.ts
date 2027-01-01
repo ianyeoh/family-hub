@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest'
 import { buildHousehold } from './build-household'
 import { buildMember } from './build-member'
+import { buildCalendarEvent } from './build-calendar-event'
+import { buildListItem } from './build-list-item'
 import { buildProfile } from './build-profile'
 
 it('builds a household and applies overrides', () => {
@@ -22,4 +24,11 @@ it('builds a profile for the default member', () => {
   expect(profile.memberId).toBe(buildMember().id)
   expect(profile.displayName).toBe('Sam')
   expect(profile.hasPin).toBe(false)
+})
+
+it('builds a timed event and a list item and applies overrides', () => {
+  expect(buildCalendarEvent({ title: 'Gym' }).title).toBe('Gym')
+  expect(buildCalendarEvent().allDay).toBe(false)
+  expect(buildListItem({ done: true }).done).toBe(true)
+  expect(buildListItem().deleted).toBe(false)
 })
