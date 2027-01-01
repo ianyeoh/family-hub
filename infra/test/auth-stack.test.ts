@@ -124,7 +124,7 @@ describe('F36 auth stack', () => {
       ClientName: 'web',
       GenerateSecret: false,
       AllowedOAuthFlowsUserPoolClient: false,
-      ExplicitAuthFlows: ['ALLOW_USER_AUTH', 'ALLOW_REFRESH_TOKEN_AUTH'],
+      ExplicitAuthFlows: ['ALLOW_USER_AUTH'],
       PreventUserExistenceErrors: 'ENABLED',
       EnableTokenRevocation: true,
       AllowedOAuthFlows: Match.absent(),
@@ -141,6 +141,14 @@ describe('F36 auth stack', () => {
       AccessTokenValidity: 60,
       IdTokenValidity: 60,
       TokenValidityUnits: { AccessToken: 'minutes', IdToken: 'minutes', RefreshToken: 'minutes' },
+    })
+  })
+
+  it('turns refresh token rotation on with the shortest grace period', () => {
+    const template = buildAuthTemplate()
+
+    template.hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      RefreshTokenRotation: { Feature: 'ENABLED', RetryGracePeriodSeconds: 0 },
     })
   })
 

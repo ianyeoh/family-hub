@@ -209,7 +209,22 @@
           "Name": "FamilyHubDevWebSecurityHeadersAFB1B0A3",
           "SecurityHeadersConfig": {
             "ContentSecurityPolicy": {
-              "ContentSecurityPolicy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://cognito-idp.us-east-1.amazonaws.com https://family-hub-dev.auth.us-east-1.amazoncognito.com https://*.appsync-api.us-east-1.amazonaws.com wss://*.appsync-realtime-api.us-east-1.amazonaws.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+              "ContentSecurityPolicy": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://cognito-idp.us-east-1.amazonaws.com https://family-hub-dev.auth.us-east-1.amazoncognito.com https://",
+                    {
+                      "Fn::ImportValue": "FamilyHub-Dev-Realtime:ExportsOutputFnGetAttEventApiE141E6C0DnsHttp69EA43D9"
+                    },
+                    " wss://",
+                    {
+                      "Fn::ImportValue": "FamilyHub-Dev-Realtime:ExportsOutputFnGetAttEventApiE141E6C0DnsRealtimeB7906D53"
+                    },
+                    "; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+                  ]
+                ]
+              },
               "Override": true
             },
             "ContentTypeOptions": {

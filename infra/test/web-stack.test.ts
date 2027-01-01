@@ -24,6 +24,8 @@ function buildWebApp(): { app: App; stack: WebStack; template: Template } {
     config,
     apiEndpoint: API_ENDPOINT,
     userPoolClient: auth.webClient,
+    realtimeHttpHost: 'abc123.appsync-api.us-east-1.amazonaws.com',
+    realtimeRealtimeHost: 'abc123.appsync-realtime-api.us-east-1.amazonaws.com',
   })
   return { app, stack, template: Template.fromStack(stack) }
 }
@@ -249,6 +251,8 @@ describe('F21 web stack', () => {
       config,
       apiEndpoint: API_ENDPOINT,
       userPoolClient: auth.webClient,
+      realtimeHttpHost: 'abc123.appsync-api.us-east-1.amazonaws.com',
+      realtimeRealtimeHost: 'abc123.appsync-realtime-api.us-east-1.amazonaws.com',
     })
 
     expect(() => app.synth()).not.toThrow()

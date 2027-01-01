@@ -89,12 +89,15 @@
         "ClientName": "web",
         "EnableTokenRevocation": true,
         "ExplicitAuthFlows": [
-          "ALLOW_USER_AUTH",
-          "ALLOW_REFRESH_TOKEN_AUTH"
+          "ALLOW_USER_AUTH"
         ],
         "GenerateSecret": false,
         "IdTokenValidity": 60,
         "PreventUserExistenceErrors": "ENABLED",
+        "RefreshTokenRotation": {
+          "Feature": "ENABLED",
+          "RetryGracePeriodSeconds": 0
+        },
         "RefreshTokenValidity": 43200,
         "SupportedIdentityProviders": [
           "COGNITO"

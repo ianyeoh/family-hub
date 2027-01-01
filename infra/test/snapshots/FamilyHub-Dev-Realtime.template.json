@@ -354,6 +354,17 @@
       "Export": {
         "Name": "FamilyHub-Dev-Realtime:ExportsOutputFnGetAttEventApiE141E6C0DnsHttp69EA43D9"
       }
+    },
+    "ExportsOutputFnGetAttEventApiE141E6C0DnsRealtimeB7906D53": {
+      "Value": {
+        "Fn::GetAtt": [
+          "EventApiE141E6C0",
+          "Dns.Realtime"
+        ]
+      },
+      "Export": {
+        "Name": "FamilyHub-Dev-Realtime:ExportsOutputFnGetAttEventApiE141E6C0DnsRealtimeB7906D53"
+      }
     }
   },
   "Parameters": {

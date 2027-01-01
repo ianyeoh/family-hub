@@ -1,13 +1,5 @@
 import path from 'node:path'
-import {
-  CfnOutput,
-  Duration,
-  Fn,
-  RemovalPolicy,
-  Stack,
-  type StackProps,
-  Validations,
-} from 'aws-cdk-lib'
+import { CfnOutput, Fn, RemovalPolicy, Stack, type StackProps, Validations } from 'aws-cdk-lib'
 import {
   AllowedMethods,
   CachePolicy,
@@ -18,11 +10,8 @@ import {
   FunctionCode,
   FunctionEventType,
   FunctionRuntime,
-  HeadersFrameOption,
-  HeadersReferrerPolicy,
   HttpVersion,
   PriceClass,
-  ResponseHeadersPolicy,
   ViewerProtocolPolicy,
 } from 'aws-cdk-lib/aws-cloudfront'
 import { HttpOrigin, S3BucketOrigin } from 'aws-cdk-lib/aws-cloudfront-origins'
@@ -32,13 +21,10 @@ import { BlockPublicAccess, Bucket, BucketEncryption } from 'aws-cdk-lib/aws-s3'
 import { BucketDeployment, CacheControl, Source } from 'aws-cdk-lib/aws-s3-deployment'
 import type { Construct } from 'constructs'
 import type { StageConfig, StageName } from '../config/stages'
-import {
-  CONTENT_SECURITY_POLICY,
-  HSTS_MAX_AGE_SECONDS,
-  PERMISSIONS_POLICY,
-} from '../config/web-security'
+import type { RealtimeHosts } from '../config/web-security'
+import { createSecurityHeadersPolicy } from './security-headers'
 
-export interface WebStackProps extends StackProps {
+export interface WebStackProps extends StackProps, RealtimeHosts {
   stage: StageName
   config: StageConfig
   apiEndpoint: string
@@ -51,10 +37,14 @@ const DEFAULT_DOMAIN_REASON =
 export class WebStack extends Stack {
   constructor(scope: Construct, id: string, props: WebStackProps) {
     super(scope, id, props)
-    const { stage, config, apiEndpoint, userPoolClient } = props
+    const { stage, config, apiEndpoint, userPoolClient, realtimeHttpHost, realtimeRealtimeHost } =
+      props
 
     const bucket = this.createBucket()
-    const distribution = this.createDistribution(bucket, apiEndpoint)
+    const distribution = this.createDistribution(bucket, apiEndpoint, {
+      realtimeHttpHost,
+      realtimeRealtimeHost,
+    })
     this.suppressDefaultDomainFindings(bucket, distribution)
     this.writeRuntimeConfig({ stage, config, userPoolClient, bucket, distribution })
 
@@ -71,12 +61,16 @@ export class WebStack extends Stack {
     })
   }
 
-  private createDistribution(bucket: Bucket, apiEndpoint: string): Distribution {
+  private createDistribution(
+    bucket: Bucket,
+    apiEndpoint: string,
+    hosts: RealtimeHosts,
+  ): Distribution {
     const spaRewrite = new CloudFrontFunction(this, 'SpaRewrite', {
       code: FunctionCode.fromFile({ filePath: path.join(import.meta.dirname, 'spa-rewrite.js') }),
       runtime: FunctionRuntime.JS_2_0,
     })
-    const securityHeaders = this.createResponseHeadersPolicy()
+    const securityHeaders = createSecurityHeadersPolicy(this, hosts)
     return new Distribution(this, 'Distribution', {
       defaultRootObject: 'index.html',
       httpVersion: HttpVersion.HTTP2_AND_3,
@@ -148,30 +142,6 @@ export class WebStack extends Stack {
         { id: 'AwsSolutions-L1', reason: `CDK deployment function runtime. ${adr}` },
       )
     }
-  }
-
-  private createResponseHeadersPolicy(): ResponseHeadersPolicy {
-    return new ResponseHeadersPolicy(this, 'SecurityHeaders', {
-      securityHeadersBehavior: {
-        strictTransportSecurity: {
-          accessControlMaxAge: Duration.seconds(HSTS_MAX_AGE_SECONDS),
-          includeSubdomains: true,
-          override: true,
-        },
-        contentTypeOptions: { override: true },
-        frameOptions: { frameOption: HeadersFrameOption.DENY, override: true },
-        referrerPolicy: {
-          referrerPolicy: HeadersReferrerPolicy.NO_REFERRER,
-          override: true,
-        },
-        contentSecurityPolicy: { contentSecurityPolicy: CONTENT_SECURITY_POLICY, override: true },
-      },
-      customHeadersBehavior: {
-        customHeaders: [
-          { header: 'Permissions-Policy', value: PERMISSIONS_POLICY, override: true },
-        ],
-      },
-    })
   }
 
   private suppressDefaultDomainFindings(bucket: Bucket, distribution: Distribution): void {

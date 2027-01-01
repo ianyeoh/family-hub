@@ -61,9 +61,12 @@ export function composeFamilyHubApp(
     env,
     apiEndpoint: apiStack.httpApi.apiEndpoint,
     userPoolClient: authStack.webClient,
+    realtimeHttpHost: realtimeStack.eventApi.httpDns,
+    realtimeRealtimeHost: realtimeStack.eventApi.realtimeDns,
   })
   webStack.addStackDependency(apiStack)
   webStack.addStackDependency(authStack)
+  webStack.addStackDependency(realtimeStack)
   Validations.of(app).addPlugins(
     new AwsSolutionsChecks(app, { verbose: true, writeSuppressionsToCloudFormation: true }),
   )
