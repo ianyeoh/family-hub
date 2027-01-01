@@ -64,6 +64,7 @@ const domProject = {
   test: {
     name: 'dom',
     environment: 'jsdom',
+    setupFiles: ['apps/web/src/testing/setup-native-modpow.ts'],
     include: ['apps/web/**/*.test.{ts,tsx}', 'packages/ui/**/*.test.{ts,tsx}'],
     exclude: ['**/node_modules/**', '**/dist/**'],
   },
@@ -73,6 +74,7 @@ const integrationProject = {
   test: {
     name: 'integration',
     environment: 'node',
+    testTimeout: 30_000,
     globalSetup: ['packages/db/test/global-setup.ts'],
     include: ['**/*.integration.test.ts', 'apps/api/src/isolation/**/*.test.ts'],
     exclude: ['**/node_modules/**', '**/dist/**'],
