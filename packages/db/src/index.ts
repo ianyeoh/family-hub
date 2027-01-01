@@ -47,6 +47,19 @@ export {
   type CompactDependencies,
   type CompactResult,
 } from './documents/compact-document'
+export {
+  type DocumentProjector,
+  type DocumentProjectorInput,
+  type ProjectionItem,
+  type TransactItem,
+} from './documents/document-projector'
+export { projectorsFor } from './documents/document-projectors'
+export { listProjector, openItemCountChanged } from './documents/list-projector'
+export {
+  readDocumentAround,
+  readDocumentThrough,
+  type DocumentAround,
+} from './documents/read-document-around'
 export { readDocumentSnapshot } from './documents/read-document-snapshot'
 export type { SnapshotAddress, SnapshotStore } from './documents/snapshot-store'
 export { createInMemorySnapshotStore } from './testing/in-memory-snapshot-store'
