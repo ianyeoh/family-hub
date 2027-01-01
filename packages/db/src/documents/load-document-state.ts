@@ -21,6 +21,32 @@ export interface DocumentState {
 
 const LAST_SEQ = 999_999_999_999
 
+export interface LoadDocumentTarget {
+  docId: string
+  upToSeq?: number
+}
+
+async function queryUpdates(
+  ctx: DbContext,
+  householdId: string,
+  target: LoadDocumentTarget,
+  snapshotSeq: number,
+): Promise<StoredUpdate[]> {
+  const highSeq = Math.min(target.upToSeq ?? LAST_SEQ, LAST_SEQ)
+  if (highSeq <= snapshotSeq) return []
+  const low = updateKey(householdId, target.docId, snapshotSeq + 1)
+  const high = updateKey(householdId, target.docId, highSeq)
+  const items = await queryAll(ctx, {
+    KeyConditionExpression: 'pk = :pk AND sk BETWEEN :low AND :high',
+    ExpressionAttributeValues: { ':pk': low.pk, ':low': low.sk, ':high': high.sk },
+    ConsistentRead: true,
+  })
+  return items.map((item) => ({
+    seq: readNumber(item, 'seq'),
+    update: readBytes(item, 'update'),
+  }))
+}
+
 async function readSnapshot(
   snapshots: SnapshotStore,
   householdId: string,
@@ -36,26 +62,12 @@ async function readSnapshot(
 export async function loadDocumentState(
   ctx: DbContext,
   householdId: string,
-  target: { docId: string },
+  target: LoadDocumentTarget,
   snapshots: SnapshotStore = createDynamoSnapshotStore(ctx),
 ): Promise<DocumentState> {
   const meta = await getDocumentMeta(ctx, householdId, target.docId)
   if (meta === null) return { seq: 0, snapshotSeq: 0, snapshot: new Uint8Array(0), updates: [] }
-  const low = updateKey(householdId, target.docId, meta.snapshotSeq + 1)
-  const high = updateKey(householdId, target.docId, LAST_SEQ)
-  const items = await queryAll(ctx, {
-    KeyConditionExpression: 'pk = :pk AND sk BETWEEN :low AND :high',
-    ExpressionAttributeValues: { ':pk': low.pk, ':low': low.sk, ':high': high.sk },
-    ConsistentRead: true,
-  })
+  const updates = await queryUpdates(ctx, householdId, target, meta.snapshotSeq)
   const snapshot = await readSnapshot(snapshots, householdId, target.docId, meta.snapshotSeq)
-  return {
-    seq: meta.seq,
-    snapshotSeq: meta.snapshotSeq,
-    snapshot,
-    updates: items.map((item) => ({
-      seq: readNumber(item, 'seq'),
-      update: readBytes(item, 'update'),
-    })),
-  }
+  return { seq: meta.seq, snapshotSeq: meta.snapshotSeq, snapshot, updates }
 }
