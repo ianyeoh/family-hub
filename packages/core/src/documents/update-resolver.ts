@@ -67,11 +67,24 @@ function resolveFresh(context: ResolveContext, item: Y.Item, depth: number): Res
   return resolveNested(context, item, depth)
 }
 
+function checkNeighbour(
+  context: ResolveContext,
+  item: Y.Item,
+  resolved: Resolved,
+  depth: number,
+): void {
+  if (!item.rightOrigin) return
+  const neighbour = resolveReference(context, item.rightOrigin, depth)
+  if (neighbour.entityId !== resolved.entityId) throw new Rejected('not_permitted')
+  if (neighbour.field !== resolved.field) throw new Rejected('invalid_document')
+}
+
 function resolveItem(context: ResolveContext, item: Y.Item, depth: number): Resolved {
   const known = context.done.get(item)
   if (known) return known
   if (depth > MAX_DEPTH) throw new Rejected('invalid_document')
   const resolved = resolveFresh(context, item, depth)
+  checkNeighbour(context, item, resolved, depth)
   context.done.set(item, resolved)
   return resolved
 }

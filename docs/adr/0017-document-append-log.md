@@ -43,8 +43,10 @@ Client load reads one 226 KB chunk and the tail, then applies them: about 110 ms
 
 - The append Lambda holds no document, so projectors that take `before` and `after`, and the end-before-start rule, can't run in the append transaction. They move to a stream consumer (#185). An end before a start is not refused on append: the update is stored, and the projector writes a compensating update.
 - An append is one transaction of at most 100 items, so one update carries at most 98 new index ranges, about 19 new events. A larger update returns `DOCUMENT_TOO_LARGE`.
-- The index adds 5.2 range items per event and 3 per rename. Cleanup at compaction is #184. Hostile update shapes, concurrent edits from one origin and re-assignment of an event are #183.
-- The validator trusts the `origin` of each value. `rightOrigin` and parent mismatches weren't tested (#183).
+- The index adds 5.2 range items per event and 3 per rename. Cleanup at compaction is #184.
+- The validator resolves the `origin`, the `rightOrigin` and the parent of each item through the index. A `rightOrigin` that is unknown, or that belongs to another event or field, is refused. A parent that names another member's event is refused by the owner check.
+- Two clients that edit one field from the same origin are both accepted. The index keeps both new ranges and the old range, and a later edit resolves through the range of the value that wins.
+- An edit of `memberId` needs `event:edit:any`, so a child can't re-assign an event. The result lists the re-assignment, and the append Lambda writes the new `owner` on the event's ranges in the same transaction. New ranges of that update carry the new owner.
 - A list document needs no index for ownership, because any member or the screen device may edit any item. It uses the same path with the size, role and delete-set checks.
 - A household over 4,000 events needs a new decision. Revisit with a measured document.
 - Cost of the spike: about 30,000 DynamoDB write units and 450 invocations, under 0.1 USD.

@@ -1,5 +1,6 @@
 import type * as Y from 'yjs'
 import { isEventId, isListItemId, type EventId, type ListItemId } from '../domain/event-id'
+import { isMemberId, type MemberId } from '../domain/ids'
 import { Rejected } from './document-rejection'
 import type { DocumentKind } from './document-kind'
 import {
@@ -25,8 +26,14 @@ export type {
   RejectReason,
 } from './document-rules'
 
+export interface Reassignment {
+  eventId: EventId | ListItemId
+  owner: MemberId | null
+}
+
 export type CheckDocumentChangeResult =
-  { ok: true; newRanges: OriginRange[] } | { ok: false; reason: RejectReason }
+  | { ok: true; newRanges: OriginRange[]; reassigned: Reassignment[] }
+  | { ok: false; reason: RejectReason }
 
 export interface CheckDocumentChangeInput {
   principal: DocumentPrincipal
@@ -53,11 +60,38 @@ function writesDeletedFlag(item: Y.Item, resolved: Resolved): { marks: boolean; 
   return { marks, undoes: !marks }
 }
 
+function isReassignment(item: Y.Item, value: Resolved): boolean {
+  return value.field === 'memberId' && !value.entityCreated && !item.deleted
+}
+
 function changedValues(resolved: Map<Y.Item, Resolved>): ChangedValue[] {
   return [...resolved.entries()].map(([item, value]) => {
     const flag = writesDeletedFlag(item, value)
-    return { ...value, marksDeleted: flag.marks, undeletes: flag.undoes }
+    return {
+      ...value,
+      marksDeleted: flag.marks,
+      undeletes: flag.undoes,
+      reassigns: isReassignment(item, value),
+    }
   })
+}
+
+function assignedOwner(item: Y.Item): MemberId | null {
+  const assigned: unknown = item.content.getContent()[0]
+  if (assigned === null) return null
+  if (typeof assigned === 'string' && isMemberId(assigned)) return assigned
+  throw new Rejected('invalid_document')
+}
+
+function applyReassignments(resolved: Map<Y.Item, Resolved>): Reassignment[] {
+  const owners = new Map<EventId | ListItemId, MemberId | null>()
+  for (const [item, value] of resolved) {
+    if (isReassignment(item, value)) owners.set(value.entityId, assignedOwner(item))
+  }
+  for (const value of resolved.values()) {
+    if (owners.has(value.entityId)) value.owner = owners.get(value.entityId) ?? null
+  }
+  return [...owners].map(([eventId, owner]) => ({ eventId, owner }))
 }
 
 async function resolveExternal(
@@ -97,7 +131,7 @@ function failingRule(context: RuleContext): RejectReason | null {
   return null
 }
 
-async function evaluate(input: CheckDocumentChangeInput): Promise<OriginRange[]> {
+async function evaluate(input: CheckDocumentChangeInput): Promise<CheckDocumentChangeResult> {
   const { structs, ds } = decode(input.update)
   const items = localItems(structs)
   const local = indexLocal(items)
@@ -113,14 +147,15 @@ async function evaluate(input: CheckDocumentChangeInput): Promise<OriginRange[]>
     existing: await findExistingEntities(resolved, input.lookupExisting),
   })
   if (reason) throw new Rejected(reason)
-  return buildRanges(resolved)
+  const reassigned = applyReassignments(resolved)
+  return { ok: true, newRanges: buildRanges(resolved), reassigned }
 }
 
 export async function checkDocumentChange(
   input: CheckDocumentChangeInput,
 ): Promise<CheckDocumentChangeResult> {
   try {
-    return { ok: true, newRanges: await evaluate(input) }
+    return await evaluate(input)
   } catch (error) {
     if (error instanceof Rejected) return { ok: false, reason: error.reason }
     throw error

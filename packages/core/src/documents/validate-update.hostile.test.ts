@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { toEventId } from '../domain/event-id'
 import { buildCalendarEvent } from '../testing/build-calendar-event'
 import { adult, child, create, eventId, indexOf, noExisting } from '../testing/check-fixtures'
-import { forgeUpdate } from '../testing/forge-update'
-import { MEMBER_A, MEMBER_B, openCopy } from '../testing/document-copies'
+import { forgeUpdate } from './forge-update'
+import { MEMBER_A, openCopy } from '../testing/document-copies'
 import {
   checkDocumentChange,
   type CheckDocumentChangeResult,
@@ -49,6 +49,16 @@ function titleId(ranges: OriginRange[], id: string): { client: number; clock: nu
   throw new Error('no title range')
 }
 
+function entityId(ranges: OriginRange[], id: string): { client: number; clock: number } {
+  for (const range of ranges) {
+    const offset = range.fields.indexOf(null)
+    if (range.eventId === id && offset >= 0) {
+      return { client: range.client, clock: range.clock + offset }
+    }
+  }
+  throw new Error('no entity range')
+}
+
 function editOwnTitle(doc: SharedDocument): Uint8Array {
   return rawChange(doc, (raw) => {
     raw.getMap<Y.Map<unknown>>('events').get(OTHER_ID)?.set('title', 'mine')
@@ -87,15 +97,21 @@ describe('F6 validate update: hostile shapes', () => {
     expect(result).toEqual({ ok: false, reason: 'unknown_origin' })
   })
 
-  it('refuses a parent that disagrees with the origin', async () => {
+  it('refuses a parent that names another member’s event', async () => {
     const { doc, ranges } = await twoEvents()
-    const update = forgeUpdate(editOwnTitle(doc), (item) => {
-      item.parentSub = 'createdBy'
+    const foreign = entityId(ranges, eventId)
+    const own = rawChange(doc, (raw) => {
+      raw.getMap<Y.Map<unknown>>('events').get(OTHER_ID)?.set('extra', 'x')
+    })
+    const update = forgeUpdate(own, (item) => {
+      item.parent = Y.createID(foreign.client, foreign.clock)
     })
 
+    const honest = await check(child, own, ranges)
     const result = await check(child, update, ranges)
 
-    expect(result).toEqual({ ok: false, reason: 'invalid_document' })
+    expect(honest.ok).toBe(true)
+    expect(result).toEqual({ ok: false, reason: 'not_permitted' })
   })
 
   it('refuses a new key written into another member’s event', async () => {
@@ -175,6 +191,5 @@ describe('F6 validate update: re-assignment', () => {
     const result = await check(adult, editOwnTitle(doc), ranges)
 
     expect(result.ok && result.reassigned).toEqual([])
-    expect(MEMBER_B).toBeDefined()
   })
 })
