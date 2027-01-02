@@ -1,0 +1,96 @@
+# Layout
+
+One column of content on every screen and every size. The app chrome (side nav, rail, tab bar) is navigation, not content, and stays.
+
+## Pattern
+
+Single column, one task per screen, drill-down navigation.
+
+- A list page and an edit page are two screens. Opening a row pushes the edit screen. A back link at the top left returns to the list. No list beside an editor.
+- A form is one column of full-width fields. Label above the field. Fields keep the order of the task, top to bottom.
+- A screen does not carry an aside. Something that needs a second panel gets its own screen or moves behind a row that opens it.
+- A section is a heading and a divider, never a second column.
+- Form width is capped at 40 rem. A list, detail or settings column is capped at 44 rem (704 px, `--column`). On tablet and desktop the page title and the column are centred together in the content area, like Todoist, Apple Reminders and AnyList. The column is full width only on a phone. Today and the Calendar week keep their own layout.
+- A sign-in, join or set-up screen is one centred card, 30 rem (480 px) wide on desktop and 36 rem (576 px) on a tablet. On a phone the card drops its border and fills the width.
+- The primary action sits bottom right of the form on tablet and desktop and is full width at the bottom of the form on a phone, on every form including the join profile step and the event form. Cancel and the primary action stay on one row on tablet and desktop. The top bar never holds Save.
+- Sign-in card screens (U1, U4 sign in and create account) keep a full-width button. All other forms put the primary action bottom right on tablet and desktop.
+
+## Spacing
+
+One scale, in `tokens.css`. Screens use these tokens and not raw pixel values.
+
+| Token | Phone, below 700 px | Tablet, 700 px and up | Desktop, 1240 px and up |
+|---|---|---|---|
+| `--edge` (page side padding) | 16 px | 24 px | 24 px |
+| `--pad-page-y` (page top and bottom) | 16 px | 24 px | 32 px |
+| `--gap-section` (between sections) | 24 px | 32 px | 32 px |
+| `--gap-field` (between fields and rows of a form) | 16 px | 16 px | 16 px |
+| `--pad-card` (inside a card or panel) | 16 px | 24 px | 24 px |
+| `--column` (list, detail and settings width) | 44 rem | 44 rem | 44 rem |
+
+- Every row, button and field is at least 44 px high (`--target`); touch tablets use 56 px and the wall tier 72 px.
+- Nothing is tighter than 16 px between two fields, at any size or viewport height.
+- The wall tier and the hand-tablet Today keep compact page rules (16 px top, 12 px between sections) so the screen fits without scrolling.
+
+## Sizes
+
+| Size | Content | Primary action |
+|---|---|---|
+| Phone, below 700 px | One column, full width, scrolls | Full width, at the bottom of the form |
+| Tablet, 700 px and up | One column, capped, centred with the title | Bottom right of the form, on one row with Cancel |
+| Desktop, 1240 px and up | Same column beside the side nav | Bottom right of the form |
+
+## Allowed inside a row
+
+These are parts of one row, not columns:
+
+- A leading icon or avatar, then the text of the row (Google Calendar event rows, list rows).
+- A trailing control, count or chevron.
+- The colour area with its hue slider, which reads as one field.
+
+## Not allowed
+
+- Two fields side by side, at any size. Date, start time and end time of an event are three full-width rows, one field per row.
+- Two event cards side by side in one row, at any size. Events in a list, a day or a week stack vertically at full row width.
+- A preview or summary floating beside a field.
+- A list pane beside a detail pane.
+- A marketing or progress panel beside a form. Progress is a step bar above the title.
+
+## Apps this draws on
+
+| App | What it does | Taken |
+|---|---|---|
+| iOS Settings, Contacts, Reminders | On iPhone each level is one full-screen list. A row pushes the next screen with a back title top left. Contact edit is one grouped column: photo, then fields one per row. | Drill-down, back link, one field per row |
+| Google Calendar on web | Event edit is one column of icon-led rows with Save bottom right. | Icon rows, Save bottom right |
+| Google Contacts on web | Create and edit is one column form with fields stacked. | Stacked fields |
+| Todoist | Task and list views are one centred column with a capped width. Settings open as single pages. | Capped column |
+| Cozi | Lists and calendar are separate screens reached from one nav. | One screen per list |
+| Linear and Notion settings | A nav on the left and one column of 640 to 720 px for the page. Sections are headings with dividers. | Capped column, sections by heading |
+
+These pattern notes come from product knowledge. Only the Google Calendar help page was fetched.
+
+## Colour picker
+
+The picker is one column: the colour area, the hue slider, a full-width Hex field, with the same gap between the three. A colour that was adjusted for contrast shows one line under the field: `Adjusted from #f2d94e for contrast.` The Hex field holds the stored colour. There is no second swatch, no arrow and no avatar preview beside the field. The avatar in the page shows the result.
+
+## Screens
+
+| Screen | Layout |
+|---|---|
+| U1 sign in | One centred card |
+| U2 create household | One centred card, step bar above the title at every size |
+| U3 people | People list, then one edit screen per person. On a phone the add and edit form has no border and no card padding: fields sit on the page edge, full width |
+| U4 join by invite | One centred card |
+| U8 calendar | Day list, week and month. Week is one column: each day is one row and its events stack at full row width, never two cards side by side. `tablet.png` is the hand tablet, `wall.png` the wall tier. The rail shows no People key |
+| U9 event form | One column of icon rows. Rows shrink to the card at 320 px, with no sideways scroll |
+| U11 lists | One column list, capped at 44 rem at every size |
+| U12 one list | One column list, back link to Lists |
+| U13 connect a calendar | One column, 40 rem |
+| U23 calendar feeds | Feed list, then one screen per feed. Copy link sits below the link field at every size. Fields, buttons and the Subscribe segments fit inside the card at 320 px |
+| U5 set up this tablet | Title, then one centred card with the screen name field. Use as household screen is bottom right on tablet and desktop, full width on a phone. No explainer list |
+| U10 event detail | One column of detail rows, capped at 44 rem, Delete event at the end |
+| U15 settings | One column list, capped at 44 rem. The PIN dialog is one column, 40 rem, and the six PIN boxes shrink to fit at 320 px |
+| U18 reminder alerts | One column, 44 rem: This phone, Your reminders, Missed reminders. Quiet hours From and To stack. No explainer lines |
+| U19 reminder banner | Reminder cards over Today, one column. Reminders board lists Tablet, then Phone. Edit event and Back to today are bottom right on tablet and desktop, full width on a phone |
+| U6 today | Agenda, then the Groceries panel below it, one column at every width. `tablet.png` is the hand tablet: the week strip and all but two list rows drop so the screen fits. `wall.png` is the wall tier: the agenda fills the screen and there is no Groceries panel. The rail shows Today, Calendar, Lists and Family, then `Last updated just now` |
+| U6 week | One column at every width: each day is one row, its events stack vertically at full row width, never two cards side by side. Where the rows do not fit (touch tablet, wall), the later events of a day drop and the day shows `+N`. `week-tablet.png` is the hand tablet, `week-wall.png` the wall tier |
