@@ -1,9 +1,4 @@
-import {
-  BatchGetCommand,
-  PutCommand,
-  QueryCommand,
-  type DynamoDBDocumentClient,
-} from '@aws-sdk/lib-dynamodb'
+import { PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb'
 import {
   CALENDAR_DOC_ID,
   createSharedDocument,
@@ -18,11 +13,13 @@ import { describe, expect, it } from 'vitest'
 import {
   appendDocumentUpdate,
   backfillEntityMarkers,
+  createDbContext,
   entityMarkerKey,
   householdPartition,
+  type DbContext,
 } from '../src/index'
-import type { DbContext } from '../src/client/db-context'
 import { StoreUnavailableError } from '../src/client/retry-transient'
+import { resolveEndpoint } from './endpoint'
 import { BY, CLIENT, NOW, putList } from './document-fixtures'
 import { createTestTable } from './create-test-table'
 import { newHouseholdId, newListId } from './test-ids'
@@ -176,21 +173,39 @@ describe('backfillEntityMarkers', () => {
 })
 
 describe('backfillEntityMarkers when the store misbehaves', () => {
-  type Send = DynamoDBDocumentClient['send']
-
-  function withSend(intercept: (command: unknown, forward: Send) => Promise<unknown>): DbContext {
-    const forward = ctx.client.send.bind(ctx.client) as Send
-    const send = ((command: unknown) => intercept(command, forward)) as Send
-    return { ...ctx, client: { send } as DynamoDBDocumentClient }
+  interface Hooks {
+    before?: (commandName: string | undefined, input: unknown) => Promise<void>
+    after?: (commandName: string | undefined, input: unknown, output: object) => void
   }
 
-  function unprocessed(command: BatchGetCommand): unknown {
-    return {
-      Responses: {},
-      UnprocessedKeys: {
-        [ctx.tableName]: { Keys: command.input.RequestItems?.[ctx.tableName]?.Keys },
-      },
-    }
+  function withHooks(hooks: Hooks): DbContext {
+    const own = createDbContext({
+      tableName: ctx.tableName,
+      region: 'us-east-1',
+      endpoint: resolveEndpoint(),
+      credentials: { accessKeyId: 'local', secretAccessKey: 'local' },
+    })
+    own.client.middlewareStack.add(
+      (next, context) =>
+        async (args): ReturnType<typeof next> => {
+          await hooks.before?.(context.commandName, args.input)
+          const result = await next(args)
+          hooks.after?.(context.commandName, args.input, result.output)
+          return result
+        },
+      { step: 'initialize', name: 'hooks' },
+    )
+    return own
+  }
+
+  function leaveUnprocessed(input: unknown, output: object): void {
+    const items =
+      typeof input === 'object' && input !== null && 'RequestItems' in input
+        ? input.RequestItems
+        : undefined
+    const keys: unknown =
+      typeof items === 'object' && items !== null ? Reflect.get(items, ctx.tableName) : undefined
+    Object.assign(output, { Responses: {}, UnprocessedKeys: { [ctx.tableName]: keys } })
   }
 
   async function markerItem(householdId: string): Promise<unknown> {
@@ -211,11 +226,13 @@ describe('backfillEntityMarkers when the store misbehaves', () => {
   it('fails the run when a marker write is refused for a reason other than a taken marker', async () => {
     const householdId = newHouseholdId()
     await store(householdId, 'cal', [createEvent(EVENT_A)])
-    const refusing = withSend((command, forward) => {
-      if (!(command instanceof PutCommand)) return forward(command as never)
-      const denied = new Error('not allowed')
-      denied.name = 'AccessDeniedException'
-      return Promise.reject(denied)
+    const refusing = withHooks({
+      before: (commandName): Promise<void> => {
+        if (commandName !== 'PutItemCommand') return Promise.resolve()
+        const denied = new Error('not allowed')
+        denied.name = 'AccessDeniedException'
+        return Promise.reject(denied)
+      },
     })
 
     await expect(backfillEntityMarkers(refusing, { apply: true })).rejects.toThrow('not allowed')
@@ -224,8 +241,10 @@ describe('backfillEntityMarkers when the store misbehaves', () => {
   it('leaves a marker that appears after the read as it is and does not count it as written', async () => {
     const householdId = newHouseholdId()
     await store(householdId, 'cal', [createEvent(EVENT_A)])
-    const racing = withSend(async (command, forward) => {
-      if (command instanceof PutCommand && command.input.Item?.['hhId'] === householdId) {
+    const racing = withHooks({
+      before: async (commandName, input): Promise<void> => {
+        const isOwnWrite = JSON.stringify(input).includes(householdId)
+        if (commandName !== 'PutItemCommand' || !isOwnWrite) return
         const key = entityMarkerKey(householdId, 'cal', EVENT_A)
         const existing = {
           ...key,
@@ -233,15 +252,15 @@ describe('backfillEntityMarkers when the store misbehaves', () => {
           entityId: EVENT_A,
           createdByCreate: true,
         }
-        await forward(new PutCommand({ TableName: ctx.tableName, Item: existing }) as never)
-      }
-      return forward(command as never)
+        await ctx.client.send(new PutCommand({ TableName: ctx.tableName, Item: existing }))
+      },
     })
 
     const report = await backfillEntityMarkers(racing, { apply: true })
 
     const own = report.documents.find((entry) => entry.householdId === householdId)
     expect(own?.missing).toEqual([EVENT_A])
+    expect(report.written).toBe(report.missing - 1)
     expect(await markerItem(householdId)).toMatchObject({ createdByCreate: true })
   })
 
@@ -250,10 +269,12 @@ describe('backfillEntityMarkers when the store misbehaves', () => {
     await store(householdId, 'cal', [createEvent(EVENT_A)])
     await backfillEntityMarkers(ctx, { apply: true })
     let firstRead = true
-    const throttled = withSend(async (command, forward) => {
-      if (!(command instanceof BatchGetCommand) || !firstRead) return forward(command as never)
-      firstRead = false
-      return unprocessed(command)
+    const throttled = withHooks({
+      after: (commandName, input, output): void => {
+        if (commandName !== 'BatchGetItemCommand' || !firstRead) return
+        firstRead = false
+        leaveUnprocessed(input, output)
+      },
     })
 
     const report = await backfillEntityMarkers(throttled, { apply: false })
@@ -266,10 +287,12 @@ describe('backfillEntityMarkers when the store misbehaves', () => {
     const householdId = newHouseholdId()
     await store(householdId, 'cal', [createEvent(EVENT_A)])
     let reads = 0
-    const starved = withSend(async (command, forward) => {
-      if (!(command instanceof BatchGetCommand)) return forward(command as never)
-      reads += 1
-      return unprocessed(command)
+    const starved = withHooks({
+      after: (commandName, input, output): void => {
+        if (commandName !== 'BatchGetItemCommand') return
+        reads += 1
+        leaveUnprocessed(input, output)
+      },
     })
 
     await expect(backfillEntityMarkers(starved, { apply: false })).rejects.toBeInstanceOf(
