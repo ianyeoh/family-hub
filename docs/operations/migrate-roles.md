@@ -6,7 +6,7 @@ Member items store a role. The roles `adult` and `child` are now `admin` and `me
 
 1. Deploy the release that reads both the old and the new values. It treats a stored `adult` as `admin` and a stored `child` as `member`, and writes only the new values.
 2. Run the migration, dry run first.
-3. Deploy the release that reads only the new values. Any other stored value answers 403 `FORBIDDEN` with no permissions.
+3. Confirm the migration ran on every stage, then deploy the release that reads only the new values (#299). Any other stored value answers 403 `FORBIDDEN` with no permissions and logs the member id only. Do not deploy it to a stage before that stage has migrated: a member still stored as `adult` or `child` loses access.
 
 ## Run
 
