@@ -25,6 +25,7 @@ export { auditKey } from './keys/audit-key'
 export { listKey } from './keys/list-key'
 export { rateLimitKey } from './keys/rate-limit-key'
 export { originRangeKey } from './keys/origin-range-key'
+export { entityMarkerKey } from './keys/entity-marker-key'
 export { snapshotChunkKey, type SnapshotChunkAddress } from './keys/snapshot-chunk-key'
 export {
   appendDocumentUpdate,

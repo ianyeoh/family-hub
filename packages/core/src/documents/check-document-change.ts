@@ -25,7 +25,12 @@ export interface Reassignment {
 }
 
 export type CheckDocumentChangeResult =
-  | { ok: true; newRanges: OriginRange[]; reassigned: Reassignment[] }
+  | {
+      ok: true
+      newRanges: OriginRange[]
+      reassigned: Reassignment[]
+      createdIds: (EventId | ListItemId)[]
+    }
   | { ok: false; reason: RejectReason }
 
 export interface CheckDocumentChangeInput {
@@ -99,13 +104,16 @@ async function resolveExternal(
   return external
 }
 
-async function findExistingEntities(
-  resolved: Map<Y.Item, Resolved>,
-  lookup: CheckDocumentChangeInput['lookupExisting'],
-): Promise<Set<string>> {
+function createdEntityIds(resolved: Map<Y.Item, Resolved>): (EventId | ListItemId)[] {
   const created = new Set<EventId | ListItemId>()
   for (const value of resolved.values()) if (value.entityCreated) created.add(value.entityId)
-  const ids = [...created]
+  return [...created]
+}
+
+async function findExistingEntities(
+  ids: (EventId | ListItemId)[],
+  lookup: CheckDocumentChangeInput['lookupExisting'],
+): Promise<Set<string>> {
   const found = ids.length > 0 ? await lookup(ids) : []
   if (found.length !== ids.length) throw new Rejected('invalid_document')
   return new Set(ids.filter((_, index) => found[index]))
@@ -126,17 +134,18 @@ async function evaluate(input: CheckDocumentChangeInput): Promise<CheckDocumentC
   const external = await resolveExternal(input, externalIds(items, local))
   const resolved = resolveAll(items, local, external, input.principal)
   const values = changedValues(resolved)
+  const createdIds = createdEntityIds(resolved)
   const reason = failingRule({
     principal: input.principal,
     kind: singleKind(values),
     values,
     deleteSet: deleteRanges(ds),
     writtenOrigins: writtenOrigins(items),
-    existing: await findExistingEntities(resolved, input.lookupExisting),
+    existing: await findExistingEntities(createdIds, input.lookupExisting),
   })
   if (reason) throw new Rejected(reason)
   const reassigned = applyReassignments(resolved)
-  return { ok: true, newRanges: buildRanges(resolved), reassigned }
+  return { ok: true, newRanges: buildRanges(resolved), reassigned, createdIds }
 }
 
 export async function checkDocumentChange(

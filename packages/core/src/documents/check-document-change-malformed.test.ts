@@ -92,6 +92,6 @@ describe('checkDocumentChange malformed updates', () => {
       lookupExisting: noExisting,
     })
 
-    expect(result).toEqual({ ok: true, newRanges: [], reassigned: [] })
+    expect(result).toEqual({ ok: true, newRanges: [], reassigned: [], createdIds: [] })
   })
 })
