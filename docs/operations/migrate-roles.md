@@ -39,3 +39,11 @@ FH_TABLE_NAME=<table> FH_REGION=<region> node tools/migrate-roles.mjs --apply
 - The run stops with exit code 1 and writes nothing when a `guest` row or another unknown role exists, or when a household would have no active admin. The output names the household and member ids.
 - Each write is conditional on the stored value, so a second run finds nothing to change.
 - Set `FH_DYNAMODB_ENDPOINT` to run against DynamoDB Local.
+
+## Run record
+
+Add one row per stage when the migration has been applied there. The release that reads only the new values (#299) deploys to a stage only after that stage has a `migrated` row.
+
+| Stage | Date | Operator | Result |
+|---|---|---|---|
+| dev | | | |
