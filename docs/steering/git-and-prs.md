@@ -7,7 +7,7 @@ description: Branches, commits, pull requests
 
 ## Branches
 
-- `main` is the release branch. The free GitHub plan cannot enforce protection, so the rule is on you: never push to it, never force-push it, never commit on it. Open a PR from a branch.
+- `main` is the release branch. Branch protection enforces it, admins included: pull request only, signed commits, every CI check passing, branch up to date, conversations resolved. Never push to it, never force-push it, never commit on it. Open a PR from a branch.
 - Branch from the latest `main`: `<type>/<issue-id>-<short-slug>`, for example `feat/F11-shared-lists`, `fix/142-reminder-duplicate`.
 - Types match commit types below. Delete the branch after merge.
 
