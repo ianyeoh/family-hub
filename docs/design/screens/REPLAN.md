@@ -135,8 +135,6 @@ Redrawn in one column: the feed list, then one screen per feed. Default: `U23/de
 
 Personal or Shared device, the family view on a shared device, the member picker, the PIN step, a member's view and Settings > This device. Phone (390x844) and tablet (1180x820); no desktop drafts. Default: `U24/tablet.png`, `phone.png` (the mode choice: Shared preselected on a tablet, Personal on a phone).
 
-- state-child-phone
-- state-child-tablet
 - state-family-tablet
 - state-member-everyone-tablet
 - state-member-idle-tablet
