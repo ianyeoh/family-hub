@@ -8,6 +8,7 @@ All documentation lives here. Add every new document to this list in the same ch
 | `adr/` | One short record per decision. Rules and index in `adr/README.md` |
 | `adr/0028-calendar-follows-apple-calendar.md` | The calendar decisions: Apple Calendar behaviour, each deviation, what is skipped and the MCP rule |
 | `adr/0029-two-roles.md` | The two roles and the end of the event ownership rule of ADR 0017 |
+| `adr/0030-member-colour-presets.md` | The eight member colour presets, why orange and purple, and the separation rule |
 | `contracts/CONTRACTS.md` | The shared names, shapes, routes, keys and resource names that every issue follows |
 | `spikes/` | Result notes of the spikes, one file per spike. See [spikes](spikes/) |
 | `spikes/FH-26-compare-yjs-loro-scripted-clients.md` | Result of the Yjs and Loro comparison on scripted clients |
