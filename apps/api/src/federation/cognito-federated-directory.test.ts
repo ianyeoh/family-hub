@@ -90,6 +90,27 @@ describe('cognito federated directory', () => {
     expect(logins).toEqual([{ username: 'maria', sub: 'sub-1', emailVerified: true }])
   })
 
+  it('finds a login stored in lower case when the provider sends upper case letters', async () => {
+    const stored: UserType = {
+      Username: 'maria',
+      UserStatus: 'CONFIRMED',
+      Attributes: [
+        { Name: 'sub', Value: 'sub-1' },
+        { Name: 'email_verified', Value: 'true' },
+      ],
+    }
+    const { directory, sent } = directoryWith([], (filter) =>
+      filter === 'email = "maria@example.com"' ? [stored] : [],
+    )
+
+    const logins = await directory.findLoginsByEmail('Maria@Example.com')
+
+    expect(logins).toEqual([{ username: 'maria', sub: 'sub-1', emailVerified: true }])
+    expect(sent.map((command) => command.input)).toContainEqual(
+      expect.objectContaining({ Filter: 'email = "maria@example.com"' }),
+    )
+  })
+
   it('returns one entry for a login that both spellings find', async () => {
     const stored: UserType = { Username: 'maria', Attributes: [{ Name: 'sub', Value: 'sub-1' }] }
     const { directory } = directoryWith([stored])

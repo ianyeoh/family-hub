@@ -35,6 +35,6 @@ The role holds `cognito-idp:ListUsers` and `cognito-idp:AdminLinkProviderForUser
 - Palisade: self sign-up stays off. The trigger does not gate `SignUp`; it refuses unmatched federated sign-ins only.
 - The trigger runs on every `AdminCreateUser`. A failing function blocks invite joins. The handler returns at once for that source, and the function is in the log group `/aws/lambda/family-hub-<stage>-pre-sign-up`.
 - Open for #163: the token path (see Decision), including how a token reaches the trigger; the hosted sign-in page does not pass client metadata. The Google attribute mapping must map `email` and `email_verified`. A person who joined by invite has no email until #42, so until then a Google sign-in for such a login is refused.
-- No error alarm exists for the trigger. Recorded as a follow-up: the alarm topic lives in the Api stack, the Auth stack has none.
+- The Auth stack has an alarm `family-hub-<stage>-pre-sign-up-errors`. A metric filter on the trigger log group counts `FEDERATED_LINK` entries with result `failed`, and one in five minutes sends a message to the alarm topic. The topic lives in the Api stack, which depends on Auth, so the alarm names the topic by ARN (`family-hub-<stage>-alarms`) instead of importing it. Refusals do not alarm. A timeout or a crash writes no log entry and is not covered.
 - Open for #163: a live check, in the dev account, that a federated first sign-in succeeds with self sign-up off.
 - Up to five providers can be linked to one user. A second Google account links to the same login.

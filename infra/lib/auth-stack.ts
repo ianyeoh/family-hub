@@ -20,6 +20,7 @@ import {
 import type { Construct } from 'constructs'
 import type { StageName } from '../config/stages'
 import { DEFAULT_LAMBDA_DIST_PATH } from './realtime-stack'
+import { createPreSignUpAlarm } from './pre-sign-up-alarm'
 import { createPreSignUpFunction } from './pre-sign-up-function'
 
 export interface AuthStackProps extends StackProps {
@@ -69,6 +70,7 @@ export class AuthStack extends Stack {
     })
     this.userPool.addTrigger(UserPoolOperation.PRE_SIGN_UP, preSignUp.function)
     preSignUp.grantPoolAccess(this.userPool.userPoolArn)
+    createPreSignUpAlarm(this, { stage, logGroup: preSignUp.function.logGroup })
 
     this.webClient = this.userPool.addClient('WebClient', {
       userPoolClientName: 'web',
