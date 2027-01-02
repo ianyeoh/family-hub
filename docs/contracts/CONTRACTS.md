@@ -625,9 +625,11 @@ type DocumentChange =
   | { kind: 'item.delete'; itemId: ListItemId }
 
 createSharedDocument({ docId, clock, actor, state? }): SharedDocument
+
+authorEditUpdate(state: DocumentState, edit: EditRequest): Uint8Array
 ```
 
-`actor` is `{ memberId: MemberId | null; clientId: string }`; `state` is an optional `Uint8Array` from `encodeState`. `EventFieldChanges` and `ItemFieldChanges` are partial maps of the writable fields only (never `id`, `createdBy`, `createdAt`, `lastChangedBy`, `lastChangedAt`, `deleted`, `deletedAt`). `recurrence` maps to the flat fields `rrule`, `exdates`, `overrides`; `recurrence: null` writes `rrule` as `''`.
+`actor` is `{ memberId: MemberId | null; clientId: string }`; `state` is an optional `Uint8Array` from `encodeState`. `authorEditUpdate` is for the server: `DocumentState` is `{ docId; snapshot: Uint8Array | null; tail: Uint8Array[] }`, `EditRequest` is `{ change: DocumentChange; actor; clock }`. It applies the snapshot and the tail, applies the change and returns only the update the change produced, or an empty update when an edit or delete names an entity that is not live. Decision: `docs/adr/0030-mcp-transport-and-edit-path.md`. `EventFieldChanges` and `ItemFieldChanges` are partial maps of the writable fields only (never `id`, `createdBy`, `createdAt`, `lastChangedBy`, `lastChangedAt`, `deleted`, `deletedAt`). `recurrence` maps to the flat fields `rrule`, `exdates`, `overrides`; `recurrence: null` writes `rrule` as `''`.
 
 Projectors: `type DocumentProjector = (input: { householdId: HouseholdId; docId: string; before: SharedDocument; after: SharedDocument; update: Uint8Array }) => TransactWriteItem[]`. The append path holds no document for the rules that need values (a create loads it only to check ids, section 9), so projectors run outside it, from the `UPD#` stream (issue #185). FH-42 registers the `lst_` projector (`LIST#.openItemCount`); FH-70 registers the `cal` projector (`EVT#`, `RECUR#`, reminders).
 
