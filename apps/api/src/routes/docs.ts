@@ -8,7 +8,12 @@ import {
   type Permission,
   type Session,
 } from '@family-hub/core'
-import { appendCheckedUpdate, enforceRateLimit, type DbContext } from '@family-hub/db'
+import {
+  appendCheckedUpdate,
+  enforceRateLimit,
+  retryTransient,
+  type DbContext,
+} from '@family-hub/db'
 import { Hono, type Context } from 'hono'
 import { routePath } from 'hono/route'
 import type { AppEnv } from '../app-env'
@@ -97,23 +102,29 @@ export function docsRoutes(dependencies: DocsDependencies): Hono<AppEnv> {
     const docId = c.req.param('docId')
     const kind = kindOf(docId)
     requireWritePermission(session, kind)
-    await requireKnownDocument(dependencies.dbContext, householdId, docId, kind)
+    await retryTransient('requireKnownDocument', () =>
+      requireKnownDocument(dependencies.dbContext, householdId, docId, kind),
+    )
     const update = await readUpdate(c)
     const now = dependencies.clock.now()
-    await enforceRateLimit(dependencies.dbContext, householdId, {
-      principalId: session.memberId ?? session.userId,
-      now,
-      limit: DOCUMENT_UPDATES_PER_MINUTE,
-    })
+    await retryTransient('enforceRateLimit', () =>
+      enforceRateLimit(dependencies.dbContext, householdId, {
+        principalId: session.memberId ?? session.userId,
+        now,
+        limit: DOCUMENT_UPDATES_PER_MINUTE,
+      }),
+    )
     const clientId = c.req.header('X-Client-Id') ?? ''
-    const appended = await appendCheckedUpdate(dependencies.dbContext, householdId, {
-      docId,
-      update,
-      principal: { permissions: session.permissions, memberId: session.memberId, kind: 'member' },
-      by: session.memberId,
-      clientId,
-      at: now,
-    })
+    const appended = await retryTransient('appendCheckedUpdate', () =>
+      appendCheckedUpdate(dependencies.dbContext, householdId, {
+        docId,
+        update,
+        principal: { permissions: session.permissions, memberId: session.memberId, kind: 'member' },
+        by: session.memberId,
+        clientId,
+        at: now,
+      }),
+    )
     if (!appended.ok) {
       throw new AppError('DOCUMENT_UPDATE_REJECTED', { reason: appended.reason })
     }

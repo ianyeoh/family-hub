@@ -75,7 +75,9 @@ describe('error handler', () => {
       route: 'GET /unknown',
       code: 'INTERNAL',
       cause: 'Error: unexpected failure',
+      stack: logs[0]?.stack,
     })
+    expect(logs[0]?.stack).toMatch(/^at /)
     expect(logs[1]).toMatchObject({ level: 'info', code: null, cause: null })
   })
 

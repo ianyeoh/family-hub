@@ -17,15 +17,16 @@ const MIDDLEWARE_NAME = 'failTransactWrites'
 function failTransactWrites(context: DbContext, errorName: string, times: number): void {
   let remaining = times
   context.client.middlewareStack.add(
-    (next, middlewareContext) => async (args) => {
-      if (middlewareContext.commandName === 'TransactWriteItemsCommand' && remaining > 0) {
-        remaining -= 1
-        const error = new Error('simulated')
-        error.name = errorName
-        throw error
-      }
-      return await next(args)
-    },
+    (next, middlewareContext) =>
+      async (args): ReturnType<typeof next> => {
+        if (middlewareContext.commandName === 'TransactWriteItemsCommand' && remaining > 0) {
+          remaining -= 1
+          const error = new Error('simulated')
+          error.name = errorName
+          throw error
+        }
+        return await next(args)
+      },
     { step: 'initialize', name: MIDDLEWARE_NAME },
   )
 }

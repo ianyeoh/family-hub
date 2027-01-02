@@ -65,13 +65,15 @@ describe('F346 transient store errors', () => {
     const result = await settle(retryTransient('append', run))
 
     expect(run).toHaveBeenCalledTimes(4)
-    expect(result.status).toBe('rejected')
-    const error = (result as PromiseRejectedResult).reason as StoreUnavailableError
-    expect(error).toBeInstanceOf(AppError)
-    expect(error.code).toBe('SERVICE_UNAVAILABLE')
-    expect(error.causeName).toBe('ThrottlingException')
-    expect(error.operation).toBe('append')
-    expect(error.details).toBeUndefined()
+    const reason: unknown = result.status === 'rejected' ? result.reason : undefined
+    expect(reason).toBeInstanceOf(StoreUnavailableError)
+    expect(reason).toBeInstanceOf(AppError)
+    expect(reason).toMatchObject({
+      code: 'SERVICE_UNAVAILABLE',
+      causeName: 'ThrottlingException',
+      operation: 'append',
+      details: undefined,
+    })
   })
 
   it('does not retry an error that is not transient', async () => {
