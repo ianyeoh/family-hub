@@ -1,6 +1,7 @@
 import { BatchGetCommand, PutCommand, type BatchGetCommandOutput } from '@aws-sdk/lib-dynamodb'
 import { CALENDAR_DOC_ID } from '@family-hub/core'
 import type { DbContext } from '../client/db-context'
+import { StoreUnavailableError } from '../client/retry-transient'
 import { entityMarkerKey } from '../keys/entity-marker-key'
 import { markerPut } from './append-items'
 import { listDocumentTargets, type DocumentTarget } from './list-document-targets'
@@ -8,6 +9,12 @@ import { loadDocumentState } from './load-document-state'
 import { readDocumentThrough } from './read-document-around'
 
 const BATCH_SIZE = 100
+const MAX_BATCH_ATTEMPTS = 6
+const RETRY_BASE_DELAY_MS = 25
+
+function pauseBeforeRetry(attempt: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, RETRY_BASE_DELAY_MS * 2 ** attempt))
+}
 
 export interface BackfillDocumentReport {
   householdId: string
@@ -46,7 +53,10 @@ async function findExisting(
     let keys: Record<string, unknown>[] | undefined = ids.map((id) => ({
       ...entityMarkerKey(target.householdId, target.docId, id),
     }))
-    while (keys !== undefined && keys.length > 0) {
+    for (let attempt = 0; keys !== undefined && keys.length > 0; attempt += 1) {
+      if (attempt === MAX_BATCH_ATTEMPTS)
+        throw new StoreUnavailableError('backfill.batchGet', 'UnprocessedKeys')
+      if (attempt > 0) await pauseBeforeRetry(attempt)
       const result: BatchGetCommandOutput = await ctx.client.send(
         new BatchGetCommand({
           RequestItems: {
