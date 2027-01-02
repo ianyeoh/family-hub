@@ -44,3 +44,6 @@ Drafts: `screens/U6/widget-<type>-resize.png` for schedule, next-up, people, due
 17. Today shows no `Last updated` stamp while synced. Offline or unsynced it shows an `Offline` or `Not synced` chip with `Last updated <relative time>`.
 18. Reminders: tick circles are round and at least 44 px to touch, overdue items are first and in the warning colour, and completing a reminder shows Undo.
 19. Reminders L groups Overdue, Today and Later today, offers quick add and a list filter, and shows a person chip only on household reminders.
+20. There is no Next up and no People widget in the picker, the default layouts or any draft.
+21. Schedule S shows the next event with time, title, `In <duration>` and person.
+22. A Schedule lane header shows avatar, name and `Free until <time>` or `Busy until <time>`. Tapping it filters Schedule to that person.
