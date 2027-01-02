@@ -48,17 +48,18 @@ describe('findMembershipByUserId role handling', () => {
     )
   }
 
-  it.each([
-    ['adult', 'admin'],
-    ['child', 'member'],
-  ])('reads the stored role %s as %s during the migration window', async (stored, role) => {
-    const { household, member } = await seedHousehold(ctx)
-    await storeRole(household.id, member.id, stored)
+  it.each(['adult', 'child'])(
+    'refuses the retired stored role %s with FORBIDDEN and the member id',
+    async (stored) => {
+      const { household, member } = await seedHousehold(ctx)
+      await storeRole(household.id, member.id, stored)
 
-    const result = await findMembershipByUserId(ctx, member.userId ?? '')
-
-    expect(result?.role).toBe(role)
-  })
+      await expect(findMembershipByUserId(ctx, member.userId ?? '')).rejects.toMatchObject({
+        code: 'FORBIDDEN',
+        memberId: member.id,
+      })
+    },
+  )
 
   it('refuses a stored role it does not know with FORBIDDEN and the member id', async () => {
     const { household, member } = await seedHousehold(ctx)

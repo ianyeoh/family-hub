@@ -135,17 +135,24 @@ describe('authenticate', () => {
     )
   }
 
-  it.each([
-    ['adult', 'admin'],
-    ['child', 'member'],
-  ])('reads the stored role %s as %s until the migration has run', async (stored, role) => {
-    const seeded = await seedAdmin(`legacy-${stored}`)
-    await storeRole(seeded.householdId, seeded.memberId, stored)
+  it.each(['adult', 'child'])(
+    'answers 403 FORBIDDEN for the retired stored role %s, gives no permissions and logs the member id only',
+    async (stored) => {
+      logs.length = 0
+      const seeded = await seedAdmin(`retired-${stored}`)
+      await storeRole(seeded.householdId, seeded.memberId, stored)
 
-    const response = await get('/api/session', `test-token-legacy-${stored}`)
+      const response = await get('/api/session', `test-token-retired-${stored}`)
+      const body = JSON.stringify(await response.json())
 
-    expect(await response.json()).toMatchObject({ role })
-  })
+      expect(response.status).toBe(403)
+      expect(body).toContain('FORBIDDEN')
+      expect(body).not.toContain('permissions')
+      expect(logs).toHaveLength(1)
+      expect(JSON.stringify(logs[0])).toContain(seeded.memberId)
+      expect(JSON.stringify(logs[0])).not.toContain(stored)
+    },
+  )
 
   it('answers 403 FORBIDDEN for a stored role it does not know and logs the member id only', async () => {
     logs.length = 0

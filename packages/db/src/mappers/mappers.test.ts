@@ -50,9 +50,16 @@ describe('member mapper', () => {
     expect(() => mapMember(item)).not.toThrow(/owner/)
   })
 
+  it.each(['adult', 'child'])('refuses the retired stored role %s with FORBIDDEN', (stored) => {
+    const member = buildMember()
+    const item = { ...toMemberItem(member), role: stored }
+
+    expect(() => mapMember(item)).toThrow(
+      expect.objectContaining({ code: 'FORBIDDEN', memberId: member.id }),
+    )
+  })
+
   it.each([
-    ['adult', 'admin'],
-    ['child', 'member'],
     ['admin', 'admin'],
     ['member', 'member'],
   ])('reads the stored role %s as %s', (stored, role) => {
