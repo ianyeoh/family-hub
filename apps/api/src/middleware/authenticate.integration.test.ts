@@ -1,6 +1,7 @@
 import { SessionResponseSchema, toHouseholdId, toMemberId } from '@family-hub/core'
 import { buildHousehold, buildMember, buildProfile } from '@family-hub/core/testing'
 import { UpdateCommand } from '@aws-sdk/lib-dynamodb'
+import { seedClaimedFound } from '../testing/seed-claimed-found'
 import { createHouseholdWithFirstMember, memberKey } from '@family-hub/db'
 import { describe, expect, it } from 'vitest'
 import { newId } from '../testing/new-id'
@@ -24,6 +25,7 @@ async function seedAdmin(userId: string): Promise<{ householdId: string; memberI
     household,
     member,
     profile: buildProfile({ memberId: member.id }),
+    invite: await seedClaimedFound(db, `found${userId}`, userId),
   })
   return { householdId: household.id, memberId: member.id }
 }

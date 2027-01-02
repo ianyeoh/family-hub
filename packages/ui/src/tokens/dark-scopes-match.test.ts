@@ -14,8 +14,9 @@ function onlyTokens(
 }
 
 describe('FH-21 dark scopes', () => {
-  it('gives every member colour a dark value', () => {
-    expect(Object.keys(onlyTokens(scopes.dark, (name) => MEMBER_TOKEN.test(name)))).toHaveLength(24)
+  it('defines no member colour tokens', () => {
+    expect(Object.keys(onlyTokens(scopes.dark, (name) => MEMBER_TOKEN.test(name)))).toHaveLength(0)
+    expect(Object.keys(onlyTokens(scopes.base, (name) => MEMBER_TOKEN.test(name)))).toHaveLength(0)
   })
 
   it('keeps the system dark block identical to the manual dark block', () => {

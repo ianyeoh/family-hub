@@ -128,7 +128,7 @@ Deploy order and what each owns:
 | Timed event | `startUtc`, `endUtc` (instants) plus `tz` (the zone the person meant). Recurrence is expanded in `tz` so 8:00 stays 8:00 across daylight saving |
 | All-day event | `startDate`, `endDate` (inclusive local dates), no `tz`, no instants |
 | Occurrence key | timed: the original `startUtc`. All-day: the original `startDate`. Used as `RecurrenceId` |
-| Colour | `#RRGGBB`, lower-case hex, one of the 8 member palette values (section 4.1). The UI maps the stored hex to the member colour name and renders that name's token for the active theme |
+| Colour | `MemberColour`: `#rrggbb`, lower-case hex, any value that passes the member colour rules (section 4.2). One stored value serves both themes |
 | Locale | `en-AU`. Week starts per `Household.weekStartsOn` (default `1`, Monday) |
 | Binary on the wire | base64 (standard alphabet, padded) in JSON fields named `update`, `snapshot`. `snapshot` is the raw Yjs state; stored snapshots are gzip chunks |
 | Money, counts | not used in the MVP |
@@ -159,9 +159,28 @@ Source of truth: `design/tokens.css` (copied to `packages/ui/src/tokens/tokens.c
 
 - Fine-pointer values between 700 and 1239 px: meta 0.875, body 1, title 1.25, head 1.625, display 2.375 (rem). Only these five `--fs-*` sizes exist; add no sixth.
 - Spacing `--space-1` to `--space-6` (4, 8, 12, 16, 24, 32 px). Radius `--radius-s` 8 and `--radius-m` 16. Edge padding `--edge`. Layout widths `--nav-w` 248, `--rail-w` 128 (168 wall), `--tabbar-h` 64 (80 coarse).
-- Member palette (8 names, each with `--member-<name>`, `-soft`, `-ink`, set by `.m-<name>`; shared items use `.m-family`). Stored `Profile.colour` is the light-theme solid: `poppy #a83412`, `ochre #a47500`, `cobalt #2d5d9a`, `sky #2f86c4`, `plum #9b3875`, `slate #677a99`, `violet #5b40a9`, `teal #227b62`.
+- Member colours are not tokens. Each member's `Profile.colour` is a free colour (section 4.2), shown by `MemberBadge` as an initial on that colour. Members have no shapes.
 - Themes: light, dark (`data-theme="dark"` or the system setting). Motion tokens `--dur-1` to `--dur-3` drop to 0.01 ms under `prefers-reduced-motion`.
 - Where `design/DESIGN-LANGUAGE.md` and `design/tokens.css` differ (its colour hex values, a `rose` member colour, the tablet font table), `tokens.css` wins.
+
+### 4.2 Member colour
+
+Each member has a free colour and an initial. There are no member shapes. Colour is never the only cue: the initial and the name are always shown.
+
+| Rule | Value |
+|---|---|
+| Stored form | `#rrggbb`, lower-case. Schema `MemberColourSchema` in `packages/core/src/api/household.ts`, functions in `packages/core/src/domain/member-colour.ts` |
+| Surfaces | `--surface` and `--bg` in light (`#fffcf7`, `#f5f0e6`) and dark (`#211d19`, `#171411`) |
+| Minimum contrast | 3:1 against all four surfaces (WCAG 2.2 SC 1.4.11, non-text contrast) |
+| Adjusting | `adjustMemberColour(hex)`: keep HSL hue and saturation, move lightness in steps of 0.001, nearest first, until all four checks pass. A passing colour is returned unchanged |
+| Initial text | `memberTextColour(hex)`: `#000000` or `#ffffff`, whichever has the higher contrast with the colour |
+| Distance | `colourDistance(a, b)`: CIE Lab (CIE76) distance |
+| Default | `suggestMemberColour(existing)`: of 24 hues (every 15 degrees from 215, saturation 0.65, lightness 0.40, each adjusted), the one with the largest smallest distance to the existing colours. With no members: hue 215, `#2967bd` |
+
+- A colour that is not lower-case `#rrggbb` answers 400 `VALIDATION_FAILED`, issue `invalid_format`. A colour under 3:1 on a surface answers issue `low_contrast`. Path is `colour` or `profile.colour`. The web form sends only adjusted values.
+- `core` holds these functions, so the API and the web app agree. Fixed test vectors: `#f2d94e` adjusts to `#a18a0c`; `#3a6fae` is unchanged.
+- The picker shows `Adjusted from #f2d94e for contrast.` under the Hex field when it adjusted the colour (`docs/design/layout.md`).
+- The eight preset colours of #21 are no longer special. A stored colour that fails 3:1 is valid data and is shown as stored.
 
 ## 5. Roles and permissions
 
@@ -250,7 +269,7 @@ interface Member {
 interface Profile {
   memberId: MemberId
   displayName: string
-  colour: Colour
+  colour: MemberColour
   avatarKey: string | null
   hasPin: boolean
 }
@@ -710,7 +729,7 @@ Household, members, profiles
 
 | Method | Path | Auth | Request | Response |
 |---|---|---|---|---|
-| POST | `/api/household` | user | `CreateHouseholdRequest` (`name`, `homeTz`, `profile`: `displayName`, `colour`) | `HouseholdResponse` (201) |
+| POST | `/api/household` | user | `CreateHouseholdRequest` (`name` 1 to 40, `homeTz`, `profile`: `displayName` 1 to 30, `colour`). Needs a `found` invite claimed by the caller (`claimantSub` equals the token `sub`): none or not claimed by the caller answers 403 `FORBIDDEN`, past `expiresAt` 410 `INVITE_EXPIRED`, an existing household 409 `HOUSEHOLD_EXISTS`. The same transaction moves the invite to `used`, removes its claim keys and writes the `HH#<hhId>` / `INDEX` marker | `HouseholdResponse` (201) |
 | GET | `/api/household` | member\|device:`household:read` | none | `HouseholdResponse` (`household`, `members`: `MemberWithProfile[]`, `liveInvite?`: `inviteId`, `status`, `expiresAt`, or `null` when there is none; present only for a caller with `member:invite`, absent for any other caller and for a device) |
 | PATCH | `/api/household` | member:`household:update` | `UpdateHouseholdRequest` (`name?`, `homeTz?`, `weekStartsOn?`) | `HouseholdResponse` |
 | POST | `/api/members` | member:`member:manage` | `CreateMemberRequest` (profile with no sign-in: `displayName`, `colour`) | `MemberWithProfileResponse` (201) |
@@ -1023,7 +1042,7 @@ DECIDED: English (`en-AU`) only for the MVP. No i18n library.
 - Playwright sizes: `desktop` 1280x800, `phone` 390x844, `tablet-landscape` 1180x820; `*-offline.spec.ts` runs on `desktop` only.
 - Section 2.1 constants added (tablet, PIN and pairing, lists, reminders, household, event limits, Google sync, two-way, documents). `REMINDER_LOOKAHEAD_HOURS = 48` replaced by `REMINDER_HORIZON_DAYS = 56`.
 - Section 3: stack order changed (`Web` is 2, no dependency); `FamilyHub-Dev-GithubOidc` added; spike stacks; `reminder-topup` Lambda and `reminder-topup-daily` schedule; SNS topic `family-hub-dev-alarms`; Google client secret in Secrets Manager; spike SSM path; outputs `RealtimeHttpHost`, `RealtimeRealtimeHost`, `WebBucketName`, `DeployRoleArn`, `DiffRoleArn`; VAPID subject is the CloudFront URL; Lambda runtime DECIDED.
-- Section 4: token hashing drops `fhd_`; `googleEventIdFor`; colour is one of 8 palette values. New 4.1 UI tokens and tiers (from `design/tokens.css`).
+- Section 4: token hashing drops `fhd_`; `googleEventIdFor`; colour is a free member colour (section 4.2). New 4.1 UI tokens and tiers (from `design/tokens.css`).
 - Section 5: PIN confirmation DECIDED; screen device unpairs itself with `X-Admin-Confirmation`; device token in `localStorage`, ADR owner FH-55.
 - Section 6: `Invite`, `EventOccurrence`, `Connector`, `RemoteCalendar`, `ConnectionRef`, `PullRequest`, `PullResult`, `RemoteCalendarListResponse`, `SyncStatusResponse`; sync status values; `disconnected`; quiet-hours validity.
 - Section 7: login lock, rate limit, join rate limit, household index marker (`HOUSEHOLDS`), cleanup invite partitions (`CLEANUP#<hhId>`), `custom:inviteId`, Cognito actions, `claimantSub`, PIN fields, `REMTOPUP#` on `RECUR#`, `baseAt`, `fhEventId`, key builder names, cross-household queries, projectors in the append transaction (replaced, see below), drift test.

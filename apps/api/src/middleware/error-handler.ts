@@ -22,7 +22,10 @@ function toFailure(error: Error): Failure {
   if (error instanceof ZodError) {
     return {
       code: 'VALIDATION_FAILED',
-      details: error.issues.map((issue) => ({ path: issue.path.join('.'), issue: issue.code })),
+      details: error.issues.map((issue) => ({
+        path: issue.path.join('.'),
+        issue: issue.code === 'custom' ? issue.message : issue.code,
+      })),
     }
   }
   return { code: 'INTERNAL', details: undefined }

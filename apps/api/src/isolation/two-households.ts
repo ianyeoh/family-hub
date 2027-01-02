@@ -11,6 +11,7 @@ import {
 } from '@family-hub/db'
 import { hashInviteToken } from '../invites/invite-secrets'
 import { newId } from '../testing/new-id'
+import { seedClaimedFound } from '../testing/seed-claimed-found'
 
 export interface HouseholdWorld {
   householdId: string
@@ -96,10 +97,12 @@ export async function seedHousehold(
     userId: adminUserId,
     role: 'admin',
   })
+  const invite = await seedClaimedFound(db, `found${adminUserId}`, adminUserId)
   await createHouseholdWithFirstMember(db, {
     household,
     member,
     profile: buildProfile({ memberId: member.id }),
+    invite,
   })
   await addList(db, household.id, listId)
   return {

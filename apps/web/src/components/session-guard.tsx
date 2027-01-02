@@ -1,11 +1,17 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import { takeReturnRoute } from '../auth/return-route'
 import { useSession } from '../auth/use-session'
 import { LoadingScreen } from '../screens/session-error/loading-screen'
 import { SessionErrorScreen } from '../screens/session-error/session-error-screen'
-import { NoHouseholdScreen } from '../screens/no-household/no-household-screen'
 import { SignInRoute } from '../screens/sign-in/sign-in-route'
+
+const CreateHouseholdScreen = lazy(async () => ({
+  default: (await import('../screens/create-household/create-household-screen'))
+    .CreateHouseholdScreen,
+}))
+
+const JOIN_PATH = /^\/join\/[^/]+(\/(sign-in|create|profile))?\/?$/
 
 export function SessionGuard(): React.JSX.Element {
   const { state, retry } = useSession()
@@ -26,6 +32,13 @@ export function SessionGuard(): React.JSX.Element {
   if (state.status === 'error') {
     return <SessionErrorScreen onRetry={() => void retry()} />
   }
-  if (state.session.householdId === null) return <NoHouseholdScreen username={state.username} />
+  const isInviteStep = JOIN_PATH.test(location.pathname)
+  if (state.session.householdId === null && !isInviteStep) {
+    return (
+      <Suspense fallback={<LoadingScreen />}>
+        <CreateHouseholdScreen />
+      </Suspense>
+    )
+  }
   return <Outlet />
 }

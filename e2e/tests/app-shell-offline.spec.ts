@@ -16,7 +16,7 @@ test.describe('app shell offline', () => {
 
     await page.reload()
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Family Hub' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Smith home' })).toBeVisible()
   })
 
   test('app shell sends api health to the network and never stores it in a cache', async ({

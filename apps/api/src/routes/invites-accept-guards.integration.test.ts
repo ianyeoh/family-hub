@@ -11,7 +11,7 @@ import { createTestApp } from '../testing/test-app'
 const db = await createTestDb()
 const world = await seedTwoHouseholds(db)
 const identity = createFakeIdentityProvider()
-const PROFILE = { profile: { displayName: 'Sam', colour: '#a83412' } }
+const PROFILE = { profile: { displayName: 'Sam', colour: '#2967bd' } }
 
 function failingReadOf(context: DbContext, inviteId: string): DbContext {
   const client = new Proxy(context.client, {

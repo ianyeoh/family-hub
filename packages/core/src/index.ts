@@ -19,7 +19,29 @@ export {
   type InviteId,
 } from './domain/ids'
 export { ROLES, isRole, type Role } from './domain/role'
-export { MEMBER_COLOURS, isColour, type Colour } from './domain/colour'
+export { hexToHsv, hsvToHex } from './domain/colour-math'
+export {
+  DEFAULT_MEMBER_COLOUR,
+  MEMBER_COLOUR_PATTERN,
+  MEMBER_SURFACES,
+  adjustMemberColour,
+  colourDistance,
+  contrastRatio,
+  memberTextColour,
+  passesMemberContrast,
+  suggestMemberColour,
+  type MemberColour,
+} from './domain/member-colour'
+export {
+  CreateHouseholdRequestSchema,
+  DISPLAY_NAME_MAX,
+  HOUSEHOLD_NAME_MAX,
+  HouseholdResponseSchema,
+  MemberColourSchema,
+  isTimeZone,
+  type CreateHouseholdRequest,
+  type HouseholdResponse,
+} from './api/household'
 export type { TimeZoneId } from './domain/time-zone-id'
 export type { Household } from './domain/household'
 export type { Member } from './domain/member'

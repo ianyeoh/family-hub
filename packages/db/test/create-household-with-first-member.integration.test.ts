@@ -9,17 +9,19 @@ import {
   profileKey,
   userLockKey,
 } from '../src/index'
+import { seedClaimedFoundInvite } from './seed-found-invite'
 import { createTestTable } from './create-test-table'
 import { newHouseholdId, newMemberId, newUserId } from './test-ids'
 
 const ctx = await createTestTable()
 
-function newInput(
+async function newInput(
   userId: string = newUserId(),
-): Parameters<typeof createHouseholdWithFirstMember>[1] {
+): Promise<Parameters<typeof createHouseholdWithFirstMember>[1]> {
   const household = buildHousehold({ id: newHouseholdId() })
   const member = buildMember({ id: newMemberId(), householdId: household.id, userId })
-  return { household, member, profile: buildProfile({ memberId: member.id }) }
+  const invite = await seedClaimedFoundInvite(ctx, userId)
+  return { household, member, profile: buildProfile({ memberId: member.id }), invite }
 }
 
 async function countItems(pk: string): Promise<number> {
@@ -42,7 +44,7 @@ async function rejection(promise: Promise<unknown>): Promise<unknown> {
 
 describe('createHouseholdWithFirstMember', () => {
   it('stores household, member, profile and lock together', async () => {
-    const input = newInput()
+    const input = await newInput()
     const { household, member, profile } = input
 
     await createHouseholdWithFirstMember(ctx, input)
@@ -61,9 +63,9 @@ describe('createHouseholdWithFirstMember', () => {
   })
 
   it('writes nothing when the household id already exists', async () => {
-    const first = newInput()
+    const first = await newInput()
     await createHouseholdWithFirstMember(ctx, first)
-    const second = newInput()
+    const second = await newInput()
     const clash = {
       ...second,
       household: { ...second.household, id: first.household.id },
@@ -78,8 +80,8 @@ describe('createHouseholdWithFirstMember', () => {
 
   it('writes nothing when the login already has a household', async () => {
     const userId = newUserId()
-    await createHouseholdWithFirstMember(ctx, newInput(userId))
-    const second = newInput(userId)
+    await createHouseholdWithFirstMember(ctx, await newInput(userId))
+    const second = await newInput(userId)
 
     const error = await rejection(createHouseholdWithFirstMember(ctx, second))
 
@@ -91,8 +93,8 @@ describe('createHouseholdWithFirstMember', () => {
     const userId = newUserId()
 
     const results = await Promise.allSettled([
-      createHouseholdWithFirstMember(ctx, newInput(userId)),
-      createHouseholdWithFirstMember(ctx, newInput(userId)),
+      createHouseholdWithFirstMember(ctx, await newInput(userId)),
+      createHouseholdWithFirstMember(ctx, await newInput(userId)),
     ])
 
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1)
@@ -103,7 +105,7 @@ describe('createHouseholdWithFirstMember', () => {
   })
 
   it('rejects a member without a login', async () => {
-    const input = newInput()
+    const input = await newInput()
 
     const error = await rejection(
       createHouseholdWithFirstMember(ctx, { ...input, member: { ...input.member, userId: null } }),
@@ -113,7 +115,7 @@ describe('createHouseholdWithFirstMember', () => {
   })
 
   it('rejects a member from another household', async () => {
-    const input = newInput()
+    const input = await newInput()
 
     const error = await rejection(
       createHouseholdWithFirstMember(ctx, {
@@ -126,7 +128,7 @@ describe('createHouseholdWithFirstMember', () => {
   })
 
   it('rejects a profile that belongs to another member', async () => {
-    const input = newInput()
+    const input = await newInput()
 
     const error = await rejection(
       createHouseholdWithFirstMember(ctx, {
@@ -139,7 +141,7 @@ describe('createHouseholdWithFirstMember', () => {
   })
 
   it('rethrows a failure that is not a cancelled transaction', async () => {
-    const input = newInput()
+    const input = await newInput()
     const broken = { ...ctx, tableName: `${ctx.tableName}-missing` }
 
     const error = await rejection(createHouseholdWithFirstMember(broken, input))

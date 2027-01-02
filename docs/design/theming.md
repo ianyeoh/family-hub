@@ -21,15 +21,16 @@ No settings screen exists yet. A second open tab keeps its theme until reload, b
 
 ## Member colours
 
-`MEMBER_COLOURS` lists the eight `--member-<name>` triples of `tokens.css` in file order. `hex` is the light value and is what `Profile.colour` stores. The profile mapper reads any stored colour as text, so a retired hex reaches `MemberBadge`. `resolveMemberColour` maps a stored hex to a name, or `null`.
+A member colour is a free `#rrggbb` value stored in `Profile.colour`, not a token. `adjustMemberColour` in `core` keeps it at 3:1 or better on `--surface` and `--bg` in both themes (CONTRACTS section 4.2). `MemberColourPicker` in `packages/ui` picks it. The profile mapper reads any stored colour as text, so a retired hex still reaches `MemberBadge`.
 
-`MemberBadge` shows a circle with the first letter in the member colour and the full name, with a bar in the member colour. Members have no shapes. A person is colour, initial or photo, and name, so colour is never the only signal. An unknown colour uses `--neutral-chip` and `--neutral-chip-ink`.
+`MemberBadge` shows the first letter on a circle in the member colour, in black or white by contrast, and the full name. Members have no shapes. A person is colour, initial or photo, and name, so colour is never the only signal. An unknown colour uses `--neutral-chip` and `--neutral-chip-ink`.
+
+Draft screens use four sample members: Ana `#7b3fb0` (purple), Ben `#2b5f9e` (blue), Ivy `#b4560a` (orange) and Kit `#1f7a5c` (green). Ana was `#a23b72` and Ivy `#b23a1a` until January 2027; that pink and red were hard to tell apart at chip size.
 
 ## Checks
 
-- `member-contrast.test.ts`: ink on soft and on `--bg` at least 4.5:1, base on `--bg` and `--surface` at least 3:1, in both themes. A token missing from the dark block fails the test.
+- `member-colour.test.ts` (`core`): an adjusted colour has 3:1 on `--surface` and `--bg` in both themes for 1,000 random colours.
 - `dark-scopes-match.test.ts`: the `prefers-color-scheme` dark block equals the `[data-theme="dark"]` block.
-- `member-colours-sync.test.ts`: the hex list matches `tokens.css`.
 - `e2e/tests/theme.spec.ts`: the `body` background follows the device and the stored value. With the app bundle held back, `data-theme` and the `body` background already match the stored value.
 
 ## Radius tokens

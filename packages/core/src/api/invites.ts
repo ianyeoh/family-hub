@@ -4,7 +4,7 @@ import {
   INVITE_EXPIRES_HOURS_MAX,
   INVITE_EXPIRES_HOURS_MIN,
 } from '../config/invite'
-import { MEMBER_COLOURS } from '../domain/colour'
+import { MemberColourSchema } from './household'
 
 export const CreateInviteRequestSchema = z.strictObject({
   expiresInHours: z
@@ -35,7 +35,7 @@ export const JoinInviteResponseSchema = z.object({ temporaryPassword: z.string()
 export const AcceptInviteRequestSchema = z.strictObject({
   profile: z.strictObject({
     displayName: z.string().trim().min(1).max(40),
-    colour: z.enum(MEMBER_COLOURS),
+    colour: MemberColourSchema,
   }),
 })
 

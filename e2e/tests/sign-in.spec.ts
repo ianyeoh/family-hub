@@ -62,7 +62,7 @@ test.describe('FH-41 sign-in', () => {
     await fillCredentials(page, 'mia', PASSWORD)
 
     await page.getByRole('button', { name: 'Sign in' }).click()
-    await expect(page.getByRole('heading', { level: 1, name: 'Family Hub' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Smith home' })).toBeVisible()
 
     expect(carriers).toEqual([])
   })
@@ -102,7 +102,7 @@ test.describe('FH-41 sign-in', () => {
     await page.getByLabel('Confirm new password').fill(PASSWORD)
     await page.getByRole('button', { name: 'Save password' }).click()
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Family Hub' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Smith home' })).toBeVisible()
   })
 
   test('offline disables the button and shows the banner', async ({ page, context }) => {
@@ -151,7 +151,7 @@ test.describe('FH-41 session', () => {
   test('a stored refresh token signs in again with no prompt', async ({ page }) => {
     await page.goto('/')
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Family Hub' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Smith home' })).toBeVisible()
   })
 
   test('a revoked refresh token shows the session ended notice', async ({ page, backend }) => {
@@ -233,11 +233,10 @@ test.describe('FH-41 no household', () => {
     session: { userId: 'sub-mia', householdId: null, memberId: null, role: null, permissions: [] },
   })
 
-  test('a login with no household shows the username and Sign out', async ({ page }) => {
+  test('a login with no household shows Create household', async ({ page }) => {
     await page.goto('/')
 
-    await expect(page.getByText('Signed in as mia')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Create household' })).toBeVisible()
   })
 })
 

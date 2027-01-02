@@ -6,7 +6,7 @@ import {
   claimInvite,
 } from '../src/index'
 import { createTestTable } from './create-test-table'
-import { NOW, putHouseholdMarker, seedWithInvite } from './invite-fixtures'
+import { NOW, seedWithInvite } from './invite-fixtures'
 import { seedHousehold } from './seed-household'
 
 const ctx = await createTestTable()
@@ -24,12 +24,13 @@ describe('findInviteByToken', () => {
 })
 
 describe('listHouseholdIds', () => {
-  it('returns the ids of households that have a marker and no other household', async () => {
-    const withMarker = await seedHousehold(ctx)
-    await seedHousehold(ctx)
-    await putHouseholdMarker(ctx, withMarker.household.id)
+  it('returns the ids of the households created with a marker', async () => {
+    const first = await seedHousehold(ctx)
+    const second = await seedHousehold(ctx)
 
-    expect(await listHouseholdIds(ctx)).toEqual([withMarker.household.id])
+    const ids = await listHouseholdIds(ctx)
+
+    expect(ids).toEqual(expect.arrayContaining([first.household.id, second.household.id]))
   })
 })
 

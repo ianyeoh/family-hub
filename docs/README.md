@@ -15,6 +15,10 @@ All documentation lives here. Add every new document to this list in the same ch
 | `spikes/FH-111-lambda-append-cold-start-2000-events.md` | Result of the append and compaction timing with a 2,000-event calendar |
 | `spikes/mcp-authoring.md` | Result of the MCP edit and transport spike: local timings, bundle sizes and what still needs a deploy |
 | `design/layout.md` | The single-column layout pattern, its sizes, what is allowed inside a row and the apps it draws on |
+| `design/personal-view.md` | What a member's own phone or tablet shows: Today, Calendar, Lists, Settings, alerts, first run, Protect my view and the two Today views, Mine and Everyone. Drafts: `design/screens/U25/` |
+| `design/weather-widget.md` | The Weather widget: what Apple's widget does per size, what is adopted and skipped, layout per size, data, location, refresh, units, tap sheet, states, accessibility and acceptance criteria. Drafts: `design/screens/U6/widget-weather-sizes`, `widget-weather-sizes-phone`, `widget-weather-states` |
+| `design/widget-resize.md` | How Today widgets are resized by drag, how their layout follows their size, the conflict rules and the acceptance criteria. It also holds the Schedule filters, list view and clash list. Drafts: `design/screens/U6/widget-<type>-resize`, `widget-schedule-filters`, `widget-schedule-clash` |
+| `design/rich-lists.md` | Optional item fields (quantity, unit, category, assignee, due date, link, price, flag), per-list settings, quick add, merging, suggestions, totals and the MCP tools. Drafts: `design/screens/U12/rich-*` |
 | `design/roles.md` | The two roles, what an admin adds, and how a member protects their own view |
 | `design/theming.md` | How light, dark and member colours are applied and tested |
 | `design/screens/` | Screen drafts per screen, and `REPLAN.md` |
@@ -31,6 +35,7 @@ All documentation lives here. Add every new document to this list in the same ch
 | `testing/manual/SMOKE-004-offline-notice.md` | Smoke case: offline notice and disabled event edit |
 | `testing/manual/SMOKE-005-list-edit-offline.md` | Smoke case: offline list item reaches a second device |
 | `testing/manual/F3-sign-in.md` | Manual cases for sign-in, sign-out, password manager fill and lockout |
+| `testing/manual/F1-create-household.md` | Manual cases for creating a household and picking a member colour |
 | `testing/quarantine.md` | Quarantined flaky tests, each with issue, owner and date |
 | `operations/teardown.md` | How to remove the stacks and what data is retained |
 | `operations/deploy.md` | How to preview changes and deploy by hand, and the deferred pipeline design |

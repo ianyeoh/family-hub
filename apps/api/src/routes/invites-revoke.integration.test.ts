@@ -93,7 +93,7 @@ describe('DELETE /api/invites/{inviteId}', () => {
     await send(app, 'POST', `/api/invites/${token}/join`, { body: { username: 'claim.six' } })
     await send(app, 'POST', `/api/invites/${token}/accept`, {
       token: 'test-token-sub-claim_six~claim.six',
-      body: { profile: { displayName: 'Sam', colour: '#a83412' } },
+      body: { profile: { displayName: 'Sam', colour: '#2967bd' } },
     })
 
     const response = await send(app, 'DELETE', `/api/invites/${inviteId}`, { token: admin })

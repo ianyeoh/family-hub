@@ -30,7 +30,7 @@ await db.client.send(
 const identity = createFakeIdentityProvider()
 const { app } = createTestApp(db, { identity })
 const adminId = world.a.memberIds.admin ?? ''
-const PROFILE = { profile: { displayName: 'Sam', colour: '#a83412' } }
+const PROFILE = { profile: { displayName: 'Sam', colour: '#2967bd' } }
 const LATER = '2026-01-01T01:00:00.000Z'
 const AFTER_EXPIRY = '2026-01-05T00:00:00.000Z'
 
