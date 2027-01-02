@@ -4,12 +4,12 @@ Drafts: `screens/U6/widget-<type>-resize.png` for schedule, reminders, list, mem
 
 ## Resize
 
-- In edit mode every widget has a handle on its bottom right corner. The handle is 44 px square to touch, with the visible dot inside it. Edges that help (right, bottom) also resize.
-- Dragging resizes in whole grid cells (12, 8 or 4 columns, rows of the row unit). A live outline shows the size the widget will take and snaps to the grid. The widget content follows the outline during the drag.
-- There is no size picker.
-- Keyboard: the handle is focusable and named `Resize <widget>`. Arrow keys change the size by one cell (Right and Left columns, Down and Up rows), Escape cancels, Enter confirms. A live region announces `5 columns by 4 rows, medium`.
+- In edit mode every widget has a corner grip on its bottom right: two short diagonal lines in a 44 px square hit area. Edges that help (right, bottom) also resize.
+- Dragging resizes in whole grid cells (12, 8 or 4 columns, rows of the row unit). A soft outline in the accent colour shows the size the widget will take and snaps to the grid. A small hint below the outline shows the size in cells (`6 × 6`) during the drag only. The layout switches between S, M and L by itself as the size crosses the breakpoints below, as Apple widgets do.
+- There is no size picker and no S, M or L control anywhere.
+- Keyboard: each widget is focusable in edit mode and named `<widget>. Arrow keys move, Shift and arrow keys resize`. Arrow keys move it by one cell, Shift with an arrow key changes the size by one cell (Right and Left columns, Down and Up rows), Escape cancels, Enter confirms. A live region announces `Moved to row 2, column 7` or `5 columns by 4 rows, medium`. The remove badge is a button named `Remove <widget>`.
 
-- Edit mode shows each widget's real content dimmed, under a control strip inside the widget edge: the drag handle on the left, the size switch (`S`, `M`, `L`) and the remove button on the right. The bottom bar (Reset layout, Add widget, Done) sits below the last widget and never overlaps one. Drafts: `screens/U6/widgets-edit-tablet.png` and `widgets-edit-phone.png`. Edit mode belongs to one view. The eyebrow reads `Editing Mine` or `Editing Everyone`, the switch shows the open view and is disabled, and every change, Reset layout and Add widget act on that view only. Drafts: `screens/U25/today-edit-mine-*.png` and `today-edit-everyone-*.png`.
+- Edit mode shows each widget's real content at full strength, as in iPadOS widget editing. There is no control strip and no size selector. Remove is a 24 px dark circle with a white minus on the top left corner, inside a 44 px hit area. Resize is a corner grip of two short diagonal lines on the bottom right, inside a 44 px hit area. Move is the whole widget: long press on touch, or press and drag with a mouse. The widget lifts with a shadow while it moves. The widget title stays one line with no control on it. The bottom bar (Reset layout, Add widget, Done) sits below the last widget and never overlaps one. Drafts: `screens/U6/widgets-edit-tablet.png` and `widgets-edit-phone.png`. Edit mode belongs to one view. The eyebrow reads `Editing Mine` or `Editing Everyone`; the Mine and Everyone switch is hidden until Done, and every change, Reset layout and Add widget act on that view only. Drafts: `screens/U25/today-edit-mine-*.png` (Weather lifted in a move, Reminders in a resize with the snap outline and size hint) and `today-edit-everyone-*.png`.
 
 ## Size classes
 
@@ -23,19 +23,19 @@ Drafts: `screens/U6/widget-<type>-resize.png` for schedule, reminders, list, mem
 - A resize that would overlap another widget pushes the widgets below it down. Nothing overlaps. Widgets move back up when the space frees, unless moved by hand.
 - The minimum is 2 columns and 3 rows at 4 columns, else 3 columns and 4 rows. The maximum is the grid width and 18 rows. Schedule and Month calendar declare larger minimums.
 - A drag past the minimum or maximum stops at the limit.
-- Phone: one column, the width is fixed. The handle is on the bottom edge and only the height steps `S`, `M` and `L` (4, 6 and 8 rows, 16 for Month calendar). A size menu with the same steps is in the widget menu. S widgets pair in rows of two.
+- Phone: one column, the width is fixed. The grip stays on the bottom right corner and only the height changes, in steps of 4, 6 and 8 rows (16 for Month calendar), which give the S, M and L layouts. S widgets pair in rows of two.
 
 ## Acceptance criteria
 
-1. Dragging the handle resizes the widget in whole cells with a live outline that snaps to the grid.
-2. The handle is at least 44 px square and shows a focus ring.
-3. With the handle focused, each arrow key changes the size by one cell and the new size is announced.
+1. Dragging the corner grip resizes the widget in whole cells with a live outline that snaps to the grid.
+2. The grip and the remove badge each have a hit area of at least 44 px. A focused widget shows a focus ring.
+3. With a widget focused, each arrow key moves it by one cell and each Shift and arrow key changes its size by one cell, and the result is announced.
 4. The layout switches when the widget crosses a breakpoint, during the drag, with no jump in content order.
 5. The size class depends on the widget's cell size and not on the viewport width.
 6. All widgets use one size-class helper and supply only their layouts.
 7. A resize that would overlap pushes the widgets below down, and no two widgets overlap at any moment.
 8. Dragging below the minimum or above the maximum stops at the limit.
-9. On a phone the width stays full and the height steps `S`, `M`, `L` by drag or by the size menu.
+9. On a phone the width stays full and the height steps by drag only. No S, M or L control exists in edit mode at any width.
 10. The size is saved and restored per device and per household layout.
 11. Month titles show the month name only and the year only when it is not the current year.
 12. The month name sits in the header above the weekday row, between previous and next month arrows, and Today is a separate button that is not between the arrows. The widget shows one month in a fixed grid of 6 week rows, with no scrolling; faded days of the neighbouring months fill the first and last rows, and a swipe changes the month on touch.
@@ -59,3 +59,5 @@ Drafts: `screens/U6/widget-<type>-resize.png` for schedule, reminders, list, mem
 30. The Overdue heading is red text with no icon. An empty list widget shows `No items` above the same `Add an item` row used at M and L: plus icon and label left-aligned, pill radius.
 31. Loading, empty and error states keep the same header and padding as the loaded widget. The error state uses the approved Lists pattern: a cloud-off icon (hidden at S), `Could not load <thing>`, `Check your connection.` and a primary `Try again` button with a sync icon.
 32. A person chip in a row puts the avatar in a fixed-width column on the right, so avatars in one widget share one vertical line at every size.
+33. In edit mode a widget shows a dark minus badge on its top left corner and a diagonal grip on its bottom right, and no other control. Its title stays on one line.
+34. Moving a widget lifts it with a shadow. Resizing shows a snap outline and a size hint in cells, which hides when the drag ends.

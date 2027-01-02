@@ -15,7 +15,7 @@ Today shows one view at a time. A view is a named layout with an owner scope. Th
 
 - The Mine and Everyone switch sits at the top right of Today. It loads the matching view and sends its widget scope to every widget. It is the only control that changes the view.
 - A shared device opens on Everyone. After a member picks themself (and enters the PIN or password, when one is set) it opens on Mine. Idle return goes back to Everyone. A Personal device opens on Mine, and Everyone is one tap away. The chosen view is not saved.
-- Edit mode names the view it edits in the eyebrow, `Editing Mine` or `Editing Everyone`. The switch stays visible and is disabled until Done. Reset layout, Add widget and every size, move and remove act on that view only. Copy layout from applies to Mine.
+- Edit mode names the view it edits in the eyebrow, `Editing Mine` or `Editing Everyone`. The Mine and Everyone switch is hidden until Done. Reset layout, Add widget and every resize, move and remove act on that view only. Copy layout from applies to Mine.
 - Drafts: `design/screens/U25/today-edit-mine` and `today-edit-everyone`, at 390 px and 1180 px.
 
 ### Widget scope
@@ -41,7 +41,7 @@ A widget declares one strategy. It receives the scope of the open view and nothi
 | Clock, Countdowns, Notes | `none` | Same | Same |
 
 - The switch is shown only when some view holds a widget that is not `none`. A layout of `none` widgets has no visible difference between views, and the switch still changes the layout.
-- Next up shows the time large, the title, `In 2 h 19 min` and the place. Weather shows the temperature, the condition, the high and low and four hourly values. It is hidden until a location is set. My day is a timeline from 8 am to 9 pm with the now line and overlapping events side by side.
+- Next up shows the time large, the title, `In 2 h 19 min` and the place. Weather follows `design/weather-widget.md`: at M, the place, the temperature, the condition, high and low, and six hourly values including sunset. It is hidden until a location is set. My day is a timeline from 8 am to 9 pm with the now line and overlapping events side by side.
 - A private event of the member shows its title with a lock in My day and the Calendar. It is the member's own detail and is never shown to anyone else.
 - The header holds the date and the switch. It has no member chip and no Back to family, because the device is always the member's.
 

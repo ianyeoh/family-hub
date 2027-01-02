@@ -36,6 +36,10 @@
   --ring-offset: 2px;
 
   --target: 44px;
+  --control-h: 36px;
+  --control-pad-x: 14px;
+  --control-icon: 18px;
+  --segment-h: 32px;
   --icon-s: 20px;
   --icon-m: 24px;
   --icon-l: 32px;
@@ -230,6 +234,8 @@
 
 @media (max-width: 699px) {
   :root {
+    --control-h: 40px;
+    --segment-h: 36px;
     --fs-title: 1.1875rem;
     --fs-head: 1.625rem;
     --fs-display: 2.25rem;
@@ -244,6 +250,9 @@
     --fs-head: 2.375rem;
     --fs-display: 3.5rem;
     --target: 56px;
+    --control-h: 44px;
+    --control-icon: 24px;
+    --segment-h: 44px;
     --icon-s: 24px;
     --icon-m: 32px;
     --icon-l: 40px;
