@@ -15,11 +15,11 @@ const db = await createTestDb()
 const world = await seedTwoHouseholds(db)
 const identity = createFakeIdentityProvider()
 const { app, logs } = createTestApp(db, { identity })
-const adult = world.a.tokens.adult
+const admin = world.a.tokens.admin
 
 async function create(body?: unknown): Promise<{ token: string; inviteId: string; url: string }> {
   const response = await send(app, 'POST', '/api/invites', {
-    token: adult,
+    token: admin,
     ...(body === undefined ? {} : { body }),
   })
   expect(response.status).toBe(200)
@@ -50,16 +50,16 @@ describe('POST /api/invites', () => {
   it('refuses expiresInHours outside 1 to 168', async () => {
     for (const expiresInHours of [0, 169]) {
       const response = await send(app, 'POST', '/api/invites', {
-        token: adult,
+        token: admin,
         body: { expiresInHours },
       })
       expect(response.status).toBe(400)
     }
   })
 
-  it('denies the child and guest roles with 403', async () => {
-    for (const role of ['child', 'guest'] as const) {
-      const response = await send(app, 'POST', '/api/invites', { token: world.a.tokens[role] })
+  it('denies a member and a stored role the server does not know with 403', async () => {
+    for (const token of [world.a.tokens.member, world.retiredToken]) {
+      const response = await send(app, 'POST', '/api/invites', { token })
       expect(response.status).toBe(403)
     }
   })
@@ -101,7 +101,7 @@ describe('GET /api/invites/{token}', () => {
     const { token } = await create()
 
     const anonymous = await send(app, 'GET', `/api/invites/${token}`)
-    const other = await send(app, 'GET', `/api/invites/${token}`, { token: world.b.tokens.adult })
+    const other = await send(app, 'GET', `/api/invites/${token}`, { token: world.b.tokens.admin })
 
     const parsed = InvitePreviewResponseSchema.parse(await readJson(anonymous))
     expect(Object.keys(parsed).sort()).toEqual(['expiresAt', 'householdName', 'kind', 'status'])

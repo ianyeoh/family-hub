@@ -5,7 +5,7 @@ description: Secrets, input, authorisation, AWS, privacy
 
 # Security
 
-This app holds a family's schedule and children's details. Treat every household's data as private.
+This app holds a family's schedule and personal details. Treat every household's data as private.
 
 ## Secrets
 
@@ -28,7 +28,7 @@ This app holds a family's schedule and children's details. Treat every household
 
 - Every route requires a verified token. Never decode without verifying.
 - The household id and member id come from the verified session. Never from the body or path alone.
-- Check role (adult, child, guest) in one authorisation layer before the handler logic.
+- Check role (admin, member) in one authorisation layer before the handler logic.
 - The server validates every CRDT update against the writer's role and household before storing it.
 - A cross-household access test exists for every route and every channel. A new route without one is not done.
 
@@ -49,6 +49,6 @@ This app holds a family's schedule and children's details. Treat every household
 
 ## Privacy
 
-- Collect the least data that works. Children's profiles need no email or phone.
+- Collect the least data that works. A profile with no sign-in needs no email or phone.
 - Export (ICS, CSV, JSON) and 30-day-grace delete must cover every new kind of stored data.
 - Test data is fake. No real names or events.

@@ -91,4 +91,22 @@ describe('listMembersWithProfiles', () => {
 
     expect(result.map((entry) => entry.member.id)).toEqual([member.id])
   })
+
+  it('leaves out a member with a retired role instead of failing the whole list', async () => {
+    const { household, member } = await seedHousehold(ctx)
+    const retired = buildMember({ id: newMemberId(), householdId: household.id, userId: null })
+    await putItem({
+      ...memberKey(household.id, retired.id),
+      ...toMemberItem(retired),
+      role: 'guest',
+    })
+    await putItem({
+      ...profileKey(household.id, retired.id),
+      ...toProfileItem(household.id, buildProfile({ memberId: retired.id }), household.createdAt),
+    })
+
+    const result = await listMembersWithProfiles(ctx, household.id)
+
+    expect(result.map((entry) => entry.member.id)).toEqual([member.id])
+  })
 })

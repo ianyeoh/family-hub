@@ -30,7 +30,7 @@ test.describe('FH-43 create household', () => {
     await page.getByRole('button', { name: 'Create household' }).click()
 
     await expect(page.getByRole('heading', { level: 1, name: 'Test home' })).toBeVisible()
-    await expect(page.getByText('Adult, you')).toBeVisible()
+    await expect(page.getByText('Admin, you')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Add people' })).toBeVisible()
     expect(backend.createRequests).toHaveLength(1)
   })

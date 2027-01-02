@@ -1,7 +1,7 @@
 import * as Y from 'yjs'
 import { toEventId } from '../domain/event-id'
 import { buildCalendarEvent } from '../testing/build-calendar-event'
-import { adult, child, create, indexOf, noExisting } from '../testing/check-fixtures'
+import { admin, member, create, indexOf, noExisting } from '../testing/check-fixtures'
 import { MEMBER_A, openCopy } from '../testing/document-copies'
 import {
   checkDocumentChange,
@@ -29,12 +29,12 @@ export function check(
 
 export async function twoEvents(): Promise<{ doc: SharedDocument; ranges: OriginRange[] }> {
   const doc = openCopy('cal', 'cli_a', MEMBER_A)
-  const adults = await create(doc, adult, { kind: 'event.create', event: buildCalendarEvent() })
-  const childs = await create(doc, child, {
+  const admins = await create(doc, admin, { kind: 'event.create', event: buildCalendarEvent() })
+  const members = await create(doc, member, {
     kind: 'event.create',
     event: buildCalendarEvent({ id: OTHER_ID }),
   })
-  return { doc, ranges: [...adults, ...childs] }
+  return { doc, ranges: [...admins, ...members] }
 }
 
 export function fieldId(
@@ -90,7 +90,7 @@ export async function acceptedTitleEdit(
   ranges: OriginRange[],
 ): Promise<{ first: Uint8Array; accepted: OriginRange[] }> {
   const first = setTitle(doc, 'one')
-  const result = await check(child, first, ranges)
+  const result = await check(member, first, ranges)
   if (!result.ok) throw new Error('setup refused')
   return { first, accepted: result.newRanges }
 }

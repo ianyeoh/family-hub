@@ -38,8 +38,8 @@ describe('assertRouteIsolation', () => {
       access: { permission: 'member:invite' },
     })
 
-    expect(failed).toContain('denies the child role')
-    expect(failed).toContain('denies the guest role')
+    expect(failed).toContain('denies the member role')
+    expect(failed).toContain('denies a stored role the server does not know')
   })
 
   it('fails when the foreign path answers 200', async () => {
@@ -50,7 +50,8 @@ describe('assertRouteIsolation', () => {
       foreignPath: '/api/open/foreign',
     })
 
-    expect(failed).toContain('answers NOT_FOUND on the foreign path')
+    expect(failed).toContain('answers NOT_FOUND on the foreign path for the admin of household B')
+    expect(failed).toContain('answers NOT_FOUND on the foreign path for the member of household B')
   })
 
   it('does not fail the roles that hold the permission', async () => {
@@ -60,6 +61,7 @@ describe('assertRouteIsolation', () => {
       access: { permission: 'household:read' },
     })
 
-    expect(failed).not.toContain('denies the child role')
+    expect(failed).not.toContain('denies the member role')
+    expect(failed).not.toContain('allows the member of household A')
   })
 })

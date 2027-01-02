@@ -5,7 +5,7 @@ Run before each release. Record the result of every line in the run summary `doc
 - [ ] Smoke set `MT-SMOKE-001` to `MT-SMOKE-005` run on the commit under test.
 - [ ] Every manual case for the stories in the release run on the commit under test.
 - [ ] Tablet matrix run on the iPad and the Android tablet (`device-matrix.md`).
-- [ ] Keep-awake run of 24 hours on each tablet, with the settings the adult must set recorded.
+- [ ] Keep-awake run of 24 hours on each tablet, with the settings the admin must set recorded.
 - [ ] Both orientations and the largest system text size checked on each device.
 - [ ] Push on the iPhone checked only from the Home Screen. Android Chrome checked in the browser and installed.
 - [ ] Two-person test with the tablet and a third scripted client editing one list and one event.

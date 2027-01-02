@@ -66,8 +66,8 @@ async function appendOne(
 ): Promise<{ response: Response; id: string }> {
   const household = await seedHousehold(db, `compact-${suffix}`)
   await seedSeq(db, household.householdId, seq, snapshotSeq)
-  const { update } = changeUpdate('cal', household.memberIds.adult ?? '', eventCreate())
-  const response = await postDoc(app, 'cal', household.tokens.adult, { update: toBase64(update) })
+  const { update } = changeUpdate('cal', household.memberIds.admin ?? '', eventCreate())
+  const response = await postDoc(app, 'cal', household.tokens.admin, { update: toBase64(update) })
   return { response, id: household.householdId }
 }
 

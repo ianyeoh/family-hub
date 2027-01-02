@@ -7,7 +7,7 @@ body:
     id: role
     attributes:
       label: As a
-      options: [adult, child, guest, tablet viewer]
+      options: [admin, member, tablet viewer]
     validations:
       required: true
   - type: textarea

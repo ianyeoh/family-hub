@@ -62,7 +62,7 @@ export function inviteAcceptRoutes(dependencies: AcceptDependencies): Hono<AppEn
         id: memberId,
         householdId,
         userId: sub,
-        role: 'adult',
+        role: 'member',
         createdAt: now,
         removedAt: null,
       },
@@ -79,8 +79,8 @@ export function inviteAcceptRoutes(dependencies: AcceptDependencies): Hono<AppEn
           userId: sub,
           householdId,
           memberId,
-          role: 'adult',
-          permissions: permissionsForRole('adult'),
+          role: 'member',
+          permissions: permissionsForRole('member'),
         }
       : null
   }

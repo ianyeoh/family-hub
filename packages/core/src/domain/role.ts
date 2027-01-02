@@ -1,4 +1,4 @@
-export const ROLES = ['adult', 'child', 'guest'] as const
+export const ROLES = ['admin', 'member'] as const
 
 export type Role = (typeof ROLES)[number]
 

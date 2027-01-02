@@ -12,17 +12,17 @@ import { createTestTable } from './create-test-table'
 import { newHouseholdId } from './test-ids'
 
 const ctx = await createTestTable()
-const ADULT = toMemberId('mem_01HZX3K9M2Q7R8S5T6V0W1XY2A')
-const CHILD = toMemberId('mem_01HZX3K9M2Q7R8S5T6V0W1XY2B')
-const CHILD_EVENT = toEventId('evt_01HZX3K9M2Q7R8S5T6V0W1XY2B')
+const OWNER_A = toMemberId('mem_01HZX3K9M2Q7R8S5T6V0W1XY2A')
+const OWNER_B = toMemberId('mem_01HZX3K9M2Q7R8S5T6V0W1XY2B')
+const EVENT_B = toEventId('evt_01HZX3K9M2Q7R8S5T6V0W1XY2B')
 const ROUNDS = 6
 
-function adult(client: number, clock: number, length: number): OriginRange {
-  return { ...range(client, clock, length), owner: ADULT }
+function rangeA(client: number, clock: number, length: number): OriginRange {
+  return { ...range(client, clock, length), owner: OWNER_A }
 }
 
-function child(client: number, clock: number, length: number): OriginRange {
-  return { ...range(client, clock, length), eventId: CHILD_EVENT, owner: CHILD }
+function rangeB(client: number, clock: number, length: number): OriginRange {
+  return { ...range(client, clock, length), eventId: EVENT_B, owner: OWNER_B }
 }
 
 async function storedRangeCount(householdId: string): Promise<number> {
@@ -60,23 +60,23 @@ afterEach(() => {
 
 describe('appendDocumentUpdate overlap under concurrency', () => {
   it('rejects one of two parallel appends whose ranges partly overlap', async () => {
-    await raceRounds(adult(7, 0, 3), child(7, 1, 3))
+    await raceRounds(rangeA(7, 0, 3), rangeB(7, 1, 3))
   })
 
   it('rejects one of two parallel appends when one range covers the other', async () => {
-    await raceRounds(adult(7, 2, 1), child(7, 0, 5))
+    await raceRounds(rangeA(7, 2, 1), rangeB(7, 0, 5))
   })
 })
 
 describe('appendDocumentUpdate range bounds', () => {
   it('rejects a range whose last clock does not fit the key', async () => {
     const householdId = newHouseholdId()
-    await appendDocumentUpdate(ctx, householdId, appendInput('cal', [adult(7, 5, 2)]))
+    await appendDocumentUpdate(ctx, householdId, appendInput('cal', [rangeA(7, 5, 2)]))
 
     const failure = await appendDocumentUpdate(
       ctx,
       householdId,
-      appendInput('cal', [{ ...child(7, 0, 1), length: 1e15 }]),
+      appendInput('cal', [{ ...rangeB(7, 0, 1), length: 1e15 }]),
     ).catch((error: unknown) => error)
 
     expect(failure).toMatchObject({ code: 'DOCUMENT_UPDATE_REJECTED' })
@@ -89,7 +89,7 @@ describe('appendDocumentUpdate range bounds', () => {
     const failure = await appendDocumentUpdate(
       ctx,
       householdId,
-      appendInput('cal', [child(7, 1e12, 1)]),
+      appendInput('cal', [rangeB(7, 1e12, 1)]),
     ).catch((error: unknown) => error)
 
     expect(failure).toMatchObject({ code: 'DOCUMENT_UPDATE_REJECTED' })
@@ -102,7 +102,7 @@ describe('appendDocumentUpdate range bounds', () => {
     const failure = await appendDocumentUpdate(
       ctx,
       householdId,
-      appendInput('cal', [adult(7, 0, 3), child(7, 1, 3)]),
+      appendInput('cal', [rangeA(7, 0, 3), rangeB(7, 1, 3)]),
     ).catch((error: unknown) => error)
 
     expect(failure).toMatchObject({ code: 'DOCUMENT_UPDATE_REJECTED' })
@@ -115,13 +115,13 @@ describe('appendDocumentUpdate range bounds', () => {
     const seq = await appendDocumentUpdate(
       ctx,
       householdId,
-      appendInput('cal', [child(7, 3, 2), adult(7, 0, 3), adult(8, 0, 9)]),
+      appendInput('cal', [rangeB(7, 3, 2), rangeA(7, 0, 3), rangeA(8, 0, 9)]),
     )
 
     expect(seq).toBe(1)
     expect(
       await lookupOriginRanges(ctx, householdId, { docId: 'cal' }, [{ client: 7, clock: 4 }]),
-    ).toEqual([child(7, 3, 2)])
+    ).toEqual([rangeB(7, 3, 2)])
   })
 })
 

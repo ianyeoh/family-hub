@@ -28,11 +28,11 @@ describe('FH-43 home with one member', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Smith home' })).toBeTruthy()
     expect(screen.getByText('Ana')).toBeTruthy()
-    expect(screen.getByText('Adult, you')).toBeTruthy()
+    expect(screen.getByText('Admin, you')).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Add people' })).toBeTruthy()
   })
 
-  it('labels a child member as Child without you', async () => {
+  it('labels a member as Member without you', async () => {
     const [own] = DEFAULT_HOUSEHOLD.members
     if (own === undefined) throw new Error('no member')
     const otherId = toMemberId('mem_01JA0000000000000000000001')
@@ -41,13 +41,13 @@ describe('FH-43 home with one member', () => {
       members: [
         own,
         {
-          member: { ...own.member, id: otherId, userId: null, role: 'child' },
+          member: { ...own.member, id: otherId, userId: null, role: 'member' },
           profile: { ...own.profile, memberId: otherId, displayName: 'Bo' },
         },
       ],
     })
 
-    expect(await screen.findByText('Child')).toBeTruthy()
-    expect(screen.getByText('Adult, you')).toBeTruthy()
+    expect(await screen.findByText('Member')).toBeTruthy()
+    expect(screen.getByText('Admin, you')).toBeTruthy()
   })
 })

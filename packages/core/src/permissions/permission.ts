@@ -8,10 +8,8 @@ export const PERMISSIONS = [
   'profile:edit:any',
   'event:read',
   'event:create',
-  'event:edit:own',
-  'event:edit:any',
-  'event:delete:own',
-  'event:delete:any',
+  'event:edit',
+  'event:delete',
   'list:read',
   'list:edit',
   'list:create',
@@ -20,6 +18,7 @@ export const PERMISSIONS = [
   'device:pair',
   'device:revoke',
   'reminder:manage:own',
+  'layout:edit',
   'export:run',
 ] as const
 

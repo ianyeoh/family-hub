@@ -29,8 +29,8 @@ async function joinOnly(
   other: HouseholdWorld,
   username: string,
 ): Promise<void> {
-  const invite = await seedOpenInvite(db, own.householdId, own.memberIds.adult ?? '')
-  const otherInvite = await seedOpenInvite(db, other.householdId, other.memberIds.adult ?? '')
+  const invite = await seedOpenInvite(db, own.householdId, own.memberIds.admin ?? '')
+  const otherInvite = await seedOpenInvite(db, other.householdId, other.memberIds.admin ?? '')
   const ownBefore = await memberIds(own.householdId)
   const otherBefore = await memberIds(other.householdId)
 

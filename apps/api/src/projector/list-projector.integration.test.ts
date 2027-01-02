@@ -12,7 +12,7 @@ const { db, seed, project, append, openCount } = await createProjectorTestbed()
 describe('F185 list projector', () => {
   it('sets openItemCount after a list update', async () => {
     const household = await seed('proj-count')
-    const doc = openDocument(household.listId, household.memberIds.adult ?? '')
+    const doc = openDocument(household.listId, household.memberIds.admin ?? '')
     const milk = buildListItem()
     const bread = buildListItem({ id: toListItemId('itm_01HZX3K9M2Q7R8S5T6V0W1XY2B') })
     const first = await append(
@@ -44,7 +44,7 @@ describe('F185 list projector', () => {
 
   it('publishes entity.changed once when the count changes', async () => {
     const household = await seed('proj-publish')
-    const doc = openDocument(household.listId, household.memberIds.adult ?? '')
+    const doc = openDocument(household.listId, household.memberIds.admin ?? '')
     const created = await append(
       household,
       household.listId,
@@ -76,7 +76,7 @@ describe('F185 list projector', () => {
 
   it('skips the projection and logs PROJECTION_TARGET_MISSING when the list was deleted', async () => {
     const household = await seed('proj-deleted')
-    const doc = openDocument(household.listId, household.memberIds.adult ?? '')
+    const doc = openDocument(household.listId, household.memberIds.admin ?? '')
     const created = await append(
       household,
       household.listId,

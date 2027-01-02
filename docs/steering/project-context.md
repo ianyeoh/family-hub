@@ -14,7 +14,7 @@ family-hub is a family planner: a shared calendar and shared lists, shown on a w
 - Shared lists and events merge with a CRDT. Open source only. The server validates every write.
 - Google Calendar syncs first. Apple and Android come later. Per field, the last change wins.
 - Backend runs on AWS, built with CDK in TypeScript. Region `us-east-1`. No custom domain for now.
-- Adults sign in with a username and password. Federated providers such as Google are switched on per stage with the `signInProviders` list (`docs/contracts/CONTRACTS.md`); the list is empty at MVP. Children can have profiles with no account.
+- Members sign in with a username and password. Federated providers such as Google are switched on per stage with the `signInProviders` list (`docs/contracts/CONTRACTS.md`); the list is empty at MVP. A member can have a profile with no sign-in. There are two roles, admin and member (`docs/design/roles.md`).
 
 ## Where to look
 

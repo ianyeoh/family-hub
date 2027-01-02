@@ -13,7 +13,7 @@ type World = Awaited<ReturnType<typeof seed>>
 
 async function threeEdits(name: string): Promise<{ household: World; seqs: number[] }> {
   const household = await seed(name)
-  const doc = openDocument(household.listId, household.memberIds.adult ?? '')
+  const doc = openDocument(household.listId, household.memberIds.admin ?? '')
   const item = buildListItem()
   const changes = [
     { kind: 'item.create', item },

@@ -59,7 +59,7 @@ export function householdRoutes(dependencies: HouseholdDependencies): Hono<AppEn
       id: toMemberId(ids.newId('mem')),
       householdId: household.id,
       userId: session.userId,
-      role: 'adult' as const,
+      role: 'admin' as const,
       createdAt: now,
       removedAt: null,
     }

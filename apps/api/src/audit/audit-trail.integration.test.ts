@@ -19,7 +19,7 @@ function summary(items: Record<string, unknown>[]): unknown[][] {
 describe('F78 audit trail for deletes and removed fields', () => {
   it('records a list item delete as one deleted change and no deletedAt', async () => {
     const household = await seed('audit-delete')
-    const doc = openDocument(household.listId, household.memberIds.adult ?? '')
+    const doc = openDocument(household.listId, household.memberIds.admin ?? '')
     const item = buildListItem()
     await append(household, household.listId, doc.applyLocalChange({ kind: 'item.create', item }))
     const seq = await append(
@@ -33,13 +33,13 @@ describe('F78 audit trail for deletes and removed fields', () => {
     const items = await auditItems(db, household)
     expect(summary(items)).toEqual([['deleted', false, true]])
     expect(items[0]?.['entityId']).toBe(item.id)
-    expect(items[0]?.['by']).toBe(household.memberIds.adult)
+    expect(items[0]?.['by']).toBe(household.memberIds.admin)
   })
 
   it('records a calendar event delete as one deleted change', async () => {
     const household = await seed('audit-event-delete')
     const calendarId = 'cal'
-    const doc = openDocument(calendarId, household.memberIds.adult ?? '')
+    const doc = openDocument(calendarId, household.memberIds.admin ?? '')
     const event = buildCalendarEvent()
     await append(household, calendarId, doc.applyLocalChange({ kind: 'event.create', event }))
     const seq = await append(
@@ -55,7 +55,7 @@ describe('F78 audit trail for deletes and removed fields', () => {
 
   it('records a field removed from an item with its old value', async () => {
     const household = await seed('audit-removed-field')
-    const doc = openDocument(household.listId, household.memberIds.adult ?? '')
+    const doc = openDocument(household.listId, household.memberIds.admin ?? '')
     const item = buildListItem({ notes: 'Wholemeal' })
     await append(household, household.listId, doc.applyLocalChange({ kind: 'item.create', item }))
     const current = await currentDocument(household, household.listId)
@@ -63,7 +63,7 @@ describe('F78 audit trail for deletes and removed fields', () => {
     const seq = await appendDocumentUpdate(db, household.householdId, {
       docId: household.listId,
       update,
-      by: household.memberIds.adult ?? null,
+      by: household.memberIds.admin ?? null,
       clientId: 'cli_a',
       at: '2026-02-01T00:00:00.000Z',
       newRanges: [],
@@ -76,14 +76,14 @@ describe('F78 audit trail for deletes and removed fields', () => {
 
   it('records an item removed from the document with its last values', async () => {
     const household = await seed('audit-removed-entity')
-    const doc = openDocument(household.listId, household.memberIds.adult ?? '')
+    const doc = openDocument(household.listId, household.memberIds.admin ?? '')
     const item = buildListItem({ notes: 'Wholemeal' })
     await append(household, household.listId, doc.applyLocalChange({ kind: 'item.create', item }))
     const current = await currentDocument(household, household.listId)
     const seq = await appendDocumentUpdate(db, household.householdId, {
       docId: household.listId,
       update: removeEntityUpdate(current, 'items', item.id),
-      by: household.memberIds.adult ?? null,
+      by: household.memberIds.admin ?? null,
       clientId: 'cli_a',
       at: '2026-02-01T00:00:00.000Z',
       newRanges: [],

@@ -9,9 +9,8 @@ type HomeState =
 
 function roleLabel(role: Role, isYou: boolean): string {
   const label = {
-    adult: t('household.roleAdult'),
-    child: t('household.roleChild'),
-    guest: t('household.roleGuest'),
+    admin: t('household.roleAdmin'),
+    member: t('household.roleMember'),
   }[role]
   return isYou ? t('household.roleYou').replace('{role}', label) : label
 }

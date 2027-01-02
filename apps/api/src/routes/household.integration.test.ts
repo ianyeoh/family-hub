@@ -40,7 +40,7 @@ async function founder(overrides = {}): Promise<ReturnType<typeof login>> {
 }
 
 describe('POST /api/household', () => {
-  it('creates household, adult member and profile', async () => {
+  it('creates household, admin member and profile', async () => {
     const who = await founder()
     const response = await create(who.token)
     expect(response.status).toBe(201)
@@ -51,13 +51,13 @@ describe('POST /api/household', () => {
       weekStartsOn: 1,
     })
     expect(body.members).toHaveLength(1)
-    expect(body.members[0]?.member).toMatchObject({ role: 'adult', userId: who.sub })
+    expect(body.members[0]?.member).toMatchObject({ role: 'admin', userId: who.sub })
     expect(body.members[0]?.profile).toMatchObject({ displayName: 'Ana', colour: '#2967bd' })
     const session = await send(app, 'GET', '/api/session', { token: who.token })
     expect(await readJson(session)).toMatchObject({
       householdId: body.household.id,
       memberId: body.members[0]?.member.id,
-      role: 'adult',
+      role: 'admin',
     })
   })
 
@@ -123,7 +123,7 @@ describe('POST /api/household', () => {
   })
 
   it('answers HOUSEHOLD_EXISTS for a login that joined a household through an invite', async () => {
-    const response = await create(world.a.tokens.child ?? '')
+    const response = await create(world.a.tokens.member ?? '')
     expect(response.status).toBe(409)
     expect((await errorOf(response)).code).toBe('HOUSEHOLD_EXISTS')
   })
@@ -153,7 +153,7 @@ describe('GET /api/household', () => {
   })
 
   it('returns the seeded household to its own member and not the other', async () => {
-    const response = await send(app, 'GET', '/api/household', { token: world.a.tokens.adult })
+    const response = await send(app, 'GET', '/api/household', { token: world.a.tokens.admin })
     const body = await read(response)
     expect(body.household.id).toBe(world.a.householdId)
     expect(body.household.id).not.toBe(world.b.householdId)

@@ -9,7 +9,7 @@ import {
   type OriginRange,
   type SharedDocument,
 } from '@family-hub/core'
-import { adult, buildCalendarEvent, indexOf, noExisting } from '@family-hub/core/testing'
+import { admin, buildCalendarEvent, indexOf, noExisting } from '@family-hub/core/testing'
 import {
   appendDocumentUpdate,
   lookupOriginRanges,
@@ -28,7 +28,7 @@ export function checkAgainstIndex(
   update: Uint8Array,
 ): Promise<CheckDocumentChangeResult> {
   return checkDocumentChange({
-    principal: adult,
+    principal: admin,
     update,
     lookupOrigins: (ids) => lookupOriginRanges(ctx, householdId, { docId: 'cal' }, ids),
     lookupExisting: noExisting,
@@ -68,7 +68,7 @@ async function appendFast(
 ): Promise<void> {
   const update = seeded.document.applyLocalChange(change)
   const checked = await checkDocumentChange({
-    principal: adult,
+    principal: admin,
     update,
     lookupOrigins: indexOf(seeded.ranges),
     lookupExisting: noExisting,

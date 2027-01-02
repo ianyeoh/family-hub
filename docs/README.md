@@ -15,6 +15,7 @@ All documentation lives here. Add every new document to this list in the same ch
 | `design/weather-widget.md` | The Weather widget: what Apple's widget does per size, what is adopted and skipped, layout per size, data, location, refresh, units, tap sheet, states, accessibility and acceptance criteria. Drafts: `design/screens/U6/widget-weather-sizes`, `widget-weather-sizes-phone`, `widget-weather-states` |
 | `design/widget-resize.md` | How Today widgets are resized by drag, how their layout follows their size, the conflict rules and the acceptance criteria. Drafts: `design/screens/U6/widget-<type>-resize` |
 | `design/rich-lists.md` | Optional item fields (quantity, unit, category, assignee, due date, link, price, flag), per-list settings, quick add, merging, suggestions, totals and the MCP tools. Drafts: `design/screens/U12/rich-*` |
+| `design/roles.md` | The two roles, what an admin adds, and how a member protects their own view |
 | `design/theming.md` | How light, dark and member colours are applied and tested |
 | `design/screens/` | Screen drafts per screen, and `REPLAN.md` |
 | `ui-drafts/<change>/` | Approved draft screenshots per UI change |
@@ -39,6 +40,7 @@ All documentation lives here. Add every new document to this list in the same ch
 | `operations/ci.md` | The CI jobs, their commands and which issue adds each |
 | `operations/dependency-updates.md` | The Monday update schedule, the merge policy, the audit gate and what to do when it fails |
 | `operations/secret-scanning.md` | How to install gitleaks, the pinned version and what to do after a leak |
+| `operations/migrate-roles.md` | How to rename the stored roles to `admin` and `member`, the order with the deploys and what stops the run |
 | `operations/founding-invite.md` | How an operator creates the invite for the first household |
 | `operations/restore-drill.md` | How to run the DynamoDB point-in-time restore drill, what a failure means and the results table |
 | `operations/create-latency.md` | How document create latency is measured, the laptop figures, the open Lambda run and the switch to markers |

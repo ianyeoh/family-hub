@@ -6,7 +6,7 @@ export type FakeSessionShape = {
   userId: string
   householdId: string | null
   memberId: string | null
-  role: 'adult' | null
+  role: 'admin' | null
   permissions: string[]
 }
 
@@ -39,7 +39,7 @@ function householdBody(created: Created): unknown {
           id: MEMBER_ID,
           householdId: HOUSEHOLD_ID,
           userId: 'sub-mia',
-          role: 'adult',
+          role: 'admin',
           createdAt: CREATED_AT,
           removedAt: null,
         },
@@ -113,7 +113,7 @@ export function createFakeHousehold(
         if (outcome === 'failed') return route.fulfill(fail(500, 'INTERNAL'))
         if (session.householdId !== null) return route.fulfill(fail(409, 'HOUSEHOLD_EXISTS'))
         created = readCreated(route)
-        session = { ...session, householdId: HOUSEHOLD_ID, memberId: MEMBER_ID, role: 'adult' }
+        session = { ...session, householdId: HOUSEHOLD_ID, memberId: MEMBER_ID, role: 'admin' }
         return route.fulfill({
           status: 201,
           contentType: 'application/json',

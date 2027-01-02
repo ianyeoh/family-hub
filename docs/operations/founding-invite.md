@@ -12,7 +12,7 @@ The first household has no member who can invite. An operator writes an invite o
 FH_TABLE_NAME=<table> FH_REGION=<region> FH_WEB_ORIGIN=<web origin> pnpm admin:invite --hours 72
 ```
 
-`--hours` is a whole number from 1 to 168 and defaults to 72. The script prints the link and the expiry. Send the link to the first adult through a private channel.
+`--hours` is a whole number from 1 to 168 and defaults to 72. The script prints the link and the expiry. Send the link to the first admin through a private channel.
 
 ## Rules
 

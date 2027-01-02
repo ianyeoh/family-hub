@@ -11,7 +11,7 @@ const { app } = createTestApp(db)
 
 describe('invite isolation', () => {
   it('a token of household A creates a member in household A only', async () => {
-    const { token } = await seedOpenInvite(db, world.a.householdId, world.a.memberIds.adult ?? '')
+    const { token } = await seedOpenInvite(db, world.a.householdId, world.a.memberIds.admin ?? '')
     const joined = await send(app, 'POST', `/api/invites/${token}/join`, {
       body: { username: 'iso.member' },
     })

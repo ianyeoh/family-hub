@@ -1,7 +1,8 @@
 import { SessionResponseSchema, toHouseholdId, toMemberId } from '@family-hub/core'
 import { buildHousehold, buildMember, buildProfile } from '@family-hub/core/testing'
+import { UpdateCommand } from '@aws-sdk/lib-dynamodb'
 import { seedClaimedFound } from '../testing/seed-claimed-found'
-import { createHouseholdWithFirstMember } from '@family-hub/db'
+import { createHouseholdWithFirstMember, memberKey } from '@family-hub/db'
 import { describe, expect, it } from 'vitest'
 import { newId } from '../testing/new-id'
 import { createTestDb } from '../testing/create-test-db'
@@ -17,7 +18,7 @@ async function get(path: string, token?: string): Promise<Response> {
   return await app.request(path, { headers })
 }
 
-async function seedAdult(userId: string): Promise<{ householdId: string; memberId: string }> {
+async function seedAdmin(userId: string): Promise<{ householdId: string; memberId: string }> {
   const household = buildHousehold({ id: toHouseholdId(newId('hh')) })
   const member = buildMember({ id: toMemberId(newId('mem')), householdId: household.id, userId })
   await createHouseholdWithFirstMember(db, {
@@ -74,7 +75,7 @@ describe('authenticate', () => {
   })
 
   it('returns the household, role and permissions for a member', async () => {
-    const seeded = await seedAdult('member-login')
+    const seeded = await seedAdmin('member-login')
 
     const response = await get('/api/session', 'test-token-member-login')
     const body = await readJson(response)
@@ -84,16 +85,16 @@ describe('authenticate', () => {
       userId: 'member-login',
       householdId: seeded.householdId,
       memberId: seeded.memberId,
-      role: 'adult',
+      role: 'admin',
     })
     const session = SessionResponseSchema.parse(body)
     expect(session.permissions).toContain('member:invite')
-    expect(session.permissions).toHaveLength(22)
+    expect(session.permissions).toHaveLength(21)
   })
 
   it('ignores a household id sent in the query or headers', async () => {
-    await seedAdult('other-login')
-    const other = await seedAdult('target-login')
+    await seedAdmin('other-login')
+    const other = await seedAdmin('target-login')
 
     const response = await app.request(`/api/session?householdId=${other.householdId}`, {
       headers: {
@@ -108,7 +109,7 @@ describe('authenticate', () => {
 
   it('logs the household id and no token', async () => {
     logs.length = 0
-    const seeded = await seedAdult('logged-login')
+    const seeded = await seedAdmin('logged-login')
 
     await get('/api/session', 'test-token-logged-login')
 
@@ -122,5 +123,56 @@ describe('authenticate', () => {
 
     expect(response.status).toBe(404)
     expect(await response.json()).toMatchObject({ error: { code: 'NOT_FOUND' } })
+  })
+
+  async function storeRole(householdId: string, memberId: string, role: string): Promise<void> {
+    await db.client.send(
+      new UpdateCommand({
+        TableName: db.tableName,
+        Key: memberKey(householdId, memberId),
+        UpdateExpression: 'SET #r = :role',
+        ExpressionAttributeNames: { '#r': 'role' },
+        ExpressionAttributeValues: { ':role': role },
+      }),
+    )
+  }
+
+  it.each([
+    ['adult', 'admin'],
+    ['child', 'member'],
+  ])('reads the stored role %s as %s until the migration has run', async (stored, role) => {
+    const seeded = await seedAdmin(`legacy-${stored}`)
+    await storeRole(seeded.householdId, seeded.memberId, stored)
+
+    const response = await get('/api/session', `test-token-legacy-${stored}`)
+
+    expect(await response.json()).toMatchObject({ role })
+  })
+
+  it('answers 403 FORBIDDEN for a stored role it does not know and logs the member id only', async () => {
+    logs.length = 0
+    const seeded = await seedAdmin('retired-login')
+    await storeRole(seeded.householdId, seeded.memberId, 'guest')
+
+    const response = await get('/api/session', 'test-token-retired-login')
+
+    expect(response.status).toBe(403)
+    expect(await response.json()).toMatchObject({ error: { code: 'FORBIDDEN' } })
+    expect(logs).toHaveLength(1)
+    expect(JSON.stringify(logs[0])).toContain(seeded.memberId)
+    expect(JSON.stringify(logs[0])).not.toContain('guest')
+  })
+
+  it('gives a member every permission except the administration ones', async () => {
+    const seeded = await seedAdmin('plain-member')
+    await storeRole(seeded.householdId, seeded.memberId, 'member')
+
+    const session = SessionResponseSchema.parse(
+      await readJson(await get('/api/session', 'test-token-plain-member')),
+    )
+
+    expect(session.role).toBe('member')
+    expect(session.permissions).toContain('event:edit')
+    expect(session.permissions).not.toContain('member:invite')
   })
 })

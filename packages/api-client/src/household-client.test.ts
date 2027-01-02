@@ -116,7 +116,7 @@ describe('api client household shape', () => {
         id: 'mem_01JA0000000000000000000000',
         householdId: HOUSEHOLD.household.id,
         userId: 'u1',
-        role: 'adult',
+        role: 'admin',
         createdAt: '2026-01-01T00:00:00.000Z',
         removedAt: null,
       },

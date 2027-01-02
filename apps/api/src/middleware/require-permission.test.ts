@@ -23,13 +23,13 @@ function build(permissions: Session['permissions']): Hono<AppEnv> {
 
 describe('requirePermission', () => {
   it('returns FORBIDDEN when the session lacks the permission', async () => {
-    const response = await build(permissionsForRole('child')).request('/invite')
+    const response = await build(permissionsForRole('member')).request('/invite')
 
     expect(response.status).toBe(403)
     expect(await response.json()).toMatchObject({ error: { code: 'FORBIDDEN' } })
   })
 
   it('passes when the session holds the permission', async () => {
-    expect((await build(permissionsForRole('adult')).request('/invite')).status).toBe(200)
+    expect((await build(permissionsForRole('admin')).request('/invite')).status).toBe(200)
   })
 })

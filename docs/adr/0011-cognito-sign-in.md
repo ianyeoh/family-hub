@@ -6,7 +6,7 @@ Decided by: the repository owner
 
 ## Context
 
-Adults have Google accounts. Children can have profiles with no account. Raised in #74.
+Members with a sign-in use Google or a username. A member can also have a profile with no account. There are two roles, admin and member. Raised in #74.
 
 ## Options
 

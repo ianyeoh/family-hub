@@ -498,6 +498,12 @@ importers:
 
   tools:
     dependencies:
+      '@aws-sdk/client-dynamodb':
+        specifier: 3.1199.0
+        version: 3.1199.0
+      '@aws-sdk/lib-dynamodb':
+        specifier: 3.1199.0
+        version: 3.1199.0
       '@family-hub/core':
         specifier: workspace:*
         version: link:../packages/core

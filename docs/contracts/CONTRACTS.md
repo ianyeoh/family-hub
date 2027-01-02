@@ -71,10 +71,10 @@ One file per group in `packages/core/src/config/` unless a path is given. Values
 | Group | Constants |
 |---|---|
 | Tablet (`tablet.ts`, FH-58) | `IDLE_RETURN_SECONDS = 120`, `DIM_START_HOUR = 22`, `DIM_END_HOUR = 6`, `STALE_WARNING_MINUTES = 2`, `STALE_ERROR_MINUTES = 15` |
-| PIN and pairing (FH-57, FH-100, FH-101) | `PIN_MIN_DIGITS = 4`, `PIN_MAX_DIGITS = 6`, `ADULT_CONFIRMATION_MINUTES = 5`, `PIN_MAX_FAILURES = 5`, `PIN_LOCKOUT_MINUTES = 5`, `PAIRING_TTL_MINUTES = 10`, `PAIRING_POLL_SECONDS = 10`, `DEVICE_NAME_MAX_LENGTH = 40` |
+| PIN and pairing (FH-57, FH-100, FH-101) | `PIN_MIN_DIGITS = 4`, `PIN_MAX_DIGITS = 6`, `ADMIN_CONFIRMATION_MINUTES = 5`, `PIN_MAX_FAILURES = 5`, `PIN_LOCKOUT_MINUTES = 5`, `PAIRING_TTL_MINUTES = 10`, `PAIRING_POLL_SECONDS = 10`, `DEVICE_NAME_MAX_LENGTH = 40` |
 | Lists (FH-65) | `LIST_TITLE_MAX_LENGTH = 60`, `LIST_ITEM_TITLE_MAX_LENGTH = 200` |
 | Reminders (FH-69 to FH-73, FH-92) | `REMINDER_HORIZON_DAYS = 56` (replaces `REMINDER_LOOKAHEAD_HOURS`), `REMINDER_CATCHUP_MINUTES = 10`, `ALL_DAY_REMINDER_TIME = '08:00'`, `REMINDER_BANNER_MINUTES = 10`, `REMINDER_TOPUP_LEAD_DAYS = 7` |
-| Household and auth (FH-30, FH-38, FH-39) | `ROLES = ['adult', 'child', 'guest'] as const` (`packages/core/src/domain/role.ts`), `MEMBER_LIMIT = 20` (people who are not removed), `INVITE_EXPIRES_HOURS_MIN = 1`, `INVITE_EXPIRES_HOURS_MAX = 168`, `INVITE_EXPIRES_HOURS_DEFAULT = 72`, `AUTH_SESSION_VALIDITY_MINUTES = 5`, `AVATAR_MAX_BYTES = 2000000` |
+| Household and auth (FH-30, FH-38, FH-39) | `ROLES = ['admin', 'member'] as const` (`packages/core/src/domain/role.ts`), `MEMBER_LIMIT = 20` (people who are not removed), `INVITE_EXPIRES_HOURS_MIN = 1`, `INVITE_EXPIRES_HOURS_MAX = 168`, `INVITE_EXPIRES_HOURS_DEFAULT = 72`, `AUTH_SESSION_VALIDITY_MINUTES = 5`, `AVATAR_MAX_BYTES = 2000000` |
 | Event form limits (FH-47; FH-78 imports them) | `MAX_TITLE_LENGTH = 100`, `MAX_LOCATION_LENGTH = 200`, `MAX_NOTES_LENGTH = 2000` |
 | Google sync (FH-77, FH-78, FH-81) | `SYNC_WINDOWS_LOOKBACK = 12`, `SYNC_POLL_INTERVAL_MINUTES = 10`, `SYNC_RETRY_MINUTES = 5`, `SYNC_LEASE_SECONDS = 150`, `SYNC_STALE_MINUTES = 30`, `SYNC_FAILURE_LIMIT = 3` |
 | Google two-way (FH-82, FH-83) | `GOOGLE_CHANNEL_RENEW_BEFORE_HOURS = 24`, `GOOGLE_REQUESTS_PER_MINUTE_PER_USER = 600`, `GOOGLE_BACKOFF_BASE_SECONDS = 30`, `GOOGLE_BACKOFF_MAX_SECONDS = 900`, `HUB_CHANGE_LEASE_RESEND_SECONDS = 5`, `HUB_CHANGE_LEASE_RESEND_MAX = 5` |
@@ -104,7 +104,7 @@ Deploy order and what each owns:
 - Rules that apply to all stacks: tags from the steering, no NAT, no WAF, no provisioned capacity, no IAM `*` actions, log retention 30 days, `cdk-nag` on.
 - Spike stacks, temporary, destroyed in the issue that creates them: `FamilyHub-Dev-SpikeRealtime` (FH-28), `FamilyHub-Dev-Spike33-Append` and `FamilyHub-Dev-Spike33b-AppendLog` (#33, note `docs/spikes/FH-111-lambda-append-cold-start-2000-events.md`).
 - Two-pass for the Cognito callback: `Auth` first deploys with `https://localhost:5173/auth/callback` only. After `Web` exists, put its origin in `stages.ts` `webOrigin` and redeploy `Auth` (client callback and logout URLs: `<webOrigin>/auth/callback`, `<webOrigin>/signed-out`).
-- SSM Parameter Store paths (SecureString unless marked plain): `/family-hub/dev/google/client-id` (plain), `/family-hub/dev/google/client-secret` (written by the FH-23 spike), `/family-hub/dev/vapid/public-key` (plain), `/family-hub/dev/vapid/private-key`, `/family-hub/dev/vapid/subject` (plain; value is the CloudFront `https://` URL of the web stack, never a personal address), `/family-hub/dev/connections/<hhId>/<connectionId>/credential` (an OAuth refresh token or an app-specific password; ADR 0027), `/family-hub/dev/spike/google/<adult>-refresh-token` (`<adult>` is `adult1` or `adult2`; spike only, deleted by FH-25). Lambda roles are scoped to the exact prefixes they need.
+- SSM Parameter Store paths (SecureString unless marked plain): `/family-hub/dev/google/client-id` (plain), `/family-hub/dev/google/client-secret` (written by the FH-23 spike), `/family-hub/dev/vapid/public-key` (plain), `/family-hub/dev/vapid/private-key`, `/family-hub/dev/vapid/subject` (plain; value is the CloudFront `https://` URL of the web stack, never a personal address), `/family-hub/dev/connections/<hhId>/<connectionId>/credential` (an OAuth refresh token or an app-specific password; ADR 0027), `/family-hub/dev/spike/google/<member>-refresh-token` (`<member>` is `member1` or `member2`; spike only, deleted by FH-25). Lambda roles are scoped to the exact prefixes they need.
 - Google client secret at runtime: Secrets Manager `family-hub-dev/google-client-secret` (a Cognito provider cannot resolve `ssm-secure`). The client id stays in SSM `/family-hub/dev/google/client-id`. One Google client serves sign-in and calendar linking. FH-31 checks that the SSM parameters FH-23 stored exist and creates the Secrets Manager secret.
 - Stack outputs (names): `TableName`, `DocumentsBucketName`, `UserPoolId`, `UserPoolClientId`, `CognitoDomain`, `RealtimeHttpHost`, `RealtimeRealtimeHost` (host names without `https://`), `ApiEndpoint`, `WebOrigin`, `WebBucketName`, `DeployRoleArn`, `DiffRoleArn`.
 - `config.json` (`RuntimeConfig`) is written by the Web stack. `cognitoUserPoolId` and `cognitoClientId` come from the Auth stack; `realtimeHttpHost` and `realtimeRealtimeHost` (`httpDns` and `realtimeDns` of the Events API, bare host names) come from the Realtime stack. `apiBaseUrl`, `cognitoDomain` and `vapidPublicKey` stay empty until their owners fill them. A test reads the written file and fails if a realtime host or the user pool id is missing.
@@ -184,43 +184,46 @@ Each member has a free colour and an initial. There are no member shapes. Colour
 
 ## 5. Roles and permissions
 
-Roles: `adult`, `child`, `guest`. MVP uses `adult` for logins and `child` for profile-only members (`userId = null`). `guest` is defined but off (R2).
+Roles: `admin` and `member`. There are no others. A member is either a login (`userId` set) or a profile with no sign-in (`userId = null`). Both hold the `member` role unless an admin promotes a login to `admin`. No age is stored and no permission depends on one.
+
+- The household creator is the first `admin`. Any admin grants or revokes `admin` for another member. Only a member with a login can be an admin.
+- At least one admin always remains. Removing or demoting the last admin answers 409 `LAST_ADMIN`.
+- A role value the server does not know yields no permissions and answers 403 `FORBIDDEN` (fail closed). The log line holds the member id and no role value. Until `tools/migrate-roles.mjs` has run, the server also reads the two retired stored values of the earlier release as `admin` and `member`. `docs/operations/migrate-roles.md` holds the values and the steps.
+- `setMemberRole` and `removeMember` in `packages/db` answer `LAST_ADMIN` when the change would leave no active admin, and check it in the same transaction as the write, so two concurrent demotions leave one admin. `setMemberRole` to `admin` for a profile with no sign-in answers 400 `VALIDATION_FAILED` with `issue: 'login_required'`. An accepted invite creates a `member`.
 
 Principals: a **member** (Cognito JWT, `Authorization: Bearer <jwt>`) or a **device** (`Authorization: Device fhd_<token>`, the paired tablet). The household id always comes from the principal, never from the request. MVP: one household per user.
 
 Permission names (`Permission` union in `core`):
 
-| Permission | adult | child | guest | screen device |
-|---|---|---|---|---|
-| `household:read` | yes | yes | yes | yes |
-| `household:update` | yes | no | no | no |
-| `household:delete` | yes | no | no | no |
-| `member:invite` | yes | no | no | no |
-| `member:manage` | yes | no | no | no |
-| `profile:edit:own` | yes | yes | no | no |
-| `profile:edit:any` | yes | no | no | no |
-| `event:read` | yes | yes | yes | yes |
-| `event:create` | yes | yes | no | no |
-| `event:edit:own` | yes | yes | no | no |
-| `event:edit:any` | yes | no | no | no |
-| `event:delete:own` | yes | yes | no | no |
-| `event:delete:any` | yes | no | no | no |
-| `list:read` | yes | yes | yes | yes |
-| `list:edit` | yes | yes | no | yes |
-| `list:create` | yes | no | no | no |
-| `list:delete` | yes | no | no | no |
-| `connection:manage` | yes | no | no | no |
-| `device:pair` | yes | no | no | no |
-| `device:revoke` | yes | no | no | no |
-| `reminder:manage:own` | yes | no | no | no |
-| `export:run` | yes | no | no | no |
+| Permission | admin | member | screen device |
+|---|---|---|---|
+| `household:read` | yes | yes | yes |
+| `household:update` | yes | no | no |
+| `household:delete` | yes | no | no |
+| `member:invite` | yes | no | no |
+| `member:manage` (remove, change role, make a sign-in, reset password or PIN) | yes | no | no |
+| `profile:edit:own` | yes | yes | no |
+| `profile:edit:any` | yes | no | no |
+| `event:read` | yes | yes | yes |
+| `event:create` | yes | yes | no |
+| `event:edit` | yes | yes | no |
+| `event:delete` | yes | yes | no |
+| `list:read` | yes | yes | yes |
+| `list:edit` | yes | yes | yes |
+| `list:create` | yes | yes | no |
+| `list:delete` | yes | yes | no |
+| `connection:manage` (own connections) | yes | yes | no |
+| `device:pair` | yes | no | no |
+| `device:revoke` | yes | no | no |
+| `reminder:manage:own` | yes | yes | no |
+| `layout:edit` | yes | yes | no |
+| `export:run` | yes | no | no |
 
-- A screen device may call `DELETE /api/devices/{ownDeviceId}` with `X-Adult-Confirmation` (unpair from the tablet). It holds no `device:revoke`; the route checks own id plus the confirmation.
-- `permissionsForRole` has the adult, child and guest columns in FH-32. The screen-device column is added by FH-100.
-
-- "Own" event = `CalendarEvent.memberId` equals the principal's member, or `createdBy` equals it.
-- The screen device holds no member identity. Actions that need an adult on the tablet (settings, sign-out, unpair) require header `X-Adult-Confirmation: <confirmationToken>` from `POST /api/devices/confirm-adult`. The confirmation is an adult profile PIN (`Profile.hasPin`, 4 to 6 digits, set in FH-101), token valid 5 minutes. A child has no PIN.
-- The device token is kept in `localStorage` key `family-hub.device` (JSON `{ deviceId, name, token }`); the tips flag is `localStorage` key `family-hub.tipsSeen`. An ADR `docs/adr/NNNN-device-token-in-local-storage.md` (owner FH-55) records why: the API and the realtime authorizer read the `Authorization: Device` header, so an HttpOnly cookie does not fit.
+- A screen device may call `DELETE /api/devices/{ownDeviceId}` with `X-Admin-Confirmation` (unpair from the tablet). It holds no `device:revoke`; the route checks own id plus the confirmation.
+- `permissionsForRole` has the admin and member columns. The screen-device column is added by FH-100.
+- `event:edit:own`, `event:delete:own` and `event:edit:any`, `event:delete:any` are replaced by `event:edit` and `event:delete`. An event keeps `memberId` as the person it belongs to. It is not an access rule.
+- The screen device holds no member identity. Actions that need an admin on the tablet (settings, sign-out, unpair) require header `X-Admin-Confirmation: <confirmationToken>` from `POST /api/devices/confirm-admin`. The admin proves themself with their PIN when they set one, otherwise with their account password. The token is valid 5 minutes.
+- Protection of a member's own view is one model for every member. `Profile.protection` is `none`, `pin` or `password`, and the member sets it. On a shared device, opening a member's Mine view asks for the PIN or password only when that member set one. A PIN is 4 to 6 digits. A password protection needs a login. An admin resets or removes any member's PIN or password. No rule depends on the role.
 - The server re-checks permissions on every document update (it applies the update and runs the rule check from `core`).
 
 ## 6. Shared domain types (`packages/core/src/domain/`)
@@ -228,7 +231,7 @@ Permission names (`Permission` union in `core`):
 One file per type. IDs are branded strings (`HouseholdId`, `MemberId`, `EventId`, `ListId`, `ListItemId`, `ConnectionId`, `DeviceId`, `InviteId`, `ReminderId`). `Role` and `ROLES` are in `packages/core/src/domain/role.ts` (FH-30).
 
 ```ts
-type Role = 'adult' | 'child' | 'guest'
+type Role = 'admin' | 'member'
 
 interface Invite {
   id: InviteId
@@ -525,7 +528,7 @@ Rules: every household item has `pk = HH#<hhId>`. Every query takes `householdId
 | live invite | `HH#<hhId>` | `INVITE#LIVE` | Built by `liveInviteKey(hhId)`. Attributes `inviteId` (absent when the household has no live invite) and `ttl` = the named invite's `expiresAt` + 1 hour. DynamoDB may delete an expired item up to 48 hours late, so a reader treats an item whose `ttl` is in the past as absent. Written by create, revoke and accept in the same `TransactWriteItems` as the invite, with a condition on the `inviteId` the writer read. Stale rules: see invite and member rules |
 | device | `HH#<hhId>` | `DEVICE#<deviceId>` | GSI1: `gsi1pk = DEVTOKEN#<sha256(token)>`, `gsi1sk = HH#<hhId>`. Holds `push` (endpoint, keys) for browsers |
 | pairing | `PAIR#<pairingId>` | `META` | Created by the tablet before it has a household. `ttl` = 10 minutes. Fields: `codeHash`, `pollSecretHash`, `status`, `hhId` and `deviceId` once approved. GSI1: `gsi1pk = PAIRCODE#<codeHash>`, `gsi1sk = PAIR#<pairingId>` |
-| adult confirmation | `HH#<hhId>` | `CONFIRM#<sha256(token)>` | `ttl` = 5 minutes |
+| admin confirmation | `HH#<hhId>` | `CONFIRM#<sha256(token)>` | `ttl` = 5 minutes |
 | list | `HH#<hhId>` | `LIST#<listId>` | Metadata only (`title`, `kind`, `archived`, `openItemCount`). `POST /api/lists` writes only this item; `DOC#lst_<id>` is created by the append Lambda on the first update (section 10) |
 | list item | not stored | | Lives only in the list document (section 9). `openItemCount` = count of items with `done: false` and `deleted: false`, a projection written from the `UPD#` stream (the `lst_` projector, #185) |
 | rate limit | `HH#<hhId>` | `RATE#<principalId>#<yyyyMMddHHmm>` | `count`, `ttl` = 120 seconds |
@@ -677,7 +680,7 @@ Rules:
 - Every client edit also sets `lastChangedBy` and `lastChangedAt`.
 - Readers (`readCalendarEvents`, `readListItems`) skip an entry that is not a `Y.Map` or whose ids fail validation (`InvalidEntityIdError`). Any other error propagates.
 - The numeric Yjs client id is a 32-bit FNV-1a hash of `actor.clientId`. It stays 32-bit: the server index and the update bytes carry it, and a household has a handful of clients (collision odds about 1 in 10^7 for 20 clients). No wire change.
-- The server validates each incoming update from its bytes and the ID index, without loading the document, except for one check (see the next bullet), and rejects with `DOCUMENT_UPDATE_REJECTED` if it breaks a rule that the index can check. Checks on append: update size, guest role, root name (`events` or `items` only), protected fields (`id`, `createdBy`, `createdAt`), child ownership, delete set (an entry must be the origin of a value written in the same update, so a client cannot delete by ID), `deleted` written more than once for one entity in the same update (`invalid_document`), unknown origin. The end-before-start rule needs field values the index does not hold; it is not refused on append. The update is stored and published, and the projector (#185) writes a compensating update that restores a valid range. A client does not expect a rejection for it. After a rejection the client reloads state from the server.
+- The server validates each incoming update from its bytes and the ID index, without loading the document, except for one check (see the next bullet), and rejects with `DOCUMENT_UPDATE_REJECTED` if it breaks a rule that the index can check. Checks on append: update size, root name (`events` or `items` only), protected fields (`id`, `createdBy`, `createdAt`), delete set (an entry must be the origin of a value written in the same update, so a client cannot delete by ID), `deleted` written more than once for one entity in the same update (`invalid_document`), unknown origin. The `owner` of an index range is provenance for merge and does not gate an edit: the permission check is `event:create`, `event:edit` or `event:delete`. The end-before-start rule needs field values the index does not hold; it is not refused on append. The update is stored and published, and the projector (#185) writes a compensating update that restores a valid range. A client does not expect a rejection for it. After a rejection the client reloads state from the server.
 - Max encoded state of a list document with 500 items and 20,000 changes: 1 MB (measured with Yjs: 622,548 B, `docs/spikes/FH-26-compare-yjs-loro-scripted-clients.md`).
 - Create over an existing id (#254). `checkDocumentChange` calls `lookupExisting` only when the update creates an event or an item. The check runs in the API append path (`appendCheckedUpdate` in `packages/db`, used by `POST /api/docs/:docId/updates` and by the projector repair). `lookupExisting` loads the stored state of the caller's household document only (snapshot plus update tail, the same read as `loadDocumentState`) and answers per id, counting deleted entries too, since tombstones are never purged. A create over an existing id is refused with `DOCUMENT_UPDATE_REJECTED` and `reason: 'not_permitted'`. The append transaction then carries the sequence that was read as `expectedSeq`: the `DOC#` condition is `seq = expectedSeq`, so a create that races another append fails the condition, the check runs again against the new state, and the second create is refused. A create of a different id that raced another append is checked again and retried up to 10 times, with a pause of 10 ms per attempt plus up to 30 ms of jitter (the pause the plain append retry uses); it is stored, not refused. The route returns `CONFLICT` (409) only when the sequence still moves after the tenth attempt; the client then retries after a short pause. A create over an id that exists is never a `CONFLICT`: it is refused with `DOCUMENT_UPDATE_REJECTED`. The projector repair logs a `CONFLICT` at `error` and ends the record. An update that creates nothing takes the unchanged path and loads no document. A create pays for one document load; the cost grows with document size (measured locally: about 130 ms at 2,000 events, 50 ms at 500). `checkDocumentChange` also returns `createdIds`, the ids the update creates in creation order. `appendCheckedUpdate` takes `existence`: `'load'` (default, as above) or `'marker'` (#256). With `'marker'` the lookup loads nothing, the append transaction puts one `ENT#` item per created id with `attribute_not_exists(pk)` (key builder `entityMarkerKey`), and a taken marker refuses the create with `DOCUMENT_UPDATE_REJECTED` and `reason: 'not_permitted'`; a moved `seq` is retried up to 10 times. The route and the repair use `'load'`. Latency figures and the Lambda run are in `docs/operations/create-latency.md`.
 - Max update size 256 KB (`DOCUMENT_TOO_LARGE`). An append is one transaction of at most 100 items: the `DOC#` update, the `UPD#` put and at most 98 new index ranges. At 5.2 ranges per new event that is about 19 new events per update; a larger update returns `DOCUMENT_TOO_LARGE`, so a bulk import splits its updates. Append rate limit `DOCUMENT_UPDATES_PER_MINUTE` per principal (item `RATE#`, section 7).
@@ -695,7 +698,7 @@ Audit: the `audit` Lambda reads the DynamoDB stream for `UPD#` items, applies th
 
 Provider boundary: connectors write to `cal` as a peer (client id `cli_worker`). A provider sync writes only the fields whose value differs from the `LINK#` base. Echoes of their own pushes produce no update.
 
-Run order of one `sync.calendar` job (FH-85): take the lease; pull with the sync token; for every changed remote event and every hub event that differs from its base, call `mergeEventFields` once; write the hub side, then the Google side (patch with `If-Match`); rewrite the `LINK#` base and `baseAt`; release the lease. A job with `reason: 'hub_change'` does the same for its one `eventId`. A lease miss re-sends the job with `DelaySeconds = HUB_CHANGE_LEASE_RESEND_SECONDS`, at most `HUB_CHANGE_LEASE_RESEND_MAX` times (`attempt` is the counter). Hub events made by a profile-only member, or by an adult with no Google calendar, stay in family-hub. The Google-side "this and following" split is FH-86; the hub-side split is not in v1 (R2).
+Run order of one `sync.calendar` job (FH-85): take the lease; pull with the sync token; for every changed remote event and every hub event that differs from its base, call `mergeEventFields` once; write the hub side, then the Google side (patch with `If-Match`); rewrite the `LINK#` base and `baseAt`; release the lease. A job with `reason: 'hub_change'` does the same for its one `eventId`. A lease miss re-sends the job with `DelaySeconds = HUB_CHANGE_LEASE_RESEND_SECONDS`, at most `HUB_CHANGE_LEASE_RESEND_MAX` times (`attempt` is the counter). Hub events made by a profile-only member, or by a member with no Google calendar, stay in family-hub. The Google-side "this and following" split is FH-86; the hub-side split is not in v1 (R2).
 
 Recurrence helpers (`packages/core/src/recurrence/`, FH-157): `expandRecurrence({ event, window })` with `event` typed `Pick<CalendarEvent, 'allDay' | 'startUtc' | 'endUtc' | 'startDate' | 'endDate' | 'tz' | 'recurrence'>`, and `listOccurrences({ events, window, viewerTz })`, both returning `EventOccurrence[]` (section 6). The cap is `MAX_OCCURRENCES_PER_EXPANSION`. `UNTIL` convention: for a timed event the local `23:59` of the end date converted to UTC (`FREQ=WEEKLY;UNTIL=20270201T125900Z`); for an all-day event the date (`UNTIL=20270201`). FH-70 calls `expandRecurrence` and writes no second expansion.
 
@@ -707,7 +710,7 @@ REST, JSON, base path `/api`, served by the `api` Lambda (Hono) behind CloudFron
 
 Common:
 - Success: status 200 (or 201 on create, 204 on empty), the body is the response schema itself (no envelope).
-- Headers in: `Authorization`, `X-Client-Id` (`cli_...`, required), `X-Adult-Confirmation` (when required). Header out: `X-Request-Id`.
+- Headers in: `Authorization`, `X-Client-Id` (`cli_...`, required), `X-Admin-Confirmation` (when required). Header out: `X-Request-Id`.
 - Auth column: `public`; `user` (valid JWT, household not required); `member:<permission>`; `device:<permission>`; `member|device:<permission>`; `device` (a device principal acting on its own id).
 - Public routes and the API Gateway stage throttle (rate 20, burst 40): a 429 from the stage passes through unchanged.
 - Household routes need no household id in the path.
@@ -726,10 +729,10 @@ Household, members, profiles
 | POST | `/api/household` | user | `CreateHouseholdRequest` (`name` 1 to 40, `homeTz`, `profile`: `displayName` 1 to 30, `colour`). Needs a `found` invite claimed by the caller (`claimantSub` equals the token `sub`): none or not claimed by the caller answers 403 `FORBIDDEN`, past `expiresAt` 410 `INVITE_EXPIRED`, an existing household 409 `HOUSEHOLD_EXISTS`. The same transaction moves the invite to `used`, removes its claim keys and writes the `HH#<hhId>` / `INDEX` marker | `HouseholdResponse` (201) |
 | GET | `/api/household` | member\|device:`household:read` | none | `HouseholdResponse` (`household`, `members`: `MemberWithProfile[]`, `liveInvite?`: `inviteId`, `status`, `expiresAt`, or `null` when there is none; present only for a caller with `member:invite`, absent for any other caller and for a device) |
 | PATCH | `/api/household` | member:`household:update` | `UpdateHouseholdRequest` (`name?`, `homeTz?`, `weekStartsOn?`) | `HouseholdResponse` |
-| POST | `/api/members` | member:`member:manage` | `CreateMemberRequest` (profile-only child: `displayName`, `colour`) | `MemberWithProfileResponse` (201) |
+| POST | `/api/members` | member:`member:manage` | `CreateMemberRequest` (profile with no sign-in: `displayName`, `colour`) | `MemberWithProfileResponse` (201) |
 | PATCH | `/api/members/{memberId}` | member:`member:manage` | `UpdateMemberRequest` (`role?`) | `MemberWithProfileResponse` |
 | DELETE | `/api/members/{memberId}` | member:`member:manage` | query `DeleteMemberQuery` (`eventsAction`: `reassign` or `delete`, `reassignTo?`) | 204 |
-| PUT | `/api/members/{memberId}/profile` | member:`profile:edit:own` or `profile:edit:any` | `UpdateProfileRequest` (`displayName`, `colour`, `avatarKey?`, `pin?`: 4 to 6 digits, accepted for an adult on their own profile, FH-101) | `MemberWithProfileResponse` |
+| PUT | `/api/members/{memberId}/profile` | member:`profile:edit:own` or `profile:edit:any` | `UpdateProfileRequest` (`displayName`, `colour`, `avatarKey?`, `pin?`: 4 to 6 digits, accepted for any member on their own profile, FH-101) | `MemberWithProfileResponse` |
 | POST | `/api/members/{memberId}/avatar-upload` | member:`profile:edit:own` or `profile:edit:any` | `AvatarUploadRequest` (`contentType`: `image/jpeg` or `image/png`, `sizeBytes` up to 2,000,000) | `AvatarUploadResponse` (`uploadUrl`, `avatarKey`) |
 | GET | `/api/members/{memberId}/avatar` | member\|device:`household:read` | none | 302 to a short-lived S3 URL |
 
@@ -743,7 +746,7 @@ Invites
 | POST | `/api/invites/{token}/join` | public | `JoinInviteRequest` (`username`) | `JoinInviteResponse` (`temporaryPassword`, `Cache-Control: no-store`). Rules in the `join` bullet below |
 | POST | `/api/invites/{token}/accept` | user | `AcceptInviteRequest` (`profile`: `displayName`, `colour`) | `SessionResponse` |
 
-Invite link: `<webOrigin>/join/<token>`. An invite makes one new adult member. Error codes: `INVITE_NOT_FOUND` (404), `INVITE_EXPIRED` (410), `INVITE_USED` (409), `INVITE_KIND` (409), `INVITE_CONFLICT` (409).
+Invite link: `<webOrigin>/join/<token>`. An invite makes one new member with a login. Error codes: `INVITE_NOT_FOUND` (404), `INVITE_EXPIRED` (410), `INVITE_USED` (409), `INVITE_KIND` (409), `INVITE_CONFLICT` (409).
 
 Invite status: `open`, `claimed`, `used`, `revoked`, `expired`.
 - `open`: created, not claimed, before `expiresAt`.
@@ -755,10 +758,10 @@ Invite status: `open`, `claimed`, `used`, `revoked`, `expired`.
 - `POST /api/invites/{token}/join` is single use. Check order (first failure answers): 1. token is not 43 base64url characters: 404 `INVITE_NOT_FOUND`. 2. token lookup misses (lookup order and consistent re-read as above): 404 `INVITE_NOT_FOUND`, and no counter is written (tokens are 32 random bytes and unguessable). 3. more than 10 `join` calls for this invite in the hour: 429 `RATE_LIMITED`. The count is an atomic `ADD count 1` on `joinRateLimitKey(householdId, tokenHash, yyyyMMddHH)` (household partition for kind `member`, the found invite's own partition for kind `found`, `ttl` 2 hours); every call that reaches this step counts, whatever the invite status, and the stage throttle applies as well. Accepted trade-off: a leaked link lets anyone use the 10 calls of the hour and block the real claimant for that hour. 4. `username` is not 3 to 32 characters of letters, digits, `.`, `_` and `-`, is email-shaped, or starts with a federated provider prefix (`Google_`, `SignInWithApple_`; the list is a constant in `packages/core`): 400 `VALIDATION_FAILED`. 5. stored status `used` or `revoked`: 409 `INVITE_USED`. 6. `expiresAt` not in the future (status `open` or `claimed`): 410 `INVITE_EXPIRED`, so a claimed and expired invite answers `INVITE_EXPIRED`. 7. status `claimed` and unexpired: 409 `INVITE_USED`, no Cognito call. 8. status `open`: claim it, a conditional write on `status = open` that sets `status = claimed`, `claimedUsername`, `claimedAt`, `claimPending = true` and the GSI2 keys (the claim is written before the login exists); when it fails (another `join` or a revoke won) the answer is 409 `INVITE_USED`. Then `AdminCreateUser` creates the login with the custom attribute `custom:inviteId` = `inviteRef` of the invite. `UsernameExistsException` releases the claim and answers 400 `VALIDATION_FAILED` with `issue: 'username_taken'`. Any other Cognito failure releases the claim and answers 500 `INTERNAL`. A release is a write conditional on `status = claimed` and the same `claimedAt` that sets `status = open` and removes `claimedUsername`, `claimedAt`, `claimPending`, `claimantSub` and the GSI keys (`gsi1pk` and `gsi1sk` too for kind `found`). On success `join` writes `claimantSub` (the `sub` of the created user) and removes `claimPending` with a write conditional on `status = claimed` and the same `claimedAt`, and answers 200 `{ temporaryPassword }` with `Cache-Control: no-store`. The API generates the temporary password: 32 random characters that meet the pool policy. `AdminCreateUser` uses `MessageAction: 'SUPPRESS'`. The password is never logged. The pool's `tempPasswordValidity` is 1 day and an invite lives up to 7 days, so `join` sets the login's own password at once: `AdminSetUserPassword` with `Permanent=true` and the same password, so the temporary password never expires on the claimant. When that write fails (revoked or released meanwhile) `join` deletes the user it just created in this call, by the username it created, with `AdminDeleteUser` and answers 409 `INVITE_USED`. A repeat never resets a password. Every status change is a conditional write on the expected current status and on `claimedAt` where it applies. A revoke sets `revoked` only from `open` or `claimed`.
 
 Invite flow (screen U4). Every step is a web route under the invite link, so the token survives a reload:
-1. `/join/<token>`: the invite page. It reads `GET /api/invites/{token}` and shows by `status`: `open`: the heading "You're invited to join <household name>", the expiry and one button, "Accept invite" (no form). `claimed`: the same heading and one button, "Sign in", which goes to `/join/<token>/sign-in`; it shows no username; a signed-in adult with no household on a `claimed` invite goes on to step 4 (step 2 skips). `used`, `revoked`, `expired`, unknown token, or a signed-in caller who already has a household: the message for that state and no button. The page never shows "Accept invite" for `claimed`.
-2. `/join/<token>/sign-in`: screen U1 with an invite banner above the form. The adult signs in with an existing username and password, or taps "Create account" (shown only when the invite is `open`). For a `claimed` invite the route is the way back for the claimant: after sign-in the web app goes to step 4. `/join/<token>/sign-in` does not depend on the preview status. A signed-in adult with no household skips this step.
+1. `/join/<token>`: the invite page. It reads `GET /api/invites/{token}` and shows by `status`: `open`: the heading "You're invited to join <household name>", the expiry and one button, "Accept invite" (no form). `claimed`: the same heading and one button, "Sign in", which goes to `/join/<token>/sign-in`; it shows no username; a signed-in member with no household on a `claimed` invite goes on to step 4 (step 2 skips). `used`, `revoked`, `expired`, unknown token, or a signed-in caller who already has a household: the message for that state and no button. The page never shows "Accept invite" for `claimed`.
+2. `/join/<token>/sign-in`: screen U1 with an invite banner above the form. The invitee signs in with an existing username and password, or taps "Create account" (shown only when the invite is `open`). For a `claimed` invite the route is the way back for the claimant: after sign-in the web app goes to step 4. `/join/<token>/sign-in` does not depend on the preview status. A signed-in member with no household skips this step.
 3. `/join/<token>/create`: username and password. It is reachable only under an invite link. It calls `POST /api/invites/{token}/join`, signs in to Cognito with the returned password (no challenge, the login is permanent), changes it to the typed password with `ChangePassword` (sent to Cognito only), and continues to step 4.
-4. `/join/<token>/profile`: "Your name" and the colour control of U2. `accept` requires `profile` (`displayName`, `colour`), and a login that has no household has no profile, so the form is always shown. The adult sends `POST /api/invites/{token}/accept` and lands on the household home. A caller who is not the claimant of a `claimed` invite gets 409 `INVITE_CONFLICT`, and the web app shows "This invite was taken by another account" on the invite page.
+4. `/join/<token>/profile`: "Your name" and the colour control of U2. `accept` requires `profile` (`displayName`, `colour`), and a login that has no household has no profile, so the form is always shown. The invitee sends `POST /api/invites/{token}/accept` and lands on the household home. A caller who is not the claimant of a `claimed` invite gets 409 `INVITE_CONFLICT`, and the web app shows "This invite was taken by another account" on the invite page.
 - Federated sign-in on step 2 stores the token in `sessionStorage` (`invite-token`) before the redirect and returns to `/join/<token>/profile`. The token is removed after accept or on a terminal invite error.
 - `POST /api/invites/{token}/accept` check order (first failure answers): 1. token is not 43 base64url characters or the lookup misses (lookup order and consistent re-read as for `GET`): 404 `INVITE_NOT_FOUND`. 2. kind `found`: 409 `INVITE_KIND`, nothing written (only `POST /api/household` consumes it). 3. stored status `used` or `revoked`: 409 `INVITE_USED`. 4. `expiresAt` not in the future: 410 `INVITE_EXPIRED`, for a claimed invite too (the inviter sends a new link). 5. the caller's login lock `USER#<sub>` / `HOUSEHOLD` exists: 409 `HOUSEHOLD_EXISTS`. 6. status `claimed` and the caller's verified `sub` differs from `claimantSub` (an absent `claimantSub` differs from every caller): 409 `INVITE_CONFLICT`. 7. `custom:inviteId` is read with `AdminGetUser` on the `username` claim of the verified access token (every route takes access tokens only). When the attribute is absent (a federated login) the step passes. When it equals this invite's `inviteRef` the step passes (steps 3 to 6 checked this invite). Otherwise the named invite is read by primary key with `ConsistentRead` (a missing item is dead). When it is dead (stored `used` or `revoked`, `expiresAt` not in the future, or missing) the caller has no household profile (step 5 passed), so the login is an orphan of a dead invite: `accept` deletes it with `AdminDeleteUser` (`username` claim), writes nothing else, and answers 410 `INVITE_EXPIRED` with the message "This sign-up ended. Ask for a new invite and sign up again." (the cleanup job deletes the same orphan on its schedule). When the named invite is live (`open` or `claimed`, unexpired), or claimed by another account, it answers 409 `INVITE_CONFLICT`. 8. succeeds. The write is one `TransactWriteItems`: the member, the profile and the login lock (condition `attribute_not_exists(pk)`, else `HOUSEHOLD_EXISTS`); the invite to `used` (`usedBy`, GSI keys removed), conditional on the read `status` and `claimedAt` and, for a claimed invite, on `claimantSub` equal to the caller's `sub`, so the whole write fails when the invite is no longer `claimed` (a revoke or the cleanup ran first) and re-runs the check order from step 3 after a re-read; and LIVE `inviteId` cleared when it names this invite, with a condition on the `inviteId` read; the invite is also conditioned on `expiresAt` being after the write time, so a member is never created for an invite that expired while `accept` ran; the member limit stays with FH-39. A person who created the login and left before step 4 signs in on step 2 with the chosen password and finishes.
 - A claimant who never changed the returned password keeps it and can still sign in on step 2. The link cannot be reused. The inviter cancels the invite and sends a new link. A scheduled job (issue #197, `deleteUnfinishedInviteUsers`, every 15 minutes) calls `listHouseholdIds`, then queries `CLEANUP#<hhId>` for each household and `CLEANUP#found`, for items with `claimedAt` more than 5 minutes ago, and handles each item by the first case that matches:
@@ -777,12 +780,12 @@ Invite and member rules:
 - A household has at most one live invite (`open` or `claimed`, `expiresAt` in the future), named by the item `HH#<hhId>` / `INVITE#LIVE`. The LIVE item is stale when any of these holds: its `ttl` is in the past; it has no `inviteId`; the invite it names does not exist; that invite is `used` or `revoked`; that invite's `expiresAt` is not in the future. Nothing runs at expiry: a stale item is replaced by the next create, cleared by the next `liveInvite` read, or deleted by its `ttl`.
 - `POST /api/invites` reads the LIVE item and the invite it names, then writes one `TransactWriteItems`. Live invite named: set that invite to `revoked` (condition: the `status` and `claimedAt` read; for a `claimed` invite the same transaction, claimant check, login delete and key removal as under revoking a `claimed` invite), put the new invite, and set LIVE `inviteId` and `ttl` (condition: `inviteId` equals the value read). Stale item with no `inviteId`: no revoke and no invite check, and the LIVE condition is `attribute_not_exists(inviteId)`. Other stale item: the same, with no revoke, and the LIVE condition is `inviteId` equals the value read plus a condition check on the named invite that holds only when the item does not exist, or its `status` is `used` or `revoked`, or its `expiresAt` is not after the read time. No LIVE item: put it with `attribute_not_exists(pk)`. Any failed condition answers 409 `INVITE_CONFLICT` and writes nothing; the web app retries once. Of two simultaneous creates one wins and the other answers `INVITE_CONFLICT`. An expired invite keeps its stored status; its claimant login is left to the cleanup of #197.
 - `GET /api/household` `liveInvite` is `null` for a caller with `member:invite` when the LIVE item is absent or stale. On a stale item it also clears `inviteId` with a write under the same conditions as create; a failed clear is ignored and the answer stays null. Otherwise it carries `inviteId`, `status` and `expiresAt` for a caller with `member:invite`. The People panel shows "Cancel invite" only when `liveInvite` is not null, without the link.
-- `DELETE /api/invites/{inviteId}` (caller needs `member:invite`, the adult permission of create) check order: 1. no or invalid credentials: 401; without the permission: 403 `FORBIDDEN`. 2. `inviteId` is not `inv_` plus a ULID, or `HH#<caller hhId>` / `INVITE#<inviteId>` does not exist (an invite of another household is this case): 404 `INVITE_NOT_FOUND`. 3. stored status `used`: 409 `INVITE_USED`, nothing written. 4. `revoked`: 204, nothing written (idempotent). 5. `expiresAt` not in the future (`open` or `claimed`): 204, the status is unchanged, and LIVE `inviteId` is cleared when it names this invite (a failed clear condition is ignored and the answer stays 204). 6. `claimed`: set `revoked` (condition: `status = claimed` and the `claimedAt` read), clear LIVE `inviteId` when it names this invite, as the transaction described under revoking a `claimed` invite, then the claimant login delete; 204. 7. `open`: set `revoked` (condition: `status = open`), clear LIVE the same way; 204. When the LIVE item names another invite or none, the route does not write it. When a condition in step 6 or 7 fails, the route reads the invite once more and answers by the order above; `used` answers 409 `INVITE_USED`, and a second failure answers 409 `INVITE_CONFLICT`.
+- `DELETE /api/invites/{inviteId}` (caller needs `member:invite`, the admin permission of create) check order: 1. no or invalid credentials: 401; without the permission: 403 `FORBIDDEN`. 2. `inviteId` is not `inv_` plus a ULID, or `HH#<caller hhId>` / `INVITE#<inviteId>` does not exist (an invite of another household is this case): 404 `INVITE_NOT_FOUND`. 3. stored status `used`: 409 `INVITE_USED`, nothing written. 4. `revoked`: 204, nothing written (idempotent). 5. `expiresAt` not in the future (`open` or `claimed`): 204, the status is unchanged, and LIVE `inviteId` is cleared when it names this invite (a failed clear condition is ignored and the answer stays 204). 6. `claimed`: set `revoked` (condition: `status = claimed` and the `claimedAt` read), clear LIVE `inviteId` when it names this invite, as the transaction described under revoking a `claimed` invite, then the claimant login delete; 204. 7. `open`: set `revoked` (condition: `status = open`), clear LIVE the same way; 204. When the LIVE item names another invite or none, the route does not write it. When a condition in step 6 or 7 fails, the route reads the invite once more and answers by the order above; `used` answers 409 `INVITE_USED`, and a second failure answers 409 `INVITE_CONFLICT`.
 - `expiresInHours` is `INVITE_EXPIRES_HOURS_MIN` to `INVITE_EXPIRES_HOURS_MAX` (1 to 168, default 72).
 - A token that is not 43 base64url characters answers 404 `INVITE_NOT_FOUND` before any database read.
 - Member names are unique among people who are not removed, compared case-insensitively on trimmed text. A household holds at most `MEMBER_LIMIT` (20) such people: 400 `VALIDATION_FAILED`, `details: [{ path: 'members', issue: 'limit_reached' }]`.
-- Deleting an adult other than via the last-adult rule answers 400 `VALIDATION_FAILED` with `issue: 'adult_removal_not_supported'`. A child profile sent `pin` answers 400 `VALIDATION_FAILED` with `pin` `not_supported`.
-- Member request schemas are strict (`unrecognized_keys`). The adult profile schema gains `pin` in FH-101.
+- Removing the last admin answers 409 `LAST_ADMIN`. Any other member, admins included, can be removed by an admin.
+- Member request schemas are strict (`unrecognized_keys`). The profile schema gains `pin` in FH-101 for every member.
 - `GET /api/members/{id}/avatar` is read by the web app with `fetch` and shown through a `blob:` URL. `POST /api/members/{id}/avatar-upload` signs `ContentType` and `ContentLength` (at most `AVATAR_MAX_BYTES`); `PUT .../profile` checks the object with `HeadObject`.
 - Sign-in: federated sign-in (Google first, #163) is shown only for a provider in `RuntimeConfig.signInProviders` and uses the Cognito hosted login (authorization code with PKCE); the email code form is our own (FH-36, `USER_AUTH` flow). Cognito session validity is `AUTH_SESSION_VALIDITY_MINUTES`.
 
@@ -794,13 +797,13 @@ Devices and tablet pairing
 | GET | `/api/devices/pairings/{pairingId}` | public, header `X-Poll-Secret` | none | `PairingStatusResponse` (`status`: `pending`, `approved`, `expired`; `deviceToken` once) |
 | POST | `/api/devices/pairings/approve` | member:`device:pair` | `ApprovePairingRequest` (`code`, `name`) | `DeviceResponse` (201) |
 | GET | `/api/devices` | member:`device:pair` | none | `DeviceListResponse` |
-| DELETE | `/api/devices/{deviceId}` | member:`device:revoke`, or `device` for its own id with `X-Adult-Confirmation` | none | 204 |
+| DELETE | `/api/devices/{deviceId}` | member:`device:revoke`, or `device` for its own id with `X-Admin-Confirmation` | none | 204 |
 | POST | `/api/devices/browser` | member:`household:read` | `RegisterBrowserRequest` (`name`, `push?`: `endpoint`, `p256dh`, `auth`) | `DeviceResponse` |
 | PUT | `/api/devices/{deviceId}/push-subscription` | member:`reminder:manage:own` | `PushSubscriptionRequest` | 204 |
 | DELETE | `/api/devices/{deviceId}/push-subscription` | member:`reminder:manage:own` | none | 204 |
-| POST | `/api/devices/confirm-adult` | device:`household:read` | `ConfirmAdultRequest` (`memberId`, `pin`) | `AdultConfirmationResponse` (`confirmationToken`, `expiresAt`) |
+| POST | `/api/devices/confirm-admin` | device:`household:read` | `ConfirmAdminRequest` (`memberId`, `pin` or `password`) | `AdminConfirmationResponse` (`confirmationToken`, `expiresAt`) |
 
-Route owners: pairing routes, `GET /api/devices`, `DELETE /api/devices/{deviceId}` and the `Device` auth scheme: FH-100. `confirm-adult`: FH-57. Browser registration and push-subscription routes: FH-72. Tablet pairing code: `PAIRING_TTL_MINUTES`, polled every `PAIRING_POLL_SECONDS`; device name up to `DEVICE_NAME_MAX_LENGTH`.
+Route owners: pairing routes, `GET /api/devices`, `DELETE /api/devices/{deviceId}` and the `Device` auth scheme: FH-100. `confirm-admin`: FH-57. Browser registration and push-subscription routes: FH-72. Tablet pairing code: `PAIRING_TTL_MINUTES`, polled every `PAIRING_POLL_SECONDS`; device name up to `DEVICE_NAME_MAX_LENGTH`.
 
 Documents (calendar events and list items are edited here, not through separate event or item routes)
 
@@ -828,7 +831,7 @@ Reminders and notification settings
 | GET | `/api/notification-settings` | member:`reminder:manage:own` | none | `NotificationSettingsResponse` (`NotificationSettings` plus `pushStatus`: `granted`, `denied`, `unsupported`, `not_asked`) |
 | PUT | `/api/notification-settings` | member:`reminder:manage:own` | `UpdateNotificationSettingsRequest` | `NotificationSettingsResponse` |
 
-Owners: `GET /api/reminders/pending` and `GET`, `PUT /api/notification-settings`: FH-93; devices routes: FH-72. `PUT /api/notification-settings` answers `VALIDATION_FAILED` when exactly one quiet-hours time is set or start equals end. A child calling either notification-settings route gets `FORBIDDEN`.
+Owners: `GET /api/reminders/pending` and `GET`, `PUT /api/notification-settings`: FH-93; devices routes: FH-72. `PUT /api/notification-settings` answers `VALIDATION_FAILED` when exactly one quiet-hours time is set or start equals end. A caller with no member identity (a screen device) gets `FORBIDDEN` from either notification-settings route.
 
 Calendar connections
 
@@ -837,7 +840,7 @@ Calendar connections
 | GET | `/api/sync-status` | member\|device:`household:read` | none | `SyncStatusResponse` (FH-81) |
 | GET | `/api/connections` | member:`connection:manage` | none | `ConnectionListResponse` |
 | POST | `/api/connections/google/start` | member:`connection:manage` | `StartGoogleConnectRequest` (`returnPath`: a single-slash local path, else 400 `VALIDATION_FAILED`) | `StartGoogleConnectResponse` (`authorizationUrl`) |
-| GET | `/api/connections/google/callback` | public (signed `state`) | query `code`, `state` | 302 to `<webOrigin><returnPath>`. Grants missing a calendar scope: 400 `CONNECTION_SCOPES_MISSING`. Another adult of the household already connected that Google account: 400 `VALIDATION_FAILED`, issue `account_already_connected` |
+| GET | `/api/connections/google/callback` | public (signed `state`) | query `code`, `state` | 302 to `<webOrigin><returnPath>`. Grants missing a calendar scope: 400 `CONNECTION_SCOPES_MISSING`. Another member of the household already connected that Google account: 400 `VALIDATION_FAILED`, issue `account_already_connected` |
 | GET | `/api/connections/{connectionId}/calendars` | member:`connection:manage` | none | `RemoteCalendarListResponse` |
 | PUT | `/api/connections/{connectionId}/calendars` | member:`connection:manage` | `SelectCalendarsRequest` (`calendars`: `{ remoteCalendarId, showOnWall }[]`) | `ConnectionResponse` |
 | POST | `/api/connections/{connectionId}/sync` | member:`connection:manage` | none | `SyncRequestedResponse` (202) |
@@ -866,7 +869,7 @@ Response shape for every non-2xx (`ErrorResponseSchema` in `core`):
 ```
 
 - `code` is stable and in `ErrorCode` (a string union in `core`). `message` is English developer text. The UI shows `messages.errors.<code>` (section 16), never `message`.
-- `details` is optional: `{ path: string; issue: string }[]` for validation, otherwise an object with named fields. Issue names in use: `before_start`, `limit_reached` (path `members`), `adult_removal_not_supported`, `not_supported` (path `pin`), `account_already_connected`, `username_taken` (path `username`), `unrecognized_keys`.
+- `details` is optional: `{ path: string; issue: string }[]` for validation, otherwise an object with named fields. Issue names in use: `before_start`, `limit_reached` (path `members`), `not_supported` (path `pin`), `account_already_connected`, `username_taken` (path `username`), `unrecognized_keys`.
 - A 429 from the API Gateway stage throttle passes through unchanged (no `ErrorResponse` body).
 - The documents client maps a 429 without an `ErrorResponse` body to `RATE_LIMITED`, a rejected or throwing `getAuthHeader` to `UNAUTHENTICATED` (an `AppError` it throws keeps its code), and a throwing `fetch` to `NETWORK`. It strips trailing slashes from `baseUrl`.
 - A request that the Lambda request authorizer refuses returns API Gateway's own 401 or 403 body, not `ErrorResponse`, and has no `X-Request-Id`. The web client maps it to `UNAUTHENTICATED`.
@@ -877,13 +880,13 @@ Response shape for every non-2xx (`ErrorResponseSchema` in `core`):
 | `TOKEN_EXPIRED` | 401 | JWT expired; client refreshes |
 | `DEVICE_REVOKED` | 401 | device token no longer valid |
 | `FORBIDDEN` | 403 | principal lacks the permission |
-| `ADULT_CONFIRMATION_REQUIRED` | 403 | tablet action needs `X-Adult-Confirmation` |
-| `ADULT_CONFIRMATION_INVALID` | 403 | wrong PIN or expired token |
+| `ADMIN_CONFIRMATION_REQUIRED` | 403 | tablet action needs `X-Admin-Confirmation` |
+| `ADMIN_CONFIRMATION_INVALID` | 403 | wrong PIN or expired token |
 | `NOT_FOUND` | 404 | no such item, or it belongs to another household |
 | `VALIDATION_FAILED` | 400 | body, query or path failed its schema or a rule |
 | `CONFLICT` | 409 | state changed; retry after reload |
 | `HOUSEHOLD_EXISTS` | 409 | user already has a household |
-| `LAST_ADULT` | 409 | cannot remove or demote the last adult |
+| `LAST_ADMIN` | 409 | cannot remove or demote the last admin |
 | `INVITE_NOT_FOUND` | 404 | token unknown |
 | `INVITE_EXPIRED` | 410 | past `expiresAt`, for `open` and `claimed` invites, on `join`, `accept` and `POST /api/household`; `accept` by a login whose own invite is dead (the orphan login is deleted) |
 | `INVITE_USED` | 409 | invite is `used` or `revoked`; `join` of a `claimed` unexpired invite or a lost claim race; `DELETE` of a `used` invite. Changed from 410 (FH-148) |
@@ -900,7 +903,7 @@ Response shape for every non-2xx (`ErrorResponseSchema` in `core`):
 | `INTERNAL` | 500 | unexpected |
 | `SERVICE_UNAVAILABLE` | 503 | dependency down |
 | `NETWORK` | none (client-side) | the browser could not reach the API; never sent by the server. `messages.errors.NETWORK` |
-| `CONNECTION_SCOPES_MISSING` | 400 | the adult did not allow every calendar permission |
+| `CONNECTION_SCOPES_MISSING` | 400 | the member did not allow every calendar permission |
 
 Handlers throw `AppError(code, details?)` from `packages/core/src/errors/`; one Hono `onError` maps it to the shape above. Unknown errors become `INTERNAL` and are logged with the `requestId`. Logs are JSON, one line each, with fields `level`, `requestId`, `householdId`, `route`, `code`; no tokens, no event contents.
 
@@ -912,7 +915,6 @@ DECIDED: no flag service and no env-driven flags. One constant object `FEATURE_F
 |---|---|---|
 | `emailReminders` | `false` | email fallback for reminders (R2) |
 | `smsReminders` | `false` | SMS reminders (not planned) |
-| `guestAccess` | `false` | `guest` role and sitter view (R2) |
 | `appleCalDavSync` | `false` | Apple connector (start of R2) |
 | `householdExport` | `false` | export routes (R2) |
 
@@ -1009,7 +1011,7 @@ DECIDED: English (`en-AU`) only for the MVP. No i18n library.
 
 | # | Item | Recommendation |
 |---|---|---|
-| 1 | Adult confirmation on the tablet (section 5) | DECIDED: adult profile PIN, 5-minute token |
+| 1 | Admin confirmation on the tablet (section 5) | DECIDED: admin PIN or password, 5-minute token |
 | 2 | Calendar archive document | None in the MVP |
 | 3 | Event `notes` as `Y.Text` | Plain string in the MVP |
 | 4 | Budget kill-switch Lambda | Skip; alerts only |
@@ -1027,7 +1029,7 @@ DECIDED: English (`en-AU`) only for the MVP. No i18n library.
 - Section 2.1 constants added (tablet, PIN and pairing, lists, reminders, household, event limits, Google sync, two-way, documents). `REMINDER_LOOKAHEAD_HOURS = 48` replaced by `REMINDER_HORIZON_DAYS = 56`.
 - Section 3: stack order changed (`Web` is 2, no dependency); `FamilyHub-Dev-GithubOidc` added; spike stacks; `reminder-topup` Lambda and `reminder-topup-daily` schedule; SNS topic `family-hub-dev-alarms`; Google client secret in Secrets Manager; spike SSM path; outputs `RealtimeHttpHost`, `RealtimeRealtimeHost`, `WebBucketName`, `DeployRoleArn`, `DiffRoleArn`; VAPID subject is the CloudFront URL; Lambda runtime DECIDED.
 - Section 4: token hashing drops `fhd_`; `googleEventIdFor`; colour is a free member colour (section 4.2). New 4.1 UI tokens and tiers (from `design/tokens.css`).
-- Section 5: PIN confirmation DECIDED; screen device unpairs itself with `X-Adult-Confirmation`; device token in `localStorage`, ADR owner FH-55.
+- Section 5: PIN confirmation DECIDED; screen device unpairs itself with `X-Admin-Confirmation`; device token in `localStorage`, ADR owner FH-55.
 - Section 6: `Invite`, `EventOccurrence`, `Connector`, `RemoteCalendar`, `ConnectionRef`, `PullRequest`, `PullResult`, `RemoteCalendarListResponse`, `SyncStatusResponse`; sync status values; `disconnected`; quiet-hours validity.
 - Section 7: login lock, rate limit, join rate limit, household index marker (`HOUSEHOLDS`), cleanup invite partitions (`CLEANUP#<hhId>`), `custom:inviteId`, Cognito actions, `claimantSub`, PIN fields, `REMTOPUP#` on `RECUR#`, `baseAt`, `fhEventId`, key builder names, cross-household queries, projectors in the append transaction (replaced, see below), drift test.
 - Section 8: midnight refresh at 00:00 `homeTz` with 0 to 60 s delay; `entity.changed` for lists; `useSyncStatus`, `usePresence`; authorizer modes.

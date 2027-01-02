@@ -1,7 +1,7 @@
 import * as Y from 'yjs'
 import { describe, expect, it } from 'vitest'
 import { buildCalendarEvent } from '../testing/build-calendar-event'
-import { adult, create, eventId, indexOf, noExisting } from '../testing/check-fixtures'
+import { admin, create, eventId, indexOf, noExisting } from '../testing/check-fixtures'
 import { MEMBER_A, openCopy } from '../testing/document-copies'
 import {
   checkDocumentChange,
@@ -25,7 +25,7 @@ function check(
   })
 }
 
-async function seeded(who: DocumentPrincipal = adult): Promise<{
+async function seeded(who: DocumentPrincipal = admin): Promise<{
   doc: SharedDocument
   ranges: OriginRange[]
 }> {
@@ -54,7 +54,7 @@ describe('F6 document change check: returned ranges', () => {
       })
     })
 
-    const result = await check(adult, update, [])
+    const result = await check(admin, update, [])
 
     expect(result.ok && result.newRanges.map((range) => range.eventId)).toEqual([
       eventId,

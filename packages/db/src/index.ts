@@ -12,6 +12,13 @@ export {
   createHouseholdWithFirstMember,
   type CreateHouseholdInput,
 } from './queries/create-household-with-first-member'
+export {
+  removeMember,
+  setMemberRole,
+  type RemoveMemberInput,
+  type SetMemberRoleInput,
+} from './queries/change-member-role'
+export { UnknownRoleError } from './mappers/unknown-role-error'
 export { getHousehold } from './queries/get-household'
 export { getMember } from './queries/get-member'
 export {

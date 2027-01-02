@@ -1,6 +1,6 @@
 import * as Y from 'yjs'
 import { describe, expect, it } from 'vitest'
-import { child, eventId } from '../testing/check-fixtures'
+import { member, eventId } from '../testing/check-fixtures'
 import { forgeUpdate } from './forge-update'
 import {
   OTHER_ID,
@@ -20,19 +20,19 @@ describe('F6 validate update: hostile shapes', () => {
   it('accepts an honest edit of an own event', async () => {
     const { doc, ranges } = await twoEvents()
 
-    const result = await check(child, editOwnTitle(doc), ranges)
+    const result = await check(member, editOwnTitle(doc), ranges)
 
     expect(result.ok).toBe(true)
   })
 
-  it('refuses a rightOrigin that points at another member’s event', async () => {
+  it('refuses a rightOrigin that points at another event', async () => {
     const { doc, ranges } = await twoEvents()
     const foreign = titleId(ranges, eventId)
     const update = forgeUpdate(editOwnTitle(doc), (item) => {
       item.rightOrigin = Y.createID(foreign.client, foreign.clock)
     })
 
-    const result = await check(child, update, ranges)
+    const result = await check(member, update, ranges)
 
     expect(result).toEqual({ ok: false, reason: 'not_permitted' })
   })
@@ -49,7 +49,7 @@ describe('F6 validate update: hostile shapes', () => {
       item.rightOrigin = Y.createID(older.client, older.clock)
     })
 
-    const result = await check(child, update, [...ranges, ...accepted])
+    const result = await check(member, update, [...ranges, ...accepted])
 
     expect(result.ok).toBe(true)
   })
@@ -61,7 +61,7 @@ describe('F6 validate update: hostile shapes', () => {
       item.rightOrigin = Y.createID(sibling.client, sibling.clock)
     })
 
-    const result = await check(child, update, ranges)
+    const result = await check(member, update, ranges)
 
     expect(result).toEqual({ ok: false, reason: 'invalid_document' })
   })
@@ -72,12 +72,12 @@ describe('F6 validate update: hostile shapes', () => {
       item.rightOrigin = Y.createID(987654, 3)
     })
 
-    const result = await check(child, update, ranges)
+    const result = await check(member, update, ranges)
 
     expect(result).toEqual({ ok: false, reason: 'unknown_origin' })
   })
 
-  it('refuses a parent that names another member’s event', async () => {
+  it('accepts a parent that names another member’s event', async () => {
     const { doc, ranges } = await twoEvents()
     const foreign = entityId(ranges, eventId)
     const own = rawChange(doc, (raw) => {
@@ -87,22 +87,22 @@ describe('F6 validate update: hostile shapes', () => {
       item.parent = Y.createID(foreign.client, foreign.clock)
     })
 
-    const honest = await check(child, own, ranges)
-    const result = await check(child, update, ranges)
+    const honest = await check(member, own, ranges)
+    const result = await check(member, update, ranges)
 
     expect(honest.ok).toBe(true)
-    expect(result).toEqual({ ok: false, reason: 'not_permitted' })
+    expect(result.ok).toBe(true)
   })
 
-  it('refuses a new key written into another member’s event', async () => {
+  it('accepts a new key written into another member’s event', async () => {
     const { doc, ranges } = await twoEvents()
     const update = rawChange(doc, (raw) => {
       eventEntry(raw).set('extra', 'x')
     })
 
-    const result = await check(child, update, ranges)
+    const result = await check(member, update, ranges)
 
-    expect(result).toEqual({ ok: false, reason: 'not_permitted' })
+    expect(result.ok).toBe(true)
   })
 })
 
@@ -112,13 +112,13 @@ describe('F6 validate update: concurrent edits', () => {
     const first = setTitle(doc, 'one')
     const second = setTitle(doc, 'two')
 
-    const a = await check(child, first, ranges)
-    const b = await check(child, second, ranges)
+    const a = await check(member, first, ranges)
+    const b = await check(member, second, ranges)
 
     expect(a.ok && b.ok).toBe(true)
     if (!a.ok || !b.ok) return
     const kept = [...ranges, ...a.newRanges, ...b.newRanges]
-    const third = await check(child, setTitle(doc, 'three', [first, second]), kept)
+    const third = await check(member, setTitle(doc, 'three', [first, second]), kept)
     expect(['one', 'two']).toContain(mergedTitle(doc, [first, second]))
     expect(third.ok).toBe(true)
     expect(kept.filter((range) => range.fields.includes('title')).length).toBeGreaterThanOrEqual(3)

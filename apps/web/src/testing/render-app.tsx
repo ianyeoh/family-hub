@@ -10,7 +10,7 @@ export const HOUSEHOLD_SESSION: SessionResponse = {
   userId: 'u1',
   householdId: 'hh_01JA0000000000000000000000',
   memberId: null,
-  role: 'adult',
+  role: 'admin',
   permissions: [],
 }
 
@@ -30,7 +30,7 @@ export const DEFAULT_HOUSEHOLD: HouseholdResponse = {
         id: toMemberId('mem_01JA0000000000000000000000'),
         householdId: toHouseholdId('hh_01JA0000000000000000000000'),
         userId: 'u1',
-        role: 'adult',
+        role: 'admin',
         createdAt: '2026-01-01T00:00:00.000Z',
         removedAt: null,
       },

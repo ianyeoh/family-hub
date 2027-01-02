@@ -4,12 +4,23 @@ import { householdPartition } from '../keys/household-key'
 import { memberSortKeyPrefix } from '../keys/member-key'
 import { profileSortKeyPrefix } from '../keys/profile-key'
 import { mapMember } from '../mappers/member-mapper'
+import { UnknownRoleError } from '../mappers/unknown-role-error'
 import { mapProfile } from '../mappers/profile-mapper'
+import type { Item } from '../mappers/item-fields'
 import { queryAll } from './query-all'
 
 export interface MemberWithProfile {
   member: Member
   profile: Profile
+}
+
+function mapMemberWithKnownRole(item: Item): Member[] {
+  try {
+    return [mapMember(item)]
+  } catch (error) {
+    if (error instanceof UnknownRoleError) return []
+    throw error
+  }
 }
 
 function queryBySortKeyPrefix(
@@ -35,7 +46,7 @@ export async function listMembersWithProfiles(
     profileItems.map((item) => mapProfile(item)).map((profile) => [profile.memberId, profile]),
   )
   return memberItems
-    .map((item) => mapMember(item))
+    .flatMap((item) => mapMemberWithKnownRole(item))
     .filter((member) => member.removedAt === null)
     .flatMap((member) => {
       const profile = profiles.get(member.id)

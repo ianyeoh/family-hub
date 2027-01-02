@@ -18,7 +18,7 @@ async function editedList(name: string): Promise<{
   editSeq: number
 }> {
   const household = await seed(name)
-  const doc = openDocument(household.listId, household.memberIds.adult ?? '')
+  const doc = openDocument(household.listId, household.memberIds.admin ?? '')
   const item = buildListItem()
   await append(household, household.listId, doc.applyLocalChange({ kind: 'item.create', item }))
   const editSeq = await append(
@@ -46,7 +46,7 @@ describe('F78 audit', () => {
     for (const item of items) {
       const at = Math.floor(Date.parse(String(item['at'])) / 1000)
       expect(item['ttl']).toBe(at + THIRTY_DAYS_SECONDS)
-      expect(item['by']).toBe(household.memberIds.adult)
+      expect(item['by']).toBe(household.memberIds.admin)
       expect(item['entityId']).toBe(buildListItem().id)
     }
   })
