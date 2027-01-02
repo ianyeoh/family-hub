@@ -38,7 +38,7 @@ async function appendRepair(
     principal: { permissions: [...REPAIR_PERMISSIONS], memberId: null, kind: 'device' },
     update,
     lookupOrigins: (ids) => lookupOriginRanges(deps.db, householdId, { docId }, ids),
-    lookupExisting: (ids) => Promise.resolve(ids.map(() => null)),
+    lookupExisting: (ids) => Promise.resolve(ids.map(() => false)),
   })
   if (!checked.ok) {
     deps.writeLog({ level: 'error', householdId, docId, seq, code: checked.reason })

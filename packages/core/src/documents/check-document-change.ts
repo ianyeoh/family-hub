@@ -8,7 +8,6 @@ import {
   idKey,
   type ChangedValue,
   type DocumentPrincipal,
-  type ExistingEntity,
   type IdRange,
   type OriginRange,
   type RejectReason,
@@ -18,13 +17,7 @@ import { buildRanges, writtenOrigins } from './origin-ranges'
 import { decode, deleteRanges, externalIds, indexLocal, localItems } from './update-items'
 import { fromRange, resolveAll, type Resolved } from './update-resolver'
 
-export type {
-  DocumentPrincipal,
-  ExistingEntity,
-  IdRange,
-  OriginRange,
-  RejectReason,
-} from './document-rules'
+export type { DocumentPrincipal, IdRange, OriginRange, RejectReason } from './document-rules'
 
 export interface Reassignment {
   eventId: EventId | ListItemId
@@ -39,7 +32,7 @@ export interface CheckDocumentChangeInput {
   principal: DocumentPrincipal
   update: Uint8Array
   lookupOrigins: (ids: IdRange[]) => Promise<(OriginRange | null)[]>
-  lookupExisting: (ids: (EventId | ListItemId)[]) => Promise<(ExistingEntity | null)[]>
+  lookupExisting: (ids: (EventId | ListItemId)[]) => Promise<boolean[]>
 }
 
 function kindOfEntity(entityId: string): DocumentKind {
@@ -109,18 +102,13 @@ async function resolveExternal(
 async function findExistingEntities(
   resolved: Map<Y.Item, Resolved>,
   lookup: CheckDocumentChangeInput['lookupExisting'],
-): Promise<Map<string, ExistingEntity>> {
+): Promise<Set<string>> {
   const created = new Set<EventId | ListItemId>()
   for (const value of resolved.values()) if (value.entityCreated) created.add(value.entityId)
   const ids = [...created]
   const found = ids.length > 0 ? await lookup(ids) : []
   if (found.length !== ids.length) throw new Rejected('invalid_document')
-  const existing = new Map<string, ExistingEntity>()
-  ids.forEach((id, index) => {
-    const prior = found[index]
-    if (prior) existing.set(id, prior)
-  })
-  return existing
+  return new Set(ids.filter((_, index) => found[index]))
 }
 
 function failingRule(context: RuleContext): RejectReason | null {

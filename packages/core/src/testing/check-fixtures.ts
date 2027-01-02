@@ -1,6 +1,7 @@
 import type { MemberId } from '../domain/ids'
 import {
   checkDocumentChange,
+  type CheckDocumentChangeResult,
   type DocumentPrincipal,
   type IdRange,
   type OriginRange,
@@ -29,7 +30,8 @@ export const device = principal(['event:read', 'list:read', 'list:edit'], null, 
 export const deviceWithoutList = principal(['event:read', 'list:read'], null, 'device')
 export const nobody = principal([], MEMBER_A)
 
-export const noExisting = (ids: unknown[]): Promise<null[]> => Promise.resolve(ids.map(() => null))
+export const noExisting = (ids: unknown[]): Promise<false[]> =>
+  Promise.resolve(ids.map(() => false as const))
 
 export function indexOf(
   ranges: OriginRange[],
@@ -61,4 +63,17 @@ export async function create(
   })
   if (!result.ok) throw new Error(`create refused: ${result.reason}`)
   return result.newRanges
+}
+
+export function check(
+  who: DocumentPrincipal,
+  update: Uint8Array,
+  ranges: OriginRange[],
+): Promise<CheckDocumentChangeResult> {
+  return checkDocumentChange({
+    principal: who,
+    update,
+    lookupOrigins: indexOf(ranges),
+    lookupExisting: noExisting,
+  })
 }

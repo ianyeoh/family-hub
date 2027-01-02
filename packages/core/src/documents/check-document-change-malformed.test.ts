@@ -2,7 +2,7 @@ import * as Y from 'yjs'
 import { describe, expect, it } from 'vitest'
 import { adult, eventId, indexOf, itemId, nobody, noExisting } from '../testing/check-fixtures'
 import { MEMBER_A, openCopy } from '../testing/document-copies'
-import { rawChange } from './raw-document-edit'
+import { rawChange } from '../testing/raw-document-edit'
 import { checkDocumentChange } from './check-document-change'
 
 describe('checkDocumentChange malformed updates', () => {

@@ -25,7 +25,7 @@ describe('buildLiveRanges', () => {
       principal: adult,
       update: edit,
       lookupOrigins: indexOf(created),
-      lookupExisting: (ids) => Promise.resolve(ids.map(() => null)),
+      lookupExisting: (ids) => Promise.resolve(ids.map(() => false)),
     })
     if (!edited.ok) throw new Error(edited.reason)
 

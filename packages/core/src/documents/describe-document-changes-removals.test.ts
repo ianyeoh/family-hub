@@ -1,10 +1,12 @@
-import * as Y from 'yjs'
 import { describe, expect, it } from 'vitest'
 import { buildCalendarEvent } from '../testing/build-calendar-event'
-import { openCopy } from '../testing/document-copies'
+import { buildListItem } from '../testing/build-list-item'
+import { LIST_DOC_ID, openCopy } from '../testing/document-copies'
+import { removeFieldUpdate } from './removal-update'
 import { describeDocumentChanges } from './describe-document-changes'
 
 const event = buildCalendarEvent({ title: 'Swimming', location: 'Pool' })
+const item = buildListItem({ notes: 'Wholemeal', done: true })
 
 function shared(): { author: ReturnType<typeof openCopy>; before: ReturnType<typeof openCopy> } {
   const author = openCopy('cal', 'cli_a')
@@ -14,15 +16,14 @@ function shared(): { author: ReturnType<typeof openCopy>; before: ReturnType<typ
   return { author, before }
 }
 
-function removalUpdate(state: Uint8Array, field: string): Uint8Array {
-  const doc = new Y.Doc()
-  Y.applyUpdate(doc, state)
-  let captured = new Uint8Array()
-  doc.on('update', (update: Uint8Array) => {
-    captured = Uint8Array.from(update)
-  })
-  doc.getMap<Y.Map<unknown>>('events').get(event.id)?.delete(field)
-  return captured
+function sharedList(): {
+  author: ReturnType<typeof openCopy>
+  before: ReturnType<typeof openCopy>
+} {
+  const author = openCopy(LIST_DOC_ID, 'cli_a')
+  const before = openCopy(LIST_DOC_ID, 'cli_b')
+  before.applyRemoteUpdate(author.applyLocalChange({ kind: 'item.create', item }))
+  return { author, before }
 }
 
 describe('F78 describeDocumentChanges removals', () => {
@@ -35,12 +36,53 @@ describe('F78 describeDocumentChanges removals', () => {
     ])
   })
 
+  it('reports a deleted list item as a deleted change and not deletedAt', () => {
+    const { author, before } = sharedList()
+    const update = author.applyLocalChange({ kind: 'item.delete', itemId: item.id })
+
+    expect(describeDocumentChanges({ before, update })).toEqual([
+      { entityId: item.id, field: 'deleted', oldValue: false, newValue: true },
+    ])
+  })
+
   it('reports a field removed from an event with its old value', () => {
     const { before } = shared()
-    const update = removalUpdate(before.encodeState(), 'location')
+    const update = removeFieldUpdate(before, 'events', event.id, 'location')
 
     expect(describeDocumentChanges({ before, update })).toEqual([
       { entityId: event.id, field: 'location', oldValue: 'Pool', newValue: '' },
     ])
+  })
+
+  it('reports a field removed from a list item with its old value', () => {
+    const { before } = sharedList()
+    const update = removeFieldUpdate(before, 'items', item.id, 'notes')
+
+    expect(describeDocumentChanges({ before, update })).toEqual([
+      { entityId: item.id, field: 'notes', oldValue: 'Wholemeal', newValue: '' },
+    ])
+  })
+
+  it('reports a removed boolean field as its default', () => {
+    const { before } = sharedList()
+    const update = removeFieldUpdate(before, 'items', item.id, 'done')
+
+    expect(describeDocumentChanges({ before, update })).toEqual([
+      { entityId: item.id, field: 'done', oldValue: true, newValue: false },
+    ])
+  })
+
+  it('reports nothing for a removed field that already held its default', () => {
+    const { before } = shared()
+    const update = removeFieldUpdate(before, 'events', event.id, 'notes')
+
+    expect(describeDocumentChanges({ before, update })).toEqual([])
+  })
+
+  it('reports nothing for a removed protected field', () => {
+    const { before } = shared()
+    const update = removeFieldUpdate(before, 'events', event.id, 'createdAt')
+
+    expect(describeDocumentChanges({ before, update })).toEqual([])
   })
 })
