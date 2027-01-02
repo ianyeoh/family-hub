@@ -16,6 +16,7 @@ import {
 } from './entry-writer'
 import { editFields, eventFields } from './event-fields'
 import { readEvent } from './event-reader'
+import { readEntries } from './read-entries'
 
 type Events = Y.Map<Y.Map<unknown>>
 
@@ -60,9 +61,7 @@ function applyEventChange(events: Events, stamp: Stamper, change: DocumentChange
 }
 
 function readEvents(events: Events): CalendarEvent[] {
-  return [...events.entries()]
-    .map(([id, entry]) => readEvent(id, entry))
-    .sort((left, right) => compareText(left.id, right.id))
+  return readEntries(events, readEvent).sort((left, right) => compareText(left.id, right.id))
 }
 
 export function createCalendarOps(doc: Y.Doc, stamp: Stamper): DocumentOps {
