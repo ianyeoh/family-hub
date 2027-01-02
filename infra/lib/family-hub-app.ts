@@ -32,11 +32,9 @@ export function composeFamilyHubApp(
   const authStack = new AuthStack(app, buildStackName(stage, 'Auth'), {
     stage,
     env,
-    table: dataStack.table,
     ...options,
   })
   authStack.addStackDependency(budgetStack)
-  authStack.addStackDependency(dataStack)
   const realtimeStack = new RealtimeStack(app, buildStackName(stage, 'Realtime'), {
     stage,
     env,

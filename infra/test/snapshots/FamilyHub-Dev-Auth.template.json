@@ -282,28 +282,6 @@
                   "Arn"
                 ]
               }
-            },
-            {
-              "Action": "dynamodb:GetItem",
-              "Effect": "Allow",
-              "Resource": {
-                "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputFnGetAttMainTable74195DABArnE0EC388B"
-              }
-            },
-            {
-              "Action": "dynamodb:Query",
-              "Effect": "Allow",
-              "Resource": {
-                "Fn::Join": [
-                  "",
-                  [
-                    {
-                      "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputFnGetAttMainTable74195DABArnE0EC388B"
-                    },
-                    "/index/gsi1"
-                  ]
-                ]
-              }
             }
           ],
           "Version": "2012-10-17"
@@ -325,13 +303,6 @@
         "Code": {
           "S3Bucket": "cdk-hnb659fds-assets-072583796945-us-east-1",
           "S3Key": "fd63f0ca7a9a8ed91c979f0c0c66a926880fd5090ec03592b06245c284ade474.zip"
-        },
-        "Environment": {
-          "Variables": {
-            "FH_TABLE_NAME": {
-              "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputRefMainTable74195DAB4503BD7E"
-            }
-          }
         },
         "FunctionName": "family-hub-dev-pre-sign-up",
         "Handler": "index.handler",

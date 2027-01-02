@@ -3,6 +3,7 @@ import { Template } from 'aws-cdk-lib/assertions'
 import { getStageConfig } from '../../config/stages'
 import { ApiStack } from '../../lib/api-stack'
 import { applyAppTags } from '../../lib/app-tags'
+import { DataStack } from '../../lib/data-stack'
 import { RealtimeStack } from '../../lib/realtime-stack'
 import { buildStackName } from '../../lib/stack-name'
 import { addAuthStack } from './add-auth-stack'
@@ -12,7 +13,8 @@ export function buildApiStack(): { app: App; stack: ApiStack; template: Template
   const config = getStageConfig('dev')
   const app = new App()
   applyAppTags(app, 'dev')
-  const { auth, data } = addAuthStack(app)
+  const data = new DataStack(app, buildStackName('dev', 'Data'), { stage: 'dev', config })
+  const auth = addAuthStack(app)
   const realtime = new RealtimeStack(app, buildStackName('dev', 'Realtime'), {
     stage: 'dev',
     table: data.table,

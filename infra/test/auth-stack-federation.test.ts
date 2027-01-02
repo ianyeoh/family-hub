@@ -54,27 +54,17 @@ describe('FH-162 pre sign-up trigger', () => {
     expect(JSON.stringify(cognito[0]?.['Resource'])).not.toContain('*')
   })
 
-  it('grants the invite lookup on the table and gsi1 and nothing else', () => {
-    const table = roleStatementsOf(buildAuthTemplate(), 'PreSignUpRole').filter((statement) =>
-      JSON.stringify(statement['Action']).includes('dynamodb'),
-    )
-    const actions = table.flatMap(actionsOf).sort()
-
-    expect(actions).toEqual(['dynamodb:GetItem', 'dynamodb:Query'])
-    expect(JSON.stringify(table.map((statement) => statement['Resource']))).toContain('/index/gsi1')
-    expect(JSON.stringify(table.map((statement) => statement['Resource']))).not.toContain('"*"')
-  })
-
-  it('passes the table name and no user pool id in the environment', () => {
-    buildAuthTemplate().hasResourceProperties('AWS::Lambda::Function', {
-      FunctionName: NAME,
-      Environment: { Variables: { FH_TABLE_NAME: Match.anyValue() } },
-    })
-    const fn = resourcesOf(buildAuthTemplate(), 'AWS::Lambda::Function').find(
+  it('grants nothing on DynamoDB and sets no table environment', () => {
+    const template = buildAuthTemplate()
+    const statements = roleStatementsOf(template, 'PreSignUpRole')
+    const fn = resourcesOf(template, 'AWS::Lambda::Function').find(
       (candidate) => candidate.properties['FunctionName'] === NAME,
     )
 
-    expect(JSON.stringify(fn?.properties['Environment'])).not.toContain('FH_USER_POOL_ID')
+    expect(JSON.stringify(statements)).not.toContain('dynamodb')
+    expect(JSON.stringify(fn?.properties['Environment'] ?? {})).not.toMatch(
+      /FH_TABLE_NAME|FH_USER_POOL_ID/,
+    )
   })
 
   it('creates no identity pool and no identity provider yet', () => {

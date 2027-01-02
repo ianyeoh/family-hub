@@ -6,5 +6,5 @@ import { addAuthStack } from './add-auth-stack'
 export function buildAuthTemplate(): Template {
   const app = new App()
   applyAppTags(app, 'dev')
-  return Template.fromStack(addAuthStack(app).auth)
+  return Template.fromStack(addAuthStack(app))
 }
