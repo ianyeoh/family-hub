@@ -9,19 +9,19 @@ Drafts: `screens/U6/widget-<type>-resize.png` for schedule, reminders, list, mem
 - There is no size picker.
 - Keyboard: the handle is focusable and named `Resize <widget>`. Arrow keys change the size by one cell (Right and Left columns, Down and Up rows), Escape cancels, Enter confirms. A live region announces `5 columns by 4 rows, medium`.
 
-- Edit mode shows each widget's real content dimmed, under a control strip inside the widget edge: the drag handle on the left, the size switch (`S`, `M`, `L`, and `XL` for Schedule at 1100 px and wider) and the remove button on the right. The bottom bar (Reset layout, Add widget, Done) sits below the last widget and never overlaps one. Drafts: `screens/U6/widgets-edit-tablet.png` and `widgets-edit-phone.png`.
+- Edit mode shows each widget's real content dimmed, under a control strip inside the widget edge: the drag handle on the left, the size switch (`S`, `M`, `L`) and the remove button on the right. The bottom bar (Reset layout, Add widget, Done) sits below the last widget and never overlaps one. Drafts: `screens/U6/widgets-edit-tablet.png` and `widgets-edit-phone.png`.
 
 ## Size classes
 
 - Each widget declares a minimum and a maximum in cells and the breakpoints of its layouts, by cells and not by the viewport.
 - One shared size-class helper reads the widget's own container size in cells and returns `S`, `M`, `L` or `XL`. It is a container query on the widget box, so one mechanism serves every widget. A widget supplies only its layouts.
-- Default breakpoints on tablet and desktop: `S` below 5 columns, `M` from 5 columns and below 7 rows, `L` from 5 columns and 7 rows. `XL` is declared only by Schedule (12 columns, 10 rows) and Month calendar declares its own (`L` from 10 columns and 14 rows).
+- Default breakpoints on tablet and desktop: `S` below 5 columns, `M` from 5 columns and below 7 rows, `L` from 5 columns and 7 rows. Schedule declares `M` from 4 columns and 17 rows and `L` from 12 columns and 17 rows, and Month calendar declares its own (`L` from 10 columns and 14 rows).
 - The layouts keep one content order. A size change adds or removes parts and never reorders the parts that stay.
 
 ## Conflicts and limits
 
 - A resize that would overlap another widget pushes the widgets below it down. Nothing overlaps. Widgets move back up when the space frees, unless moved by hand.
-- The minimum is 2 columns and 3 rows at 4 columns, else 3 columns and 4 rows. The maximum is the grid width and 16 rows. Schedule and Month calendar declare larger minimums.
+- The minimum is 2 columns and 3 rows at 4 columns, else 3 columns and 4 rows. The maximum is the grid width and 18 rows. Schedule and Month calendar declare larger minimums.
 - A drag past the minimum or maximum stops at the limit.
 - Phone: one column, the width is fixed. The handle is on the bottom edge and only the height steps `S`, `M` and `L` (4, 6 and 8 rows, 16 for Month calendar). A size menu with the same steps is in the widget menu. S widgets pair in rows of two.
 
@@ -49,10 +49,11 @@ Drafts: `screens/U6/widget-<type>-resize.png` for schedule, reminders, list, mem
 20. There is no Next up and no People widget in the picker, the default layouts or any draft.
 21. Schedule S shows the next event with time, title, `In <duration>` and person.
 22. A Schedule lane header shows avatar, name and `Free until <time>` or `Busy until <time>`. Tapping it filters Schedule to that person.
-23. The Schedule timeline covers 12 am to 11 pm, scrolls, and opens at the current time. The all-day row stays fixed at the top.
+23. The Schedule timeline covers 8 am to 9 pm at M and L with no scrolling, at least 48 px per hour. The all-day row sits above the hours.
 24. A whole-family event is one block across all lanes at its time, and an event for some people spans only those lanes. There is no footer banner at any size.
-25. The Schedule list shows time, title, a person chip with name in the person colour, a `Whole family` chip for household events, a Now line, the next event tinted, at M and L. Each row shows the full time range, and a clashing event adds one secondary-colour line, `Overlaps <title>` or `Overlaps 2 events`, with no icon and no amber.
-26. A list checkbox shows its full border and a visible focus ring, its box is at most 32 px, and its tap area is at least 44 px.
-27. Person chips drop to a wrapped title on a container narrower than 360 px and never truncate the time.
-28. A count beside a list states the full number, and the list shows every row it counts: rows that do not fit scroll inside the widget, a cut-off row and a fade at the bottom edge show more below, and nothing is dropped silently. The resize handle in edit mode sits below the preview and never covers a row.
-29. The Overdue heading is red text with no icon. An empty list widget shows `No items` above the same `Add an item` row used at M and L: plus icon and label left-aligned, pill radius.
+25. The Schedule plain list view shows time range, title, a person chip with name in the person colour, a `Whole family` chip for household events, a Now line and the next event tinted. It has no clash text.
+26. Events that clash in the timeline sit side by side in equal-width columns in the same time span, two or three per cluster. Blocks are sized by duration and coloured by person. A whole-family or all-day event keeps a full-width block. A block in a column under 44 px wide opens the event card on tap.
+27. A list checkbox shows its full border and a visible focus ring, its box is at most 32 px, and its tap area is at least 44 px.
+28. Person chips drop to a wrapped title on a container narrower than 360 px and never truncate the time.
+29. A count beside a list states the full number, and the list shows every row it counts: rows that do not fit scroll inside the widget, a cut-off row and a fade at the bottom edge show more below, and nothing is dropped silently. The resize handle in edit mode sits below the preview and never covers a row.
+30. The Overdue heading is red text with no icon. An empty list widget shows `No items` above the same `Add an item` row used at M and L: plus icon and label left-aligned, pill radius.
