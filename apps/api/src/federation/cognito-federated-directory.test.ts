@@ -8,7 +8,10 @@ import { createCognitoFederatedDirectory } from './cognito-federated-directory'
 
 type Sent = ListUsersCommand | AdminLinkProviderForUserCommand
 
-function directoryWith(users: UserType[] = []): {
+function directoryWith(
+  users: UserType[] = [],
+  usersFor: (filter: string) => UserType[] = () => users,
+): {
   directory: ReturnType<typeof createCognitoFederatedDirectory>
   sent: Sent[]
 } {
@@ -18,7 +21,8 @@ function directoryWith(users: UserType[] = []): {
     client: {
       send: (command: Sent) => {
         sent.push(command)
-        return Promise.resolve({ $metadata: {}, Users: users })
+        const filter = command instanceof ListUsersCommand ? (command.input.Filter ?? '') : ''
+        return Promise.resolve({ $metadata: {}, Users: usersFor(filter) })
       },
     },
   })
@@ -58,6 +62,41 @@ describe('cognito federated directory', () => {
       UserPoolId: 'pool-1',
       Filter: 'email = "maria@example.com"',
     })
+  })
+
+  it('limits each lookup to three users', async () => {
+    const { directory, sent } = directoryWith()
+
+    await directory.findLoginsByEmail('maria@example.com')
+
+    expect(sent[0]?.input).toMatchObject({ Limit: 3 })
+  })
+
+  it('finds a login stored with upper case letters when the provider sends the same case', async () => {
+    const stored: UserType = {
+      Username: 'maria',
+      UserStatus: 'CONFIRMED',
+      Attributes: [
+        { Name: 'sub', Value: 'sub-1' },
+        { Name: 'email_verified', Value: 'true' },
+      ],
+    }
+    const { directory } = directoryWith([], (filter) =>
+      filter === 'email = "Maria@Example.com"' ? [stored] : [],
+    )
+
+    const logins = await directory.findLoginsByEmail('Maria@Example.com')
+
+    expect(logins).toEqual([{ username: 'maria', sub: 'sub-1', emailVerified: true }])
+  })
+
+  it('returns one entry for a login that both spellings find', async () => {
+    const stored: UserType = { Username: 'maria', Attributes: [{ Name: 'sub', Value: 'sub-1' }] }
+    const { directory } = directoryWith([stored])
+
+    const logins = await directory.findLoginsByEmail('Maria@Example.com')
+
+    expect(logins).toHaveLength(1)
   })
 
   it.each(['a"b@example.com', 'a\\b@example.com', 'no at sign', 'a b@example.com'])(

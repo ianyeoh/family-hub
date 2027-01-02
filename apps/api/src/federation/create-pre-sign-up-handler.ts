@@ -32,14 +32,13 @@ export interface PreSignUpDependencies {
 function signInOf(event: PreSignUpEvent): FederatedSignIn {
   const separator = event.userName.indexOf('_')
   if (separator < 1) throw new FederatedRefusal(INVITE_REQUIRED_MESSAGE)
-  const { userAttributes, clientMetadata } = event.request
+  const { userAttributes } = event.request
   const email = userAttributes['email']
   return {
     provider: event.userName.slice(0, separator),
     subject: event.userName.slice(separator + 1),
-    email: email === undefined || email === '' ? null : email.toLowerCase(),
+    email: email === undefined || email.trim() === '' ? null : email.trim(),
     emailVerified: userAttributes['email_verified'] === 'true',
-    inviteToken: clientMetadata?.['inviteToken'] ?? null,
   }
 }
 

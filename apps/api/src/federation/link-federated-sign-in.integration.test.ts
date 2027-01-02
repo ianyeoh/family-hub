@@ -1,10 +1,8 @@
 import { ScanCommand } from '@aws-sdk/lib-dynamodb'
-import { claimInvite, confirmClaim, findMembershipByUserId } from '@family-hub/db'
+import { findMembershipByUserId } from '@family-hub/db'
 import { describe, expect, it } from 'vitest'
 import { seedTwoHouseholds } from '../isolation/two-households'
-import { newInviteToken } from '../invites/invite-secrets'
 import { createFakeFederatedDirectory, type FakeLogin } from '../testing/fake-federated-directory'
-import { NOW, seedOpenInvite } from '../testing/invite-request'
 import { createTestDb } from '../testing/create-test-db'
 import {
   FederatedRefusal,
@@ -16,7 +14,6 @@ import {
 
 const db = await createTestDb()
 const world = await seedTwoHouseholds(db)
-const clock = { now: (): string => NOW }
 
 function login(overrides: Partial<FakeLogin> = {}): FakeLogin {
   return {
@@ -35,7 +32,6 @@ function signIn(overrides: Partial<FederatedSignIn> = {}): FederatedSignIn {
     subject: 'g-1001',
     email: 'maria@example.com',
     emailVerified: true,
-    inviteToken: null,
     ...overrides,
   }
 }
@@ -58,7 +54,7 @@ describe('linkFederatedSignIn', () => {
   it('links a Google sign-in to the login with the same verified email and returns its sub', async () => {
     const directory = createFakeFederatedDirectory([login()])
 
-    const result = await linkFederatedSignIn({ directory, dbContext: db, clock }, signIn())
+    const result = await linkFederatedSignIn({ directory }, signIn())
 
     expect(result).toEqual({ sub: 'a-member' })
     expect(directory.logins[0]?.links).toEqual([{ provider: 'Google', subject: 'g-1001' }])
@@ -68,10 +64,7 @@ describe('linkFederatedSignIn', () => {
   it('matches the email without regard to case', async () => {
     const directory = createFakeFederatedDirectory([login()])
 
-    const result = await linkFederatedSignIn(
-      { directory, dbContext: db, clock },
-      signIn({ email: 'Maria@Example.com' }),
-    )
+    const result = await linkFederatedSignIn({ directory }, signIn({ email: 'Maria@Example.com' }))
 
     expect(result.sub).toBe('a-member')
   })
@@ -80,7 +73,7 @@ describe('linkFederatedSignIn', () => {
     const before = await tableItems()
     const directory = createFakeFederatedDirectory([login()])
 
-    await linkFederatedSignIn({ directory, dbContext: db, clock }, signIn())
+    await linkFederatedSignIn({ directory }, signIn())
 
     const after = await tableItems()
     expect(after).toHaveLength(before.length)
@@ -95,10 +88,7 @@ describe('linkFederatedSignIn', () => {
     const directory = createFakeFederatedDirectory([login()])
 
     const message = await refusalOf(
-      linkFederatedSignIn(
-        { directory, dbContext: db, clock },
-        signIn({ email: 'stranger@example.com' }),
-      ),
+      linkFederatedSignIn({ directory }, signIn({ email: 'stranger@example.com' })),
     )
 
     expect(message).toBe('Ask an admin to invite you.')
@@ -109,12 +99,23 @@ describe('linkFederatedSignIn', () => {
   it('does not match a login whose email is not verified', async () => {
     const directory = createFakeFederatedDirectory([login({ emailVerified: false })])
 
-    const message = await refusalOf(
-      linkFederatedSignIn({ directory, dbContext: db, clock }, signIn()),
-    )
+    const message = await refusalOf(linkFederatedSignIn({ directory }, signIn()))
 
     expect(message).toBe(INVITE_REQUIRED_MESSAGE)
     expect(directory.logins[0]?.links).toEqual([])
+  })
+
+  it('refuses when three logins share the email', async () => {
+    const directory = createFakeFederatedDirectory([
+      login(),
+      login({ username: 'maria2', sub: 'a-admin' }),
+      login({ username: 'maria3', sub: 'a-child' }),
+    ])
+
+    const message = await refusalOf(linkFederatedSignIn({ directory }, signIn()))
+
+    expect(message).toBe(INVITE_REQUIRED_MESSAGE)
+    expect(directory.calls).not.toContain('link')
   })
 
   it('refuses when two logins share the email', async () => {
@@ -123,9 +124,7 @@ describe('linkFederatedSignIn', () => {
       login({ username: 'maria2', sub: 'a-admin' }),
     ])
 
-    const message = await refusalOf(
-      linkFederatedSignIn({ directory, dbContext: db, clock }, signIn()),
-    )
+    const message = await refusalOf(linkFederatedSignIn({ directory }, signIn()))
 
     expect(message).toBe(INVITE_REQUIRED_MESSAGE)
     expect(directory.calls).not.toContain('link')
@@ -139,9 +138,7 @@ describe('linkFederatedSignIn', () => {
     async (_name, overrides) => {
       const directory = createFakeFederatedDirectory([login()])
 
-      const message = await refusalOf(
-        linkFederatedSignIn({ directory, dbContext: db, clock }, signIn(overrides)),
-      )
+      const message = await refusalOf(linkFederatedSignIn({ directory }, signIn(overrides)))
 
       expect(message).toBe(VERIFIED_EMAIL_REQUIRED_MESSAGE)
       expect(directory.calls).toEqual([])
@@ -152,7 +149,7 @@ describe('linkFederatedSignIn', () => {
     const directory = createFakeFederatedDirectory([login()])
 
     const message = await refusalOf(
-      linkFederatedSignIn({ directory, dbContext: db, clock }, signIn({ provider: 'Facebook' })),
+      linkFederatedSignIn({ directory }, signIn({ provider: 'Facebook' })),
     )
 
     expect(message).toBe(INVITE_REQUIRED_MESSAGE)
@@ -161,7 +158,7 @@ describe('linkFederatedSignIn', () => {
 
   it('accepts a second link attempt for the same Google account without a duplicate link', async () => {
     const directory = createFakeFederatedDirectory([login()])
-    const deps = { directory, dbContext: db, clock }
+    const deps = { directory }
 
     const first = await linkFederatedSignIn(deps, signIn())
     const second = await linkFederatedSignIn(deps, signIn())
@@ -172,88 +169,12 @@ describe('linkFederatedSignIn', () => {
 
   it('links a second Google account to the same login', async () => {
     const directory = createFakeFederatedDirectory([login()])
-    const deps = { directory, dbContext: db, clock }
+    const deps = { directory }
 
     await linkFederatedSignIn(deps, signIn())
     await linkFederatedSignIn(deps, signIn({ subject: 'g-2002' }))
 
     expect(directory.logins[0]?.links).toHaveLength(2)
     expect(directory.logins).toHaveLength(1)
-  })
-
-  describe('with an invite token', () => {
-    async function joined(
-      overrides = {},
-    ): Promise<{ token: string; directory: ReturnType<typeof createFakeFederatedDirectory> }> {
-      const { token, invite } = await seedOpenInvite(
-        db,
-        world.a.householdId,
-        world.a.memberIds.admin ?? '',
-        overrides,
-      )
-      await claimInvite(db, world.a.householdId, invite, { username: 'newcomer', now: NOW })
-      await confirmClaim(db, world.a.householdId, invite, {
-        claimedAt: NOW,
-        sub: 'sub-newcomer',
-      })
-      const directory = createFakeFederatedDirectory([
-        login({ username: 'newcomer', sub: 'sub-newcomer', email: 'other@example.com' }),
-      ])
-      return { token, directory }
-    }
-
-    it('links the Google account to the login the invite created and returns its sub', async () => {
-      const { token, directory } = await joined()
-
-      const result = await linkFederatedSignIn(
-        { directory, dbContext: db, clock },
-        signIn({ email: 'newcomer@example.com', inviteToken: token }),
-      )
-
-      expect(result).toEqual({ sub: 'sub-newcomer' })
-      expect(directory.logins[0]?.links).toEqual([{ provider: 'Google', subject: 'g-1001' }])
-    })
-
-    it('refuses a token whose invite was not joined yet', async () => {
-      const { token } = await seedOpenInvite(db, world.a.householdId, world.a.memberIds.admin ?? '')
-      const directory = createFakeFederatedDirectory([])
-
-      const message = await refusalOf(
-        linkFederatedSignIn(
-          { directory, dbContext: db, clock },
-          signIn({ email: 'newcomer@example.com', inviteToken: token }),
-        ),
-      )
-
-      expect(message).toBe(INVITE_REQUIRED_MESSAGE)
-      expect(directory.calls).not.toContain('link')
-    })
-
-    it('refuses an expired invite', async () => {
-      const { token, directory } = await joined({ expiresAt: '2025-12-31T00:00:00.000Z' })
-
-      const message = await refusalOf(
-        linkFederatedSignIn(
-          { directory, dbContext: db, clock },
-          signIn({ email: 'newcomer@example.com', inviteToken: token }),
-        ),
-      )
-
-      expect(message).toBe(INVITE_REQUIRED_MESSAGE)
-    })
-
-    it('refuses an unknown or malformed token', async () => {
-      const directory = createFakeFederatedDirectory([])
-
-      for (const inviteToken of [newInviteToken(), 'short']) {
-        const message = await refusalOf(
-          linkFederatedSignIn(
-            { directory, dbContext: db, clock },
-            signIn({ email: 'newcomer@example.com', inviteToken }),
-          ),
-        )
-        expect(message).toBe(INVITE_REQUIRED_MESSAGE)
-      }
-    })
   })
 })

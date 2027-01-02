@@ -29,19 +29,25 @@ export function createCognitoFederatedDirectory(config: {
 }): FederatedDirectory {
   const client: FederatedTransport = config.client ?? new CognitoIdentityProviderClient({})
   const UserPoolId = config.userPoolId
+  async function listLogins(email: string): Promise<DirectoryLogin[]> {
+    const found = await client.send(
+      new ListUsersCommand({ UserPoolId, Filter: `email = "${email}"`, Limit: MATCH_LIMIT }),
+    )
+    return (found.Users ?? [])
+      .filter((user) => user.UserStatus !== EXTERNAL_PROVIDER_STATUS)
+      .map((user) => ({
+        username: user.Username ?? '',
+        sub: attributeOf(user.Attributes, 'sub') ?? '',
+        emailVerified: attributeOf(user.Attributes, 'email_verified') === 'true',
+      }))
+  }
+
   return {
     async findLoginsByEmail(email): Promise<DirectoryLogin[]> {
       if (!SAFE_EMAIL.test(email)) return []
-      const found = await client.send(
-        new ListUsersCommand({ UserPoolId, Filter: `email = "${email}"`, Limit: MATCH_LIMIT }),
-      )
-      return (found.Users ?? [])
-        .filter((user) => user.UserStatus !== EXTERNAL_PROVIDER_STATUS)
-        .map((user) => ({
-          username: user.Username ?? '',
-          sub: attributeOf(user.Attributes, 'sub') ?? '',
-          emailVerified: attributeOf(user.Attributes, 'email_verified') === 'true',
-        }))
+      const candidates = [...new Set([email.toLowerCase(), email])]
+      const found = (await Promise.all(candidates.map(listLogins))).flat()
+      return [...new Map(found.map((login) => [login.username, login])).values()]
     },
     async linkProvider({ username, provider, subject }): Promise<void> {
       await client.send(

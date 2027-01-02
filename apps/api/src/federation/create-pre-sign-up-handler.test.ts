@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { createFakeFederatedDirectory } from '../testing/fake-federated-directory'
 import { createPreSignUpHandler, type PreSignUpEvent } from './create-pre-sign-up-handler'
 import {
   FederatedRefusal,
   INVITE_REQUIRED_MESSAGE,
+  linkFederatedSignIn,
   type FederatedSignIn,
 } from './link-federated-sign-in'
 
@@ -54,7 +56,7 @@ describe('pre sign-up handler', () => {
     },
   )
 
-  it('passes the provider, subject, lowercase email and verification to the linker', async () => {
+  it('passes the provider, subject, email as sent and verification to the linker', async () => {
     const { handler, seen } = harness()
 
     const output = await handler(event())
@@ -63,9 +65,8 @@ describe('pre sign-up handler', () => {
       {
         provider: 'Google',
         subject: '1001',
-        email: 'maria@example.com',
+        email: 'Maria@Example.com',
         emailVerified: true,
-        inviteToken: null,
       },
     ])
     expect(output.response.autoConfirmUser).toBe(false)
@@ -77,16 +78,6 @@ describe('pre sign-up handler', () => {
     await handler(event())
 
     expect(pools).toEqual(['pool-1'])
-  })
-
-  it('reads the invite token from the client metadata', async () => {
-    const { handler, seen } = harness()
-    const input = event()
-    input.request.clientMetadata = { inviteToken: 'tok' }
-
-    await handler(input)
-
-    expect(seen[0]?.inviteToken).toBe('tok')
   })
 
   it('treats a missing email and a non-true verification as unverified', async () => {
@@ -106,12 +97,25 @@ describe('pre sign-up handler', () => {
   })
 
   it('refuses a user name without a provider prefix', async () => {
-    const { handler } = harness()
+    const { handler, seen } = harness()
 
     await expect(handler(event({ userName: 'nounderscore' }))).rejects.toThrow(
       INVITE_REQUIRED_MESSAGE,
     )
+
+    expect(seen).toEqual([])
   })
+
+  it.each(['_1001', '_'])(
+    'refuses the user name %s that has no provider before the underscore',
+    async (userName) => {
+      const { handler, seen } = harness()
+
+      await expect(handler(event({ userName }))).rejects.toThrow(INVITE_REQUIRED_MESSAGE)
+
+      expect(seen).toEqual([])
+    },
+  )
 
   it('throws the refusal message to Cognito and logs the code without the email', async () => {
     const { handler, logs } = harness(new FederatedRefusal(INVITE_REQUIRED_MESSAGE))
@@ -136,5 +140,30 @@ describe('pre sign-up handler', () => {
     await handler(event())
 
     expect(logs).toEqual([{ level: 'info', code: 'FEDERATED_LINK', result: 'linked' }])
+  })
+})
+
+describe('FH-162 invite token on a federated sign-in', () => {
+  it('refuses a sign-in that matches no login even when an invite token is sent', async () => {
+    const directory = createFakeFederatedDirectory([
+      {
+        username: 'newcomer',
+        sub: 'sub-n',
+        email: 'other@example.com',
+        emailVerified: true,
+        links: [],
+      },
+    ])
+    const handler = createPreSignUpHandler({
+      link: (signIn) => linkFederatedSignIn({ directory }, signIn),
+      writeLog: () => undefined,
+    })
+    const input = event()
+    input.request.clientMetadata = { inviteToken: 'a'.repeat(43) }
+
+    await expect(handler(input)).rejects.toThrow(INVITE_REQUIRED_MESSAGE)
+
+    expect(directory.logins[0]?.links).toEqual([])
+    expect(directory.calls).not.toContain('link')
   })
 })

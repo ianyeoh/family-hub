@@ -17,7 +17,9 @@ export function createFakeFederatedDirectory(logins: FakeLogin[]): FakeFederated
     calls,
     findLoginsByEmail(email): Promise<DirectoryLogin[]> {
       calls.push('find')
-      return Promise.resolve(logins.filter((login) => login.email === email))
+      return Promise.resolve(
+        logins.filter((login) => login.email.toLowerCase() === email.toLowerCase()),
+      )
     },
     linkProvider({ username, provider, subject }): Promise<void> {
       calls.push('link')
