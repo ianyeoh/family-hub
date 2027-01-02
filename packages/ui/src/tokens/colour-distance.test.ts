@@ -3,7 +3,7 @@ import { colourDistance } from './colour-distance'
 
 describe('FH-262 colour distance', () => {
   it('is zero for the same colour', () => {
-    expect(colourDistance('#2d5d9a', '#2d5d9a', 'normal')).toBe(0)
+    expect(colourDistance('#124279', '#124279', 'normal')).toBe(0)
   })
 
   it('is about 100 between black and white', () => {

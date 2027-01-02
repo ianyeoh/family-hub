@@ -6,8 +6,7 @@ import { colourDistance, type Vision } from './colour-distance'
 import { parseTokenScopes } from './token-scopes'
 
 const scopes = parseTokenScopes(readFileSync(join(import.meta.dirname, 'tokens.css'), 'utf8'))
-const NORMAL_MIN_DISTANCE = 12
-const DEFICIENT_MIN_DISTANCE = 8
+const MIN_DISTANCE = 12
 const THEMES = ['light', 'dark'] as const
 const VISIONS: readonly Vision[] = ['normal', 'protan', 'deutan', 'tritan']
 const NAMES = MEMBER_COLOURS.map(({ name }) => name)
@@ -28,11 +27,9 @@ describe('FH-262 member colour separation', () => {
   it.each(CASES)(
     'keeps $first and $second apart in $theme for $vision vision',
     ({ theme, vision, first, second }) => {
-      const minimum = vision === 'normal' ? NORMAL_MIN_DISTANCE : DEFICIENT_MIN_DISTANCE
-
       expect(
         colourDistance(base(theme, first), base(theme, second), vision),
-      ).toBeGreaterThanOrEqual(minimum)
+      ).toBeGreaterThanOrEqual(MIN_DISTANCE)
     },
   )
 })

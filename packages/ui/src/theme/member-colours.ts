@@ -8,12 +8,12 @@ export type MemberColour = {
 
 export const MEMBER_COLOURS: readonly MemberColour[] = [
   { name: 'orange', hex: '#b4560a' },
-  { name: 'ochre', hex: '#b27a00' },
-  { name: 'cobalt', hex: '#2d5d9a' },
+  { name: 'ochre', hex: '#c57800' },
+  { name: 'cobalt', hex: '#124279' },
   { name: 'sky', hex: '#2f86c4' },
   { name: 'purple', hex: '#7b3fb0' },
   { name: 'slate', hex: '#677a99' },
-  { name: 'violet', hex: '#5838b4' },
+  { name: 'violet', hex: '#6739cb' },
   { name: 'teal', hex: '#227b62' },
 ]
 

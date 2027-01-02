@@ -159,7 +159,7 @@ Source of truth: `design/tokens.css` (copied to `packages/ui/src/tokens/tokens.c
 
 - Fine-pointer values between 700 and 1239 px: meta 0.875, body 1, title 1.25, head 1.625, display 2.375 (rem). Only these five `--fs-*` sizes exist; add no sixth.
 - Spacing `--space-1` to `--space-6` (4, 8, 12, 16, 24, 32 px). Radius `--radius-s` 8 and `--radius-m` 16. Edge padding `--edge`. Layout widths `--nav-w` 248, `--rail-w` 128 (168 wall), `--tabbar-h` 64 (80 coarse).
-- Member palette (8 names, each with `--member-<name>`, `-soft`, `-ink`, set by `.m-<name>`; shared items use `.m-family`). Stored `Profile.colour` is the light-theme solid: `orange #b4560a`, `ochre #b27a00`, `cobalt #2d5d9a`, `sky #2f86c4`, `purple #7b3fb0`, `slate #677a99`, `violet #5838b4`, `teal #227b62`.
+- Member palette (8 names, each with `--member-<name>`, `-soft`, `-ink`, set by `.m-<name>`; shared items use `.m-family`). Stored `Profile.colour` is the light-theme solid: `orange #b4560a`, `ochre #c57800`, `cobalt #124279`, `sky #2f86c4`, `purple #7b3fb0`, `slate #677a99`, `violet #6739cb`, `teal #227b62`.
 - Themes: light, dark (`data-theme="dark"` or the system setting). Motion tokens `--dur-1` to `--dur-3` drop to 0.01 ms under `prefers-reduced-motion`.
 - Where `design/DESIGN-LANGUAGE.md` and `design/tokens.css` differ (its colour hex values, a `rose` member colour, the tablet font table), `tokens.css` wins.
 
