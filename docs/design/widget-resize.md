@@ -39,3 +39,5 @@ Drafts: `screens/U6/widget-<type>-resize.png` for schedule, next-up, people, due
 12. The month name appears once per widget: in the inline label where months scroll, in the header where one month shows.
 13. The selected day reads `Wed 30 Dec`, with no year in the current year.
 14. A Schedule lane header is avatar and name with no rule under it.
+15. Tapping the month title opens the Calendar screen, and the month widget has no Open in Calendar row.
+16. A month day bar shows every event as a segment, spans the cell, and has no `+N`. Segments shrink from 6 px to 3 px together, then the shortest adjacent same-person segments merge.
