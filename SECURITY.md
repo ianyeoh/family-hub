@@ -1,10 +1,10 @@
 # Security
 
-family-hub is a private project. It holds family calendar and list data.
+family-hub is a public repository. The app it builds holds family calendar and list data.
 
 ## Report a problem
 
-Do not open an issue. Message the repository owner directly. Say what you found, where, and how to reproduce it.
+Do not open a public issue. Use [private vulnerability reporting](https://github.com/ianyeoh/family-hub/security/advisories/new). Say what you found, where, and how to reproduce it.
 
 ## Keep secrets out
 

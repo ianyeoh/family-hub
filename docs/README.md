@@ -12,6 +12,7 @@ All documentation lives here. Add every new document to this list in the same ch
 | `spikes/FH-111-lambda-append-cold-start-2000-events.md` | Result of the append and compaction timing with a 2,000-event calendar |
 | `design/layout.md` | The single-column layout pattern, its sizes, what is allowed inside a row and the apps it draws on |
 | `design/theming.md` | How light, dark and member colours are applied and tested |
+| `design/screens/` | Screen drafts per screen, and `REPLAN.md` |
 | `ui-drafts/<change>/` | Approved draft screenshots per UI change |
 | `testing/manual/` | Manual test cases. Start from `testing/manual/0000-template.md` |
 | `testing/runs/<date>-<commit>/` | Evidence screenshots and summary of a manual run |
@@ -34,5 +35,6 @@ All documentation lives here. Add every new document to this list in the same ch
 | `operations/ci.md` | The CI jobs, their commands and which issue adds each |
 | `operations/dependency-updates.md` | The Monday update schedule, the merge policy, the audit gate and what to do when it fails |
 | `operations/secret-scanning.md` | How to install gitleaks, the pinned version and what to do after a leak |
+| `operations/founding-invite.md` | How an operator creates the invite for the first household |
 | `operations/restore-drill.md` | How to run the DynamoDB point-in-time restore drill, what a failure means and the results table |
 | `operations/palisade.md` | The Palisade slats that can touch this project and what the project does about each |

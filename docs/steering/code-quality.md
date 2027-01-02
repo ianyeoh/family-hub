@@ -29,7 +29,7 @@ Instead of a comment:
 ## Documentation
 
 - All documentation lives under `docs/`. No README per package, no markdown beside source.
-- Exceptions: the root `README.md` (install and run, five lines of orientation), the harness pointer files listed in `docs/steering/README.md`, `.github/PULL_REQUEST_TEMPLATE.md`. Pointer files hold no rule text.
+- Exceptions: the root `README.md`, a short overview for human readers (what it is, status, quick start, checks, layout, contributing, security, license) with agent guidance kept in `AGENTS.md` and `docs/steering/`, the harness pointer files listed in `docs/steering/README.md`, `.github/PULL_REQUEST_TEMPLATE.md`. Pointer files hold no rule text.
 - `docs/README.md` indexes every document. A new document is added to it in the same change.
 
 ## Design
