@@ -524,7 +524,7 @@ Rules: every household item has `pk = HH#<hhId>`. Every query takes `householdId
 | document update | `HH#<hhId>` | `UPD#<docId>#<seq>` | `update` (Binary), `by` (memberId or deviceId), `clientId`, `at`. `ttl` set after compaction (3 days). Stream source for audit |
 | document snapshot chunk | `HH#<hhId>` | `SNAP#<docId>#<snapshotSeq 12 digits>#<chunk 3 digits>` | `data` (Binary, gzip of the Yjs state, at most 300,000 B per chunk). One snapshot is one or more chunks |
 | document ID index | `HH#<hhId>` | `YR#<docId>#<client 12 digits>#<clock 12 digits>` | One range per live field value: `length`, `fields` (field names), `eventId`, `owner`. Contiguous clocks of one event share one range. `ttl` set when a rebuild replaces it |
-| entity marker | `HH#<hhId>` | `ENT#<docId>#<entityId>` | `entityId`, `docId`. Written only with `existence: 'marker'` (#256): one per created event or item id, in the append transaction, condition `attribute_not_exists(pk)`. No `ttl`. Not used by the production path |
+| entity marker | `HH#<hhId>` | `ENT#<docId>#<entityId>` | `entityId`, `docId`. Written with `existence: 'marker'`, which the create route and the projector repair pass (#256): one per created event or item id, in the append transaction, condition `attribute_not_exists(pk)`. No `ttl`. Ids created before the switch have none |
 | audit | `HH#<hhId>` | `AUDIT#<at>#<docId>#<seq>#<n>` (`seq` and `n` padded to 12 digits) | `by` (memberId or deviceId), `clientId`, `docId`, `seq`, `at`, `field`, `entityId`, `oldValue`, `newValue` (JSON values, each cut to 200 characters). `ttl` = `at` + 2,592,000 seconds |
 
 GSIs (both projection ALL, both sparse):
