@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { seedTwoHouseholds } from '../isolation/two-households'
 import { createTestDb } from '../testing/create-test-db'
 import { postDoc, seqOf } from '../testing/docs-request'
-import { changeUpdate, eventCreate, toBase64 } from '../testing/document-updates'
+import { changeUpdate, eventCreate, itemCreate, toBase64 } from '../testing/document-updates'
 import { newId } from '../testing/new-id'
 import { createTestApp } from '../testing/test-app'
 
@@ -14,12 +14,17 @@ const admin = world.a.memberIds.admin ?? ''
 const token = world.a.tokens.admin ?? ''
 const MIDDLEWARE_NAME = 'failTransactWrites'
 
-function failTransactWrites(context: DbContext, errorName: string, times: number): void {
+function failCommand(
+  context: DbContext,
+  commandName: string,
+  errorName: string,
+  times: number,
+): void {
   let remaining = times
   context.client.middlewareStack.add(
     (next, middlewareContext) =>
       async (args): ReturnType<typeof next> => {
-        if (middlewareContext.commandName === 'TransactWriteItemsCommand' && remaining > 0) {
+        if (middlewareContext.commandName === commandName && remaining > 0) {
           remaining -= 1
           const error = new Error('simulated')
           error.name = errorName
@@ -29,6 +34,10 @@ function failTransactWrites(context: DbContext, errorName: string, times: number
       },
     { step: 'initialize', name: MIDDLEWARE_NAME },
   )
+}
+
+function failTransactWrites(context: DbContext, errorName: string, times: number): void {
+  failCommand(context, 'TransactWriteItemsCommand', errorName, times)
 }
 
 async function createEvent(app: ReturnType<typeof createTestApp>['app']): Promise<Response> {
@@ -113,5 +122,66 @@ describe('F346 unexpected failure log line', () => {
     })
     expect(logs[0]?.stack).toMatch(/^at /)
     expect(logs[0]?.stack).not.toContain('simulated')
+  })
+})
+
+describe('F346 the checks before the append when the store fails briefly', () => {
+  afterEach(() => {
+    db.client.middlewareStack.remove(MIDDLEWARE_NAME)
+  })
+
+  async function createItem(app: ReturnType<typeof createTestApp>['app']): Promise<Response> {
+    const { update } = changeUpdate(world.a.listId, admin, itemCreate())
+    return await postDoc(app, world.a.listId, token, { update: toBase64(update) })
+  }
+
+  it('stores the update when the list lookup clears on a retry', async () => {
+    const { app } = createTestApp(db)
+    const before = await seqOf(db, world.a.householdId, world.a.listId)
+    failCommand(db, 'GetItemCommand', 'ThrottlingException', 2)
+
+    const response = await createItem(app)
+
+    expect(response.status).toBe(200)
+    expect(await seqOf(db, world.a.householdId, world.a.listId)).toBe(before + 1)
+  })
+
+  it('answers 503 for the list lookup when the store keeps failing', async () => {
+    const { app, logs } = createTestApp(db)
+    const before = await seqOf(db, world.a.householdId, world.a.listId)
+    failCommand(db, 'GetItemCommand', 'ThrottlingException', 100)
+
+    const response = await createItem(app)
+
+    expect(response.status).toBe(503)
+    expect(logs[0]).toMatchObject({
+      code: 'SERVICE_UNAVAILABLE',
+      operation: 'requireKnownDocument',
+    })
+    db.client.middlewareStack.remove(MIDDLEWARE_NAME)
+    expect(await seqOf(db, world.a.householdId, world.a.listId)).toBe(before)
+  })
+
+  it('stores the update when the rate limit write clears on a retry', async () => {
+    const { app } = createTestApp(db)
+    const before = await seqOf(db, world.a.householdId, 'cal')
+    failCommand(db, 'UpdateItemCommand', 'TransactionInProgressException', 2)
+
+    const response = await createEvent(app)
+
+    expect(response.status).toBe(200)
+    expect(await seqOf(db, world.a.householdId, 'cal')).toBe(before + 1)
+  })
+
+  it('answers 503 for the rate limit write when the store keeps failing', async () => {
+    const { app, logs } = createTestApp(db)
+    const before = await seqOf(db, world.a.householdId, 'cal')
+    failCommand(db, 'UpdateItemCommand', 'ThrottlingException', 100)
+
+    const response = await createEvent(app)
+
+    expect(response.status).toBe(503)
+    expect(logs[0]).toMatchObject({ code: 'SERVICE_UNAVAILABLE', operation: 'enforceRateLimit' })
+    expect(await seqOf(db, world.a.householdId, 'cal')).toBe(before)
   })
 })
