@@ -52,4 +52,5 @@ ADRs are English, short, and link the issue that raised them.
 | [0025](0025-cdk-nag-suppression-alarm-topic.md) | cdk-nag suppression for the alarm topic | proposed | 2026-12-31 |
 | [0026](0026-cdk-nag-suppression-projector-stream.md) | cdk-nag suppression for the projector stream source | proposed | 2027-01-01 |
 | [0027](0027-calendar-credentials-in-ssm.md) | Calendar credentials live in SSM Parameter Store | proposed | 2027-01-01 |
+| [0028](0028-calendar-follows-apple-calendar.md) | Calendar follows Apple Calendar | accepted | 2027-01-02 |
 | [0029](0029-two-roles.md) | Two roles: admin and member | accepted | 2027-01-02 |
