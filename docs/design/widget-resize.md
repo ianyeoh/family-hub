@@ -9,7 +9,7 @@ Drafts: `screens/U6/widget-<type>-resize.png` for schedule, reminders, list, mem
 - There is no size picker.
 - Keyboard: the handle is focusable and named `Resize <widget>`. Arrow keys change the size by one cell (Right and Left columns, Down and Up rows), Escape cancels, Enter confirms. A live region announces `5 columns by 4 rows, medium`.
 
-- Edit mode shows each widget's real content dimmed, under a control strip inside the widget edge: the drag handle on the left, the size switch (`S`, `M`, `L`) and the remove button on the right. The bottom bar (Reset layout, Add widget, Done) sits below the last widget and never overlaps one. Drafts: `screens/U6/widgets-edit-tablet.png` and `widgets-edit-phone.png`.
+- Edit mode shows each widget's real content dimmed, under a control strip inside the widget edge: the drag handle on the left, the size switch (`S`, `M`, `L`) and the remove button on the right. The bottom bar (Reset layout, Add widget, Done) sits below the last widget and never overlaps one. Drafts: `screens/U6/widgets-edit-tablet.png` and `widgets-edit-phone.png`. Edit mode belongs to one view. The eyebrow reads `Editing Mine` or `Editing Everyone`, the switch shows the open view and is disabled, and every change, Reset layout and Add widget act on that view only. Drafts: `screens/U25/today-edit-mine-*.png` and `today-edit-everyone-*.png`.
 
 ## Size classes
 
