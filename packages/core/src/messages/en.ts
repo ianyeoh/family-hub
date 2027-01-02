@@ -104,7 +104,10 @@ export const messages = {
     offlineTitle: 'You are offline.',
     offlineHint: 'Connect to the internet to continue.',
     addPeople: 'Add people',
-    roleAdult: 'Adult, you',
+    roleAdult: 'Adult',
+    roleChild: 'Child',
+    roleGuest: 'Guest',
+    roleYou: '{role}, you',
   },
   colourPicker: {
     area: 'Saturation and brightness',
