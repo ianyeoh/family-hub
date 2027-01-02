@@ -13,7 +13,7 @@ import { expireCompacted } from './expire-compacted'
 import { inGroups } from './in-groups'
 import { loadDocumentState } from './load-document-state'
 import { mergeDocumentState } from './merge-document-state'
-import { rebuildDocumentIndex } from './rebuild-document-index'
+import { readStoredIndex, rebuildDocumentIndex } from './rebuild-document-index'
 import { setItemTtl } from './set-item-ttl'
 
 export type CompactResult = { compacted: false } | { compacted: true; snapshotSeq: number }
@@ -80,7 +80,10 @@ export async function compactDocument(
     snapshot: state.snapshotSeq === 0 ? null : state.snapshot,
     updates: tail.map((stored) => stored.update),
   })
-  await snapshots.write({ householdId, docId, snapshotSeq: state.seq, bytes })
+  const [, stored] = await Promise.all([
+    snapshots.write({ householdId, docId, snapshotSeq: state.seq, bytes }),
+    readStoredIndex(ctx, { householdId, docId }),
+  ])
   if (!(await moveSnapshotSeq(ctx, { householdId, docId }, state.seq))) return { compacted: false }
   if (state.snapshotSeq > 0) {
     await snapshots.expire({ householdId, docId, snapshotSeq: state.snapshotSeq }, ttl)
@@ -89,7 +92,7 @@ export async function compactDocument(
     inGroups(tail, async (stored) => {
       await setItemTtl(ctx, updateKey(householdId, docId, stored.seq), ttl)
     }),
-    rebuildDocumentIndex(ctx, { householdId, docId }, bytes, ttl),
+    rebuildDocumentIndex(ctx, { householdId, docId }, bytes, ttl, stored),
   ])
   deps.writeLog?.({
     level: 'info',
