@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildCalendarEvent } from '../testing/build-calendar-event'
-import { adult, create, eventId, indexOf } from '../testing/check-fixtures'
+import { admin, create, eventId, indexOf } from '../testing/check-fixtures'
 import { MEMBER_A, MEMBER_B, openCopy } from '../testing/document-copies'
 import { checkDocumentChange, type OriginRange } from './check-document-change'
 import { buildLiveRanges } from './live-ranges'
@@ -12,17 +12,17 @@ function total(ranges: OriginRange[]): number {
 describe('buildLiveRanges', () => {
   it('returns the ranges the append path built for an unedited event', async () => {
     const doc = openCopy('cal', 'cli_a', MEMBER_A)
-    const created = await create(doc, adult, { kind: 'event.create', event: buildCalendarEvent() })
+    const created = await create(doc, admin, { kind: 'event.create', event: buildCalendarEvent() })
 
     expect(buildLiveRanges(doc.encodeState(), created)).toEqual(created)
   })
 
   it('leaves out the values an edit replaced and splits the range around them', async () => {
     const doc = openCopy('cal', 'cli_a', MEMBER_A)
-    const created = await create(doc, adult, { kind: 'event.create', event: buildCalendarEvent() })
+    const created = await create(doc, admin, { kind: 'event.create', event: buildCalendarEvent() })
     const edit = doc.applyLocalChange({ kind: 'event.edit', eventId, fields: { title: 'new' } })
     const edited = await checkDocumentChange({
-      principal: adult,
+      principal: admin,
       update: edit,
       lookupOrigins: indexOf(created),
       lookupExisting: (ids) => Promise.resolve(ids.map(() => false)),
@@ -40,7 +40,7 @@ describe('buildLiveRanges', () => {
 
   it('takes the owner of each event from the existing ranges', async () => {
     const doc = openCopy('cal', 'cli_a', MEMBER_B)
-    const created = await create(doc, adult, { kind: 'event.create', event: buildCalendarEvent() })
+    const created = await create(doc, admin, { kind: 'event.create', event: buildCalendarEvent() })
     const owned = created.map((range) => ({ ...range, owner: MEMBER_B }))
 
     expect(buildLiveRanges(doc.encodeState(), owned).every((r) => r.owner === MEMBER_B)).toBe(true)

@@ -11,7 +11,7 @@ const SNAPSHOT_THRESHOLD_UPDATES = 200
 describe('F185 projection after compaction', () => {
   it('clamps the end and publishes no entity change when a snapshot already covers the update', async () => {
     const household = await seed('proj-snapshot')
-    const memberId = household.memberIds.adult ?? ''
+    const memberId = household.memberIds.admin ?? ''
     const event = buildCalendarEvent()
     const doc = openDocument('cal', memberId)
     await append(household, 'cal', doc.applyLocalChange({ kind: 'event.create', event }))

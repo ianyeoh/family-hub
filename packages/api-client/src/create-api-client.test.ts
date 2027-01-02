@@ -136,9 +136,9 @@ describe('FH-41 api client session', () => {
     expect(error).toMatchObject({ code: 'INTERNAL' })
   })
 
-  it('accepts an adult session with a household', async () => {
-    const adult = { ...SESSION, householdId: 'hh_1', memberId: 'mem_1', role: 'adult' }
-    const { fetch } = fakeFetch(() => json(200, adult))
+  it('accepts an admin session with a household', async () => {
+    const admin = { ...SESSION, householdId: 'hh_1', memberId: 'mem_1', role: 'admin' }
+    const { fetch } = fakeFetch(() => json(200, admin))
     const client = createApiClient({
       baseUrl: '',
       fetch,
@@ -146,6 +146,6 @@ describe('FH-41 api client session', () => {
       clientId: 'cli_1',
     })
 
-    expect(await client.getSession()).toEqual(adult)
+    expect(await client.getSession()).toEqual(admin)
   })
 })

@@ -11,6 +11,7 @@ All documentation lives here. Add every new document to this list in the same ch
 | `spikes/FH-26-compare-yjs-loro-scripted-clients.md` | Result of the Yjs and Loro comparison on scripted clients |
 | `spikes/FH-111-lambda-append-cold-start-2000-events.md` | Result of the append and compaction timing with a 2,000-event calendar |
 | `design/layout.md` | The single-column layout pattern, its sizes, what is allowed inside a row and the apps it draws on |
+| `design/roles.md` | The two roles, what an admin adds, and how a member protects their own view |
 | `design/theming.md` | How light, dark and member colours are applied and tested |
 | `design/screens/` | Screen drafts per screen, and `REPLAN.md` |
 | `ui-drafts/<change>/` | Approved draft screenshots per UI change |
@@ -34,6 +35,7 @@ All documentation lives here. Add every new document to this list in the same ch
 | `operations/ci.md` | The CI jobs, their commands and which issue adds each |
 | `operations/dependency-updates.md` | The Monday update schedule, the merge policy, the audit gate and what to do when it fails |
 | `operations/secret-scanning.md` | How to install gitleaks, the pinned version and what to do after a leak |
+| `operations/migrate-roles.md` | How to rename the stored roles to `admin` and `member`, the order with the deploys and what stops the run |
 | `operations/founding-invite.md` | How an operator creates the invite for the first household |
 | `operations/restore-drill.md` | How to run the DynamoDB point-in-time restore drill, what a failure means and the results table |
 | `operations/create-latency.md` | How document create latency is measured, the laptop figures, the open Lambda run and the switch to markers |

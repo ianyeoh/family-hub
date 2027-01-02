@@ -9,7 +9,7 @@ export const HOUSEHOLD_SESSION: SessionResponse = {
   userId: 'u1',
   householdId: 'hh_01JA0000000000000000000000',
   memberId: null,
-  role: 'adult',
+  role: 'admin',
   permissions: [],
 }
 

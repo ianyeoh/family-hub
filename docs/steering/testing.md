@@ -44,7 +44,7 @@ description: TDD, test pyramid, mocks, flaky tests, coverage
 - Every exported function in `packages/core`: the happy path, each error and each edge.
 - Recurrence, time zones, daylight saving, all-day events, month ends, leap days.
 - CRDT convergence by property tests: random concurrent edits on two or three copies end equal. Updates applied twice or in any order give the same result.
-- Authorisation: each route denies another household, a wrong role, and no token.
+- Authorisation: each route runs for the admin and the member role. It denies another household, a member on an admin-only route, a stored role the server does not know, and no token.
 - A new API route is added to apps/api/src/isolation/route-cases.ts in the same change; CI fails without it.
 - Every state in `ui-ux.md`: empty, loading, error, offline or stale.
 - Offline rules: calendar edits blocked offline, list edits allowed and merged on reconnect.

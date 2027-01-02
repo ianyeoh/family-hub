@@ -92,10 +92,10 @@ async function seqOf(householdId: string, docId: string): Promise<number> {
 
 describe('C1 document isolation', () => {
   it("household B never reads or extends household A's cal document", async () => {
-    const mine = changeUpdate('cal', world.b.memberIds.adult ?? '', eventCreate())
+    const mine = changeUpdate('cal', world.b.memberIds.admin ?? '', eventCreate())
     const before = await seqOf(world.a.householdId, 'cal')
 
-    const response = await post('cal', world.b.tokens.adult, mine.update)
+    const response = await post('cal', world.b.tokens.admin, mine.update)
 
     expect(response.status).toBe(200)
     expect(await response.text()).not.toContain(world.a.householdId)
@@ -104,9 +104,9 @@ describe('C1 document isolation', () => {
   })
 
   it("household B gets 404 for household A's list document id", async () => {
-    const { update } = changeUpdate(world.a.listId, world.b.memberIds.adult ?? '', itemCreate())
+    const { update } = changeUpdate(world.a.listId, world.b.memberIds.admin ?? '', itemCreate())
 
-    const response = await post(world.a.listId, world.b.tokens.adult, update)
+    const response = await post(world.a.listId, world.b.tokens.admin, update)
 
     expect(response.status).toBe(404)
     expect(ErrorResponseSchema.parse(await response.json()).error.code).toBe('NOT_FOUND')
@@ -115,7 +115,7 @@ describe('C1 document isolation', () => {
   })
 
   it('no token returns 401', async () => {
-    const { update } = changeUpdate('cal', world.a.memberIds.adult ?? '', eventCreate())
+    const { update } = changeUpdate('cal', world.a.memberIds.admin ?? '', eventCreate())
 
     const response = await post('cal', undefined, update)
 
@@ -145,7 +145,7 @@ describe('C1 document isolation', () => {
     const b = await seedHousehold(db, 'read-iso-b')
     await seedUpdates(a.householdId, 3)
 
-    const response = await get('/api/docs/cal/updates?after=0', b.tokens.adult ?? '')
+    const response = await get('/api/docs/cal/updates?after=0', b.tokens.admin ?? '')
 
     expect(DocumentUpdatesResponseSchema.parse(await response.json())).toEqual({
       seq: 0,
@@ -163,8 +163,8 @@ describe('C1 document isolation', () => {
       { ctx: db, clock: { now: (): string => '2026-01-01T00:00:00.000Z' } },
     )
 
-    const own = await get('/api/docs/cal', a.tokens.adult ?? '')
-    const other = await get('/api/docs/cal', b.tokens.adult ?? '')
+    const own = await get('/api/docs/cal', a.tokens.admin ?? '')
+    const other = await get('/api/docs/cal', b.tokens.admin ?? '')
 
     expect(DocumentStateResponseSchema.parse(await own.json()).snapshotSeq).toBe(200)
     expect(DocumentStateResponseSchema.parse(await other.json())).toMatchObject({
@@ -173,14 +173,14 @@ describe('C1 document isolation', () => {
     })
   })
 
-  it('a guest can read the calendar but not append', async () => {
-    const token = world.a.tokens.guest ?? ''
-    const { update } = changeUpdate('cal', world.a.memberIds.guest ?? '', eventCreate())
+  it('a stored role the server does not know cannot append', async () => {
+    const token = world.retiredToken
+    const { update } = changeUpdate('cal', world.a.memberIds.admin ?? '', eventCreate())
 
     const read = await get('/api/docs/cal', token)
     const write = await post('cal', token, update)
 
-    expect(read.status).toBe(200)
+    expect(read.status).toBe(403)
     expect(write.status).toBe(403)
   })
 })

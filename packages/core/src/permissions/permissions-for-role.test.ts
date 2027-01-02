@@ -2,60 +2,58 @@ import { describe, expect, it } from 'vitest'
 import { PERMISSIONS, type Permission } from './permission'
 import { permissionsForRole } from './permissions-for-role'
 
-const ADULT_ONLY: Permission[] = [
+const ADMIN_ONLY: Permission[] = [
   'household:update',
   'household:delete',
   'member:invite',
   'member:manage',
   'profile:edit:any',
-  'event:edit:any',
-  'event:delete:any',
-  'list:create',
-  'list:delete',
-  'connection:manage',
   'device:pair',
   'device:revoke',
-  'reminder:manage:own',
   'export:run',
 ]
 
+const REPLACED = ['event:edit:own', 'event:edit:any', 'event:delete:own', 'event:delete:any']
+
 describe('permissionsForRole', () => {
-  it('defines the 22 permission names', () => {
-    expect(PERMISSIONS).toHaveLength(22)
+  it('defines the 21 permission names', () => {
+    expect(PERMISSIONS).toHaveLength(21)
   })
 
-  it('gives an adult every household permission', () => {
-    expect(permissionsForRole('adult')).toEqual([...PERMISSIONS])
+  it('names event:edit, event:delete and layout:edit and none of the own and any pairs', () => {
+    expect(PERMISSIONS).toEqual(
+      expect.arrayContaining(['event:edit', 'event:delete', 'layout:edit']),
+    )
+    for (const name of REPLACED) expect(PERMISSIONS).not.toContain(name)
   })
 
-  it('gives a child event:create but not member:invite', () => {
-    const child = permissionsForRole('child')
-
-    expect(child).toContain('event:create')
-    expect(child).not.toContain('member:invite')
-    for (const permission of ADULT_ONLY) expect(child).not.toContain(permission)
+  it('gives an admin every permission', () => {
+    expect(permissionsForRole('admin')).toEqual([...PERMISSIONS])
   })
 
-  it('gives a child the own-item and list edit permissions of the table', () => {
-    expect(permissionsForRole('child')).toEqual([
-      'household:read',
-      'event:read',
-      'list:read',
-      'profile:edit:own',
-      'event:create',
-      'event:edit:own',
-      'event:delete:own',
-      'list:edit',
-    ])
+  it('gives a member every permission except the administration ones', () => {
+    const expected = PERMISSIONS.filter((permission) => !ADMIN_ONLY.includes(permission))
+
+    expect(permissionsForRole('member')).toEqual(expected)
   })
 
-  it('gives a guest read permissions only', () => {
-    expect(permissionsForRole('guest')).toEqual(['household:read', 'event:read', 'list:read'])
+  it.each(ADMIN_ONLY)('withholds %s from a member', (permission) => {
+    expect(permissionsForRole('member')).not.toContain(permission)
+  })
+
+  it('gives a member event:create, event:edit and event:delete', () => {
+    expect(permissionsForRole('member')).toEqual(
+      expect.arrayContaining(['event:create', 'event:edit', 'event:delete']),
+    )
   })
 
   it('returns a copy the caller can change', () => {
-    permissionsForRole('adult').pop()
+    permissionsForRole('admin').pop()
 
-    expect(permissionsForRole('adult')).toHaveLength(22)
+    expect(permissionsForRole('admin')).toHaveLength(21)
+  })
+
+  it('gives an unknown role no permissions', () => {
+    expect(Reflect.apply(permissionsForRole, undefined, ['child'])).toEqual([])
   })
 })

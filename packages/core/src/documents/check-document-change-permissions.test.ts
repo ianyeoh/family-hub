@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildCalendarEvent } from '../testing/build-calendar-event'
 import { buildListItem } from '../testing/build-list-item'
 import {
-  adult,
+  admin,
   check,
   create,
   device,
@@ -26,8 +26,8 @@ describe('checkDocumentChange permissions', () => {
     const calendar = openCopy('cal', 'cli_a', MEMBER_A)
     const list = openCopy(LIST_DOC_ID, 'cli_a', MEMBER_A)
     const ranges = [
-      ...(await create(calendar, adult, { kind: 'event.create', event: buildCalendarEvent() })),
-      ...(await create(list, adult, { kind: 'item.create', item: buildListItem() })),
+      ...(await create(calendar, admin, { kind: 'event.create', event: buildCalendarEvent() })),
+      ...(await create(list, admin, { kind: 'item.create', item: buildListItem() })),
     ]
     const newEvent = { kind: 'event.create', event: buildCalendarEvent() } as const
     const newItem = { kind: 'item.create', item: buildListItem() } as const
@@ -51,7 +51,7 @@ describe('checkDocumentChange permissions', () => {
 
   it('refuses a device principal without event permissions editing the calendar', async () => {
     const doc = openCopy('cal', 'cli_a', MEMBER_A)
-    const ranges = await create(doc, adult, { kind: 'event.create', event: buildCalendarEvent() })
+    const ranges = await create(doc, admin, { kind: 'event.create', event: buildCalendarEvent() })
 
     const result = await check(
       device,
@@ -64,7 +64,7 @@ describe('checkDocumentChange permissions', () => {
 
   it('lets a device principal with list:edit tick a list item', async () => {
     const doc = openCopy(LIST_DOC_ID, 'cli_a', MEMBER_A)
-    const ranges = await create(doc, adult, { kind: 'item.create', item: buildListItem() })
+    const ranges = await create(doc, admin, { kind: 'item.create', item: buildListItem() })
 
     const result = await check(
       device,
@@ -77,7 +77,7 @@ describe('checkDocumentChange permissions', () => {
 
   it('refuses a device principal without list:edit ticking a list item', async () => {
     const doc = openCopy(LIST_DOC_ID, 'cli_a', MEMBER_A)
-    const ranges = await create(doc, adult, { kind: 'item.create', item: buildListItem() })
+    const ranges = await create(doc, admin, { kind: 'item.create', item: buildListItem() })
 
     const result = await check(
       deviceWithoutList,

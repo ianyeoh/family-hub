@@ -72,7 +72,7 @@ describe('catch-up page limits', () => {
     const household = await seedHousehold(db, 'limits-count')
     await putUpdates(db, household.householdId, 1001, 4)
     await putMeta(db, household.householdId, { seq: 1001, snapshotSeq: 0 })
-    const token = household.tokens.adult ?? ''
+    const token = household.tokens.admin ?? ''
 
     const first = await get('/api/docs/cal/updates?after=0', token)
     const page = DocumentUpdatesResponseSchema.parse(await readJson(first))
@@ -91,7 +91,7 @@ describe('catch-up page limits', () => {
     await putSnapshot(db, household.householdId, 1, 3_000_000)
     await putMeta(db, household.householdId, { seq: 20, snapshotSeq: 1 })
 
-    const response = await get('/api/docs/cal', household.tokens.adult ?? '')
+    const response = await get('/api/docs/cal', household.tokens.admin ?? '')
 
     const body = await response.text()
     expect(body.length).toBeLessThan(SIX_MB)

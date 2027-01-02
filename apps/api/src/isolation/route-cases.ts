@@ -1,3 +1,4 @@
+import { newId } from '../testing/new-id'
 import { toBase64, changeUpdate, eventCreate, itemCreate } from '../testing/document-updates'
 import type { RouteCase } from './route-case'
 import { SEEDED_INVITE_ID, SEEDED_INVITE_TOKEN, SEEDED_LIST_ID } from './two-households'
@@ -63,16 +64,20 @@ export const ROUTE_CASES: RouteCase[] = [
     method: 'POST',
     path: '/api/docs/cal/updates',
     access: { permission: 'event:create' },
-    body: { update: toBase64(changeUpdate('cal', SEEDED_MEMBER_ID, eventCreate()).update) },
+    body: () => ({
+      update: toBase64(changeUpdate('cal', SEEDED_MEMBER_ID, eventCreate(newId('evt'))).update),
+    }),
     foreignPath: LIST_PATH,
   },
   {
     method: 'POST',
     path: LIST_PATH,
     access: { permission: 'list:edit' },
-    body: {
-      update: toBase64(changeUpdate(SEEDED_LIST_ID, SEEDED_MEMBER_ID, itemCreate()).update),
-    },
+    body: () => ({
+      update: toBase64(
+        changeUpdate(SEEDED_LIST_ID, SEEDED_MEMBER_ID, itemCreate(newId('itm'))).update,
+      ),
+    }),
     foreignPath: LIST_PATH,
   },
 ]

@@ -2,7 +2,7 @@
 
 Real devices the repository owner runs per release. Each row runs in both orientations where the device allows it, and at the largest system text size.
 
-| Device | Browser | Orientation | Largest system text size | Stories to run | 24-hour keep-awake run | What the adult must set |
+| Device | Browser | Orientation | Largest system text size | Stories to run | 24-hour keep-awake run | What the admin must set |
 |---|---|---|---|---|---|---|
 | iPad | Safari, Home Screen web app | portrait, landscape | on | F4, F6, F10, S13, C1 | yes | Guided Access or Auto-Lock set to Never |
 | Android tablet | Chrome | portrait, landscape | on | F4, F6, F10, S13, C1 | yes | Stay awake while charging |

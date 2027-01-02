@@ -1,7 +1,7 @@
 import * as Y from 'yjs'
 import { describe, expect, it } from 'vitest'
 import { buildCalendarEvent } from '../testing/build-calendar-event'
-import { adult, create, eventId, indexOf, noExisting } from '../testing/check-fixtures'
+import { admin, create, eventId, indexOf, noExisting } from '../testing/check-fixtures'
 import { MEMBER_A, openCopy } from '../testing/document-copies'
 import {
   checkDocumentChange,
@@ -25,7 +25,7 @@ function check(
   })
 }
 
-async function seeded(who: DocumentPrincipal = adult): Promise<{
+async function seeded(who: DocumentPrincipal = admin): Promise<{
   doc: SharedDocument
   ranges: OriginRange[]
 }> {
@@ -66,7 +66,7 @@ describe('F6 document change check: deletions', () => {
     let known = ranges
     for (const step of steps) {
       const update = rawChange(doc, step)
-      const result = await check(adult, update, known)
+      const result = await check(admin, update, known)
       if (!result.ok) throw new Error(`setup refused: ${result.reason}`)
       known = [...known, ...result.newRanges]
       doc.applyRemoteUpdate(update)
@@ -89,7 +89,7 @@ describe('F6 document change check: deletions', () => {
       })
     })
 
-    const result = await check(adult, update, ranges)
+    const result = await check(admin, update, ranges)
 
     expect(result).toEqual({ ok: false, reason: 'delete_not_allowed' })
   })
@@ -97,7 +97,7 @@ describe('F6 document change check: deletions', () => {
   it('refuses a delete range far longer than the writes without expanding it', async () => {
     const update = new Uint8Array([0, 1, 77, 1, 0, ...varUint(2 ** 33)])
 
-    const result = await check(adult, update, [])
+    const result = await check(admin, update, [])
 
     expect(result).toEqual({ ok: false, reason: 'delete_not_allowed' })
   })
@@ -118,7 +118,7 @@ describe('F6 document change check: malformed updates', () => {
       state = Y.encodeStateAsUpdate(raw)
     }
 
-    const result = await check(adult, Y.mergeUpdates(steps), ranges)
+    const result = await check(admin, Y.mergeUpdates(steps), ranges)
 
     expect(result).toEqual({ ok: false, reason: 'invalid_document' })
   })
@@ -133,7 +133,7 @@ describe('F6 document change check: malformed updates', () => {
       })
     })
 
-    const result = await check(adult, update, ranges)
+    const result = await check(admin, update, ranges)
 
     expect(result).toEqual({ ok: false, reason: 'invalid_document' })
   })
@@ -142,7 +142,7 @@ describe('F6 document change check: malformed updates', () => {
     const item = [8 + 32, 1, ...text('events'), ...text(eventId), 0]
     const update = new Uint8Array([1, 1, 77, 0, ...item, 0])
 
-    const result = await check(adult, update, [])
+    const result = await check(admin, update, [])
 
     expect(result).toEqual({ ok: false, reason: 'invalid_document' })
   })
@@ -152,7 +152,7 @@ describe('F6 document change check: malformed updates', () => {
     const otherClient = ranges.map((range) => ({ ...range, client: range.client + 1 }))
 
     const result = await checkDocumentChange({
-      principal: adult,
+      principal: admin,
       update: doc.applyLocalChange({ kind: 'event.edit', eventId, fields: { title: 'x' } }),
       lookupOrigins: (ids) => Promise.resolve(ids.map(() => otherClient[0] ?? null)),
       lookupExisting: noExisting,

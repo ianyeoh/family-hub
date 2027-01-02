@@ -16,7 +16,7 @@ import type { ProjectorDependencies } from './projector-dependencies'
 import type { StoredUpdateRecord } from './parse-stream-event'
 
 export const REPAIR_CLIENT_ID = 'cli_worker'
-const REPAIR_PERMISSIONS = ['event:edit:any'] as const
+const REPAIR_PERMISSIONS = ['event:edit'] as const
 
 async function currentDocument(
   record: StoredUpdateRecord,

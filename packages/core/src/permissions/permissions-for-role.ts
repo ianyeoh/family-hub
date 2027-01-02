@@ -1,23 +1,22 @@
 import type { Role } from '../domain/role'
 import { PERMISSIONS, type Permission } from './permission'
 
-const READ_ONLY: readonly Permission[] = ['household:read', 'event:read', 'list:read']
-
-const CHILD: readonly Permission[] = [
-  ...READ_ONLY,
-  'profile:edit:own',
-  'event:create',
-  'event:edit:own',
-  'event:delete:own',
-  'list:edit',
+const ADMIN_ONLY: readonly Permission[] = [
+  'household:update',
+  'household:delete',
+  'member:invite',
+  'member:manage',
+  'profile:edit:any',
+  'device:pair',
+  'device:revoke',
+  'export:run',
 ]
 
 const BY_ROLE: Record<Role, readonly Permission[]> = {
-  adult: PERMISSIONS,
-  child: CHILD,
-  guest: READ_ONLY,
+  admin: PERMISSIONS,
+  member: PERMISSIONS.filter((permission) => !ADMIN_ONLY.includes(permission)),
 }
 
 export function permissionsForRole(role: Role): Permission[] {
-  return [...BY_ROLE[role]]
+  return Object.hasOwn(BY_ROLE, role) ? [...BY_ROLE[role]] : []
 }

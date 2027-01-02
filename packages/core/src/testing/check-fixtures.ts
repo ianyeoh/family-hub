@@ -24,8 +24,8 @@ export function principal(
   return { permissions, memberId, kind }
 }
 
-export const adult = principal(permissionsForRole('adult'), MEMBER_A)
-export const child = principal(permissionsForRole('child'), MEMBER_B)
+export const admin = principal(permissionsForRole('admin'), MEMBER_A)
+export const member = principal(permissionsForRole('member'), MEMBER_B)
 export const device = principal(['event:read', 'list:read', 'list:edit'], null, 'device')
 export const deviceWithoutList = principal(['event:read', 'list:read'], null, 'device')
 export const nobody = principal([], MEMBER_A)

@@ -1,6 +1,6 @@
 import * as Y from 'yjs'
 import { describe, expect, it } from 'vitest'
-import { adult, eventId, indexOf, itemId, nobody, noExisting } from '../testing/check-fixtures'
+import { admin, eventId, indexOf, itemId, nobody, noExisting } from '../testing/check-fixtures'
 import { MEMBER_A, openCopy } from '../testing/document-copies'
 import { rawChange } from '../testing/raw-document-edit'
 import { checkDocumentChange } from './check-document-change'
@@ -13,7 +13,7 @@ describe('checkDocumentChange malformed updates', () => {
     })
 
     const result = await checkDocumentChange({
-      principal: adult,
+      principal: admin,
       update,
       lookupOrigins: indexOf([]),
       lookupExisting: noExisting,
@@ -29,7 +29,7 @@ describe('checkDocumentChange malformed updates', () => {
     })
 
     const result = await checkDocumentChange({
-      principal: adult,
+      principal: admin,
       update,
       lookupOrigins: indexOf([]),
       lookupExisting: noExisting,
@@ -48,7 +48,7 @@ describe('checkDocumentChange malformed updates', () => {
     })
 
     const result = await checkDocumentChange({
-      principal: adult,
+      principal: admin,
       update,
       lookupOrigins: indexOf([]),
       lookupExisting: noExisting,
@@ -64,7 +64,7 @@ describe('checkDocumentChange malformed updates', () => {
     })
 
     const result = await checkDocumentChange({
-      principal: adult,
+      principal: admin,
       update,
       lookupOrigins: indexOf([]),
       lookupExisting: noExisting,
@@ -75,7 +75,7 @@ describe('checkDocumentChange malformed updates', () => {
 
   it('refuses bytes that are not an update', async () => {
     const result = await checkDocumentChange({
-      principal: adult,
+      principal: admin,
       update: new Uint8Array([255, 255, 255, 255]),
       lookupOrigins: indexOf([]),
       lookupExisting: noExisting,

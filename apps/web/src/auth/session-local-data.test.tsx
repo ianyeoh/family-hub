@@ -9,7 +9,7 @@ const SESSION: SessionResponse = {
   userId: 'u1',
   householdId: 'hh_a',
   memberId: 'mem_a',
-  role: 'adult',
+  role: 'admin',
   permissions: [],
 }
 

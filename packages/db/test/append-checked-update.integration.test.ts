@@ -109,7 +109,7 @@ describe('D4 checked append of a create', () => {
     const eventId = ids.newId('evt')
     await appendCheckedUpdate(ctx, householdId, checkedInput(createUpdate(eventId)))
     const repairer: DocumentPrincipal = {
-      permissions: ['event:edit:any'],
+      permissions: ['event:edit'],
       memberId: null,
       kind: 'device',
     }

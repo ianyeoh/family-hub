@@ -44,7 +44,7 @@ A story may end with a `Design notes` section that tooling appends from design r
 Title: <verb phrase, what the person can do>
 
 ## Story
-As a <adult | child | guest | tablet viewer>, I want <capability>, so that <outcome that matters to them>.
+As a <admin | member | tablet viewer>, I want <capability>, so that <outcome that matters to them>.
 
 ## Acceptance criteria
 - [ ] <observable result, with the precondition as a short leading clause>

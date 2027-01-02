@@ -14,7 +14,7 @@ const CPU_SLOWDOWN = 10
 describe('F78 audit replay of a full update tail', () => {
   it('audits the last update before compaction within half the timeout at Lambda speed', async () => {
     const household = await seed('audit-replay')
-    const doc = openDocument(household.listId, household.memberIds.adult ?? '')
+    const doc = openDocument(household.listId, household.memberIds.admin ?? '')
     const last = COMPACTION_UPDATE_THRESHOLD - 1
     for (let index = 0; index <= last; index += 1) {
       const id = toListItemId(`itm_${String(index).padStart(26, '0').replace(/0/g, 'A')}`)
@@ -22,7 +22,7 @@ describe('F78 audit replay of a full update tail', () => {
       await appendDocumentUpdate(db, household.householdId, {
         docId: household.listId,
         update,
-        by: household.memberIds.adult ?? null,
+        by: household.memberIds.admin ?? null,
         clientId: 'cli_a',
         at: AT,
         newRanges: [],

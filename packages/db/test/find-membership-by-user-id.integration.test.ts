@@ -13,7 +13,7 @@ describe('findMembershipByUserId', () => {
 
     const result = await findMembershipByUserId(ctx, member.userId ?? '')
 
-    expect(result).toEqual({ householdId: household.id, memberId: member.id, role: 'adult' })
+    expect(result).toEqual({ householdId: household.id, memberId: member.id, role: 'admin' })
   })
 
   it('returns null for an unknown login', async () => {
@@ -32,5 +32,41 @@ describe('findMembershipByUserId', () => {
     )
 
     expect(await findMembershipByUserId(ctx, member.userId ?? '')).toBeNull()
+  })
+})
+
+describe('findMembershipByUserId role handling', () => {
+  async function storeRole(householdId: string, memberId: string, role: string): Promise<void> {
+    await ctx.client.send(
+      new UpdateCommand({
+        TableName: ctx.tableName,
+        Key: memberKey(householdId, memberId),
+        UpdateExpression: 'SET #r = :role',
+        ExpressionAttributeNames: { '#r': 'role' },
+        ExpressionAttributeValues: { ':role': role },
+      }),
+    )
+  }
+
+  it.each([
+    ['adult', 'admin'],
+    ['child', 'member'],
+  ])('reads the stored role %s as %s during the migration window', async (stored, role) => {
+    const { household, member } = await seedHousehold(ctx)
+    await storeRole(household.id, member.id, stored)
+
+    const result = await findMembershipByUserId(ctx, member.userId ?? '')
+
+    expect(result?.role).toBe(role)
+  })
+
+  it('refuses a stored role it does not know with FORBIDDEN and the member id', async () => {
+    const { household, member } = await seedHousehold(ctx)
+    await storeRole(household.id, member.id, 'guest')
+
+    await expect(findMembershipByUserId(ctx, member.userId ?? '')).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+      memberId: member.id,
+    })
   })
 })

@@ -3,6 +3,7 @@ import {
   type DocumentChange,
   type SharedDocument,
   toEventId,
+  toListItemId,
   toMemberId,
 } from '@family-hub/core'
 import { buildCalendarEvent, buildListItem } from '@family-hub/core/testing'
@@ -54,6 +55,9 @@ export function eventCreate(id?: string): DocumentChange {
   }
 }
 
-export function itemCreate(): DocumentChange {
-  return { kind: 'item.create', item: buildListItem() }
+export function itemCreate(id?: string): DocumentChange {
+  return {
+    kind: 'item.create',
+    item: buildListItem(id === undefined ? {} : { id: toListItemId(id) }),
+  }
 }

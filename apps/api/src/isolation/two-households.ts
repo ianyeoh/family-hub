@@ -23,6 +23,7 @@ export interface TwoHouseholds {
   a: HouseholdWorld
   b: HouseholdWorld
   nobodyToken: string
+  retiredToken: string
   householdAIds: string[]
 }
 
@@ -40,7 +41,7 @@ async function addMember(
   db: DbContext,
   householdId: string,
   userId: string,
-  role: Role,
+  role: string,
 ): Promise<string> {
   const memberId = newId('mem')
   await db.client.send(
@@ -85,15 +86,15 @@ async function addList(db: DbContext, householdId: string, listId: string): Prom
 
 export async function seedHousehold(
   db: DbContext,
-  adultUserId: string,
+  adminUserId: string,
   listId: string = newId('lst'),
 ): Promise<HouseholdWorld> {
   const household = buildHousehold({ id: toHouseholdId(newId('hh')) })
   const member = buildMember({
     id: toMemberId(newId('mem')),
     householdId: household.id,
-    userId: adultUserId,
-    role: 'adult',
+    userId: adminUserId,
+    role: 'admin',
   })
   await createHouseholdWithFirstMember(db, {
     household,
@@ -104,17 +105,16 @@ export async function seedHousehold(
   return {
     householdId: household.id,
     listId,
-    memberIds: { adult: member.id },
-    tokens: { adult: tokenFor(adultUserId) },
+    memberIds: { admin: member.id },
+    tokens: { admin: tokenFor(adminUserId) },
   }
 }
 
 export async function seedTwoHouseholds(db: DbContext): Promise<TwoHouseholds> {
-  const a = await seedHousehold(db, 'a-adult', SEEDED_LIST_ID)
-  for (const role of ['child', 'guest'] as const) {
-    a.memberIds[role] = await addMember(db, a.householdId, `a-${role}`, role)
-    a.tokens[role] = tokenFor(`a-${role}`)
-  }
+  const a = await seedHousehold(db, 'a-admin', SEEDED_LIST_ID)
+  a.memberIds.member = await addMember(db, a.householdId, 'a-member', 'member')
+  a.tokens.member = tokenFor('a-member')
+  const retiredId = await addMember(db, a.householdId, 'a-retired', 'guest')
   await createInvite(db, a.householdId, {
     now: NOW,
     invite: {
@@ -124,7 +124,7 @@ export async function seedTwoHouseholds(db: DbContext): Promise<TwoHouseholds> {
       tokenHash: hashInviteToken(SEEDED_INVITE_TOKEN),
       status: 'open',
       expiresAt: '2026-01-04T00:00:00.000Z',
-      createdBy: toMemberId(a.memberIds.adult ?? ''),
+      createdBy: toMemberId(a.memberIds.admin ?? ''),
       createdAt: NOW,
       claimedUsername: null,
       claimantSub: null,
@@ -133,7 +133,15 @@ export async function seedTwoHouseholds(db: DbContext): Promise<TwoHouseholds> {
       usedBy: null,
     },
   })
-  const b = await seedHousehold(db, 'b-adult')
-  const householdAIds = [a.householdId, ...Object.values(a.memberIds)]
-  return { a, b, nobodyToken: tokenFor('nobody'), householdAIds }
+  const b = await seedHousehold(db, 'b-admin')
+  b.memberIds.member = await addMember(db, b.householdId, 'b-member', 'member')
+  b.tokens.member = tokenFor('b-member')
+  const householdAIds = [a.householdId, retiredId, ...Object.values(a.memberIds)]
+  return {
+    a,
+    b,
+    nobodyToken: tokenFor('nobody'),
+    retiredToken: tokenFor('a-retired'),
+    householdAIds,
+  }
 }

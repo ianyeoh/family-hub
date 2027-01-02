@@ -11,9 +11,9 @@ it('builds a household and applies overrides', () => {
 })
 
 it('builds a member for the default household', () => {
-  const member = buildMember({ role: 'child' })
+  const member = buildMember({ role: 'member' })
 
-  expect(member.role).toBe('child')
+  expect(member.role).toBe('member')
   expect(member.householdId).toBe(buildHousehold().id)
   expect(member.removedAt).toBeNull()
 })

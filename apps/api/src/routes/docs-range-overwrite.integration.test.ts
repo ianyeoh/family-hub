@@ -47,28 +47,28 @@ async function seqOf(householdId: string): Promise<unknown> {
 }
 
 describe('C1 range overwrite', () => {
-  it('rejects a child create that reuses the client and clock of an adult range', async () => {
+  it('rejects a member create that reuses the client and clock of an admin range', async () => {
     const household = world.a
-    const adult = household.memberIds.adult ?? ''
-    const child = household.memberIds.child ?? ''
-    const adultDoc = openDocument('cal', adult, undefined, SHARED_CLIENT)
-    const created = adultDoc.applyLocalChange({
+    const adminId = household.memberIds.admin ?? ''
+    const memberId = household.memberIds.member ?? ''
+    const adminDoc = openDocument('cal', adminId, undefined, SHARED_CLIENT)
+    const created = adminDoc.applyLocalChange({
       kind: 'event.create',
       event: buildCalendarEvent({ id: toEventId(newId('evt')) }),
     })
-    await post(household.tokens.adult, created)
+    await post(household.tokens.admin, created)
     const before = await seqOf(household.householdId)
     const childEvent = buildCalendarEvent({ id: toEventId(newId('evt')) })
-    const childDoc = openDocument('cal', child, undefined, SHARED_CLIENT)
-    const takeover = childDoc.applyLocalChange({ kind: 'event.create', event: childEvent })
+    const memberDoc = openDocument('cal', memberId, undefined, SHARED_CLIENT)
+    const takeover = memberDoc.applyLocalChange({ kind: 'event.create', event: childEvent })
 
-    const response = await post(household.tokens.child, takeover)
+    const response = await post(household.tokens.member, takeover)
 
     expect(response.status).toBe(422)
     expect(ErrorResponseSchema.parse(await readJson(response)).error.code).toBe(
       'DOCUMENT_UPDATE_REJECTED',
     )
     expect(await seqOf(household.householdId)).toBe(before)
-    expect(await ownersOf(household.householdId)).not.toContain(child)
+    expect(await ownersOf(household.householdId)).not.toContain(memberId)
   })
 })

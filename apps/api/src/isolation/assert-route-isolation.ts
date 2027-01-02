@@ -4,6 +4,7 @@ import {
   permissionsForRole,
   type ErrorCode,
   type Permission,
+  type Role,
 } from '@family-hub/core'
 import { describe, expect, it } from 'vitest'
 import { CLIENT_ID } from '../testing/test-app'
@@ -26,7 +27,8 @@ async function send(
   const init: RequestInit = { method: routeCase.method, headers }
   if (routeCase.body !== undefined) {
     headers['Content-Type'] = 'application/json'
-    init.body = JSON.stringify(routeCase.body)
+    const { body } = routeCase
+    init.body = JSON.stringify(typeof body === 'function' ? body() : body)
   }
   return await harness.app.request(path, init)
 }
@@ -62,12 +64,41 @@ function leakCheck(harness: IsolationHarness, routeCase: RouteCase): IsolationCh
     name: 'does not return an id of another household',
     run: async (): Promise<void> => {
       const { world } = harness
-      const response = await send(harness, routeCase, routeCase.path, world.b.tokens.adult)
+      const response = await send(harness, routeCase, routeCase.path, world.b.tokens.admin)
       const body = await response.text()
       const leaked = world.householdAIds.filter((id) => body.includes(id))
       expect(leaked).toEqual([])
     },
   }
+}
+
+function holdsPermission(role: Role, permission: Permission): boolean {
+  return permissionsForRole(role).some((held) => held === permission)
+}
+
+function roleChecks(
+  harness: IsolationHarness,
+  routeCase: RouteCase,
+  permission: Permission,
+): IsolationCheck[] {
+  const { world } = harness
+  return ROLES.map((role) => {
+    return holdsPermission(role, permission)
+      ? {
+          name: `allows the ${role} of household A`,
+          run: async (): Promise<void> => {
+            const response = await send(harness, routeCase, routeCase.path, world.a.tokens[role])
+            expect(response.status, await response.text()).toBeLessThan(400)
+          },
+        }
+      : {
+          name: `denies the ${role} role`,
+          run: async (): Promise<void> => {
+            const response = await send(harness, routeCase, routeCase.path, world.a.tokens[role])
+            await expectError(response, 403, 'FORBIDDEN')
+          },
+        }
+  })
 }
 
 function permissionChecks(
@@ -76,23 +107,14 @@ function permissionChecks(
   permission: Permission,
 ): IsolationCheck[] {
   const { world } = harness
-  const lacking = ROLES.filter(
-    (role) => !permissionsForRole(role).some((held) => held === permission),
-  )
   const checks: IsolationCheck[] = [
     noTokenCheck(harness, routeCase),
-    ...lacking.map((role) => ({
-      name: `denies the ${role} role`,
-      run: async (): Promise<void> => {
-        const response = await send(harness, routeCase, routeCase.path, world.a.tokens[role])
-        await expectError(response, 403, 'FORBIDDEN')
-      },
-    })),
+    ...roleChecks(harness, routeCase, permission),
     {
-      name: 'allows the adult of household A',
+      name: 'denies a stored role the server does not know',
       run: async (): Promise<void> => {
-        const response = await send(harness, routeCase, routeCase.path, world.a.tokens.adult)
-        expect(response.status, await response.text()).toBeLessThan(400)
+        const response = await send(harness, routeCase, routeCase.path, world.retiredToken)
+        await expectError(response, 403, 'FORBIDDEN')
       },
     },
     {
@@ -106,13 +128,15 @@ function permissionChecks(
   ]
   if (routeCase.foreignPath !== undefined) {
     const foreignPath = routeCase.foreignPath
-    checks.push({
-      name: 'answers NOT_FOUND on the foreign path',
-      run: async (): Promise<void> => {
-        const response = await send(harness, routeCase, foreignPath, world.b.tokens.adult)
-        await expectError(response, 404, routeCase.foreignCode ?? 'NOT_FOUND')
-      },
-    })
+    for (const role of ROLES.filter((held) => holdsPermission(held, permission))) {
+      checks.push({
+        name: `answers NOT_FOUND on the foreign path for the ${role} of household B`,
+        run: async (): Promise<void> => {
+          const response = await send(harness, routeCase, foreignPath, world.b.tokens[role])
+          await expectError(response, 404, routeCase.foreignCode ?? 'NOT_FOUND')
+        },
+      })
+    }
   }
   return checks
 }

@@ -24,7 +24,7 @@ const { app, logs } = createTestApp(db, {
     return Promise.resolve()
   },
 })
-const adultMember = world.a.memberIds.adult ?? ''
+const adminMember = world.a.memberIds.admin ?? ''
 
 async function post(
   docId: string,
@@ -42,10 +42,10 @@ const seqOf = (householdId: string, docId: string): Promise<number> =>
 
 describe('C1 document append API', () => {
   it('returns the new seq for a valid update', async () => {
-    const household = await seedHousehold(db, 'seq-adult')
-    const { update } = changeUpdate('cal', household.memberIds.adult ?? '', eventCreate())
+    const household = await seedHousehold(db, 'seq-admin')
+    const { update } = changeUpdate('cal', household.memberIds.admin ?? '', eventCreate())
 
-    const response = await post('cal', household.tokens.adult, { update: toBase64(update) })
+    const response = await post('cal', household.tokens.admin, { update: toBase64(update) })
 
     expect(response.status).toBe(200)
     expect(AppendUpdateResponseSchema.parse(await readJson(response))).toEqual({
@@ -55,17 +55,17 @@ describe('C1 document append API', () => {
   })
 
   it('stores the update under the verified household and the client id header', async () => {
-    const household = await seedHousehold(db, 'store-adult')
-    const { update } = changeUpdate('cal', household.memberIds.adult ?? '', eventCreate())
+    const household = await seedHousehold(db, 'store-admin')
+    const { update } = changeUpdate('cal', household.memberIds.admin ?? '', eventCreate())
 
-    const response = await post('cal', household.tokens.adult, { update: toBase64(update) })
+    const response = await post('cal', household.tokens.admin, { update: toBase64(update) })
 
     expect(response.status).toBe(200)
     const stored = await db.client.send(
       new GetCommand({ TableName: db.tableName, Key: updateKey(household.householdId, 'cal', 1) }),
     )
     expect(stored.Item).toMatchObject({
-      by: household.memberIds.adult,
+      by: household.memberIds.admin,
       clientId: CLIENT_ID,
       at: '2026-01-01T00:00:00.000Z',
     })
@@ -73,37 +73,37 @@ describe('C1 document append API', () => {
   })
 
   it('stores the index ranges of the new values in the same transaction', async () => {
-    const household = await seedHousehold(db, 'ranges-adult')
-    const { update } = changeUpdate('cal', household.memberIds.adult ?? '', eventCreate())
+    const household = await seedHousehold(db, 'ranges-admin')
+    const { update } = changeUpdate('cal', household.memberIds.admin ?? '', eventCreate())
 
-    await post('cal', household.tokens.adult, { update: toBase64(update) })
+    await post('cal', household.tokens.admin, { update: toBase64(update) })
 
     expect((await itemsWithPrefix(household.householdId, 'YR#cal#')).length).toBeGreaterThan(0)
     expect(await seqOf(household.householdId, 'cal')).toBe(1)
   })
 
   it('lets a later edit of a stored event pass by its index ranges', async () => {
-    const household = await seedHousehold(db, 'edit-adult')
-    const memberId = household.memberIds.adult ?? ''
+    const household = await seedHousehold(db, 'edit-admin')
+    const memberId = household.memberIds.admin ?? ''
     const created = changeUpdate('cal', memberId, eventCreate())
-    await post('cal', household.tokens.adult, { update: toBase64(created.update) })
+    await post('cal', household.tokens.admin, { update: toBase64(created.update) })
     const edit = created.document.applyLocalChange({
       kind: 'event.edit',
       eventId: buildCalendarEvent().id,
       fields: { title: 'Dentist' },
     })
 
-    const response = await post('cal', household.tokens.adult, { update: toBase64(edit) })
+    const response = await post('cal', household.tokens.admin, { update: toBase64(edit) })
 
     expect(response.status).toBe(200)
     expect(await seqOf(household.householdId, 'cal')).toBe(2)
   })
 
   it('creates the DOC meta on the first update of a list whose LIST item exists', async () => {
-    const household = await seedHousehold(db, 'list-adult')
-    const { update } = changeUpdate(household.listId, household.memberIds.adult ?? '', itemCreate())
+    const household = await seedHousehold(db, 'list-admin')
+    const { update } = changeUpdate(household.listId, household.memberIds.admin ?? '', itemCreate())
 
-    const response = await post(household.listId, household.tokens.adult, {
+    const response = await post(household.listId, household.tokens.admin, {
       update: toBase64(update),
     })
 
@@ -112,17 +112,17 @@ describe('C1 document append API', () => {
   })
 
   it('publishes doc.update with the stored seq and the sender', async () => {
-    const household = await seedHousehold(db, 'publish-adult')
-    const { update } = changeUpdate('cal', household.memberIds.adult ?? '', eventCreate())
+    const household = await seedHousehold(db, 'publish-admin')
+    const { update } = changeUpdate('cal', household.memberIds.admin ?? '', eventCreate())
 
-    await post('cal', household.tokens.adult, { update: toBase64(update) })
+    await post('cal', household.tokens.admin, { update: toBase64(update) })
 
     expect(published.at(-1)).toEqual({
       householdId: household.householdId,
       docId: 'cal',
       seq: 1,
       update: toBase64(update),
-      byMemberId: household.memberIds.adult,
+      byMemberId: household.memberIds.admin,
       clientId: CLIENT_ID,
     })
   })
@@ -131,12 +131,12 @@ describe('C1 document append API', () => {
     const failing = createTestApp(db, {
       publishDocUpdate: () => Promise.reject(new Error('appsync down')),
     })
-    const household = await seedHousehold(db, 'failing-adult')
-    const { update } = changeUpdate('cal', household.memberIds.adult ?? '', eventCreate())
+    const household = await seedHousehold(db, 'failing-admin')
+    const { update } = changeUpdate('cal', household.memberIds.admin ?? '', eventCreate())
 
     const response = await post(
       'cal',
-      household.tokens.adult,
+      household.tokens.admin,
       { update: toBase64(update) },
       failing.app,
     )
@@ -150,9 +150,9 @@ describe('C1 document append API', () => {
   })
 
   it('does not log update bytes', async () => {
-    const { update } = changeUpdate('cal', adultMember, eventCreate())
+    const { update } = changeUpdate('cal', adminMember, eventCreate())
 
-    await post('cal', world.a.tokens.adult, { update: toBase64(update) })
+    await post('cal', world.a.tokens.admin, { update: toBase64(update) })
 
     expect(JSON.stringify(logs)).not.toContain(toBase64(update))
   })

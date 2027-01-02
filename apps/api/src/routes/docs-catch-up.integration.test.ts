@@ -29,8 +29,8 @@ async function fill(
   household: HouseholdWorld,
   count: number,
 ): Promise<{ document: SharedDocument; updates: Uint8Array[] }> {
-  const token = household.tokens.adult ?? ''
-  const document = openDocument('cal', household.memberIds.adult ?? '')
+  const token = household.tokens.admin ?? ''
+  const document = openDocument('cal', household.memberIds.admin ?? '')
   const updates: Uint8Array[] = []
   for (let index = 0; index < count; index += 1) {
     const event = buildCalendarEvent({ id: toEventId(newId('evt')), title: `e${String(index)}` })
@@ -77,18 +77,18 @@ describe('catch-up read routes', () => {
   it('returns the snapshot and the tail for a new device', async () => {
     const household = await seedHousehold(db, 'catch-new')
     const { document, updates } = await fill(household, 4)
-    const base = openDocument('cal', household.memberIds.adult ?? '')
+    const base = openDocument('cal', household.memberIds.admin ?? '')
     for (const update of updates.slice(0, 2)) base.applyRemoteUpdate(update)
     await storeSnapshot(household, 2, base.encodeState(), 1)
 
-    const response = await get('/api/docs/cal', household.tokens.adult ?? '')
+    const response = await get('/api/docs/cal', household.tokens.admin ?? '')
 
     const state = DocumentStateResponseSchema.parse(await readJson(response))
     expect(state).toMatchObject({ docId: 'cal', seq: 4, snapshotSeq: 2 })
     expect(state.updates.map((entry) => entry.seq)).toEqual([3, 4])
     const device = openDocument(
       'cal',
-      household.memberIds.adult ?? '',
+      household.memberIds.admin ?? '',
       Buffer.from(state.snapshot ?? '', 'base64'),
     )
     for (const entry of state.updates) device.applyRemoteUpdate(Buffer.from(entry.update, 'base64'))
@@ -100,13 +100,13 @@ describe('catch-up read routes', () => {
     const { document } = await fill(household, 3)
     await storeSnapshot(household, 3, document.encodeState(), 3)
 
-    const response = await get('/api/docs/cal', household.tokens.adult ?? '')
+    const response = await get('/api/docs/cal', household.tokens.admin ?? '')
 
     const state = DocumentStateResponseSchema.parse(await readJson(response))
     expect(state.updates).toEqual([])
     const device = openDocument(
       'cal',
-      household.memberIds.adult ?? '',
+      household.memberIds.admin ?? '',
       Buffer.from(state.snapshot ?? '', 'base64'),
     )
     expect(titles(device)).toEqual(titles(document))
@@ -116,7 +116,7 @@ describe('catch-up read routes', () => {
     const household = await seedHousehold(db, 'catch-after')
     await fill(household, 7)
 
-    const response = await get('/api/docs/cal/updates?after=5', household.tokens.adult ?? '')
+    const response = await get('/api/docs/cal/updates?after=5', household.tokens.admin ?? '')
 
     const page = DocumentUpdatesResponseSchema.parse(await readJson(response))
     expect(page).toMatchObject({ seq: 7, snapshotSeq: 0 })
@@ -128,7 +128,7 @@ describe('catch-up read routes', () => {
     const { document } = await fill(household, 6)
     await storeSnapshot(household, 4, document.encodeState(), 1)
 
-    const response = await get('/api/docs/cal/updates?after=1', household.tokens.adult ?? '')
+    const response = await get('/api/docs/cal/updates?after=1', household.tokens.admin ?? '')
 
     const page = DocumentUpdatesResponseSchema.parse(await readJson(response))
     expect(page.snapshotSeq).toBe(4)
@@ -138,7 +138,7 @@ describe('catch-up read routes', () => {
   it('returns seq 0 for an empty calendar', async () => {
     const household = await seedHousehold(db, 'catch-empty')
 
-    const response = await get('/api/docs/cal', household.tokens.adult ?? '')
+    const response = await get('/api/docs/cal', household.tokens.admin ?? '')
 
     expect(DocumentStateResponseSchema.parse(await readJson(response))).toEqual({
       docId: 'cal',
@@ -151,7 +151,7 @@ describe('catch-up read routes', () => {
 
   it('returns seq 0 for a list with no updates', async () => {
     const household = await seedHousehold(db, 'catch-list')
-    const token = household.tokens.adult ?? ''
+    const token = household.tokens.admin ?? ''
 
     const state = await get(`/api/docs/${household.listId}`, token)
     const page = await get(`/api/docs/${household.listId}/updates?after=0`, token)
@@ -166,7 +166,7 @@ describe('catch-up read routes', () => {
 
   it('returns 404 NOT_FOUND for an unknown list id', async () => {
     const household = await seedHousehold(db, 'catch-404')
-    const token = household.tokens.adult ?? ''
+    const token = household.tokens.admin ?? ''
 
     for (const path of [`/api/docs/${newId('lst')}`, `/api/docs/${newId('lst')}/updates?after=0`]) {
       const response = await get(path, token)
@@ -176,7 +176,7 @@ describe('catch-up read routes', () => {
 
   it('rejects a missing or negative after', async () => {
     const household = await seedHousehold(db, 'catch-after-bad')
-    const token = household.tokens.adult ?? ''
+    const token = household.tokens.admin ?? ''
 
     expect((await get('/api/docs/cal/updates', token)).status).toBe(400)
     expect((await get('/api/docs/cal/updates?after=-1', token)).status).toBe(400)

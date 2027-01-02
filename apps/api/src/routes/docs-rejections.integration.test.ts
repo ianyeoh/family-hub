@@ -21,8 +21,8 @@ import { createTestApp } from '../testing/test-app'
 const db = await createTestDb()
 const world = await seedTwoHouseholds(db)
 const { app } = createTestApp(db)
-const adultMember = world.a.memberIds.adult ?? ''
-const childMember = world.a.memberIds.child ?? ''
+const adminMember = world.a.memberIds.admin ?? ''
+const otherMember = world.a.memberIds.member ?? ''
 
 async function post(
   docId: string,
@@ -39,31 +39,26 @@ const seqOf = (householdId: string, docId: string): Promise<number> =>
   seqOfDoc(db, householdId, docId)
 
 describe('C1 document append API rejections', () => {
-  it('returns 422 DOCUMENT_UPDATE_REJECTED and stores nothing when the rule check fails', async () => {
-    const created = changeUpdate('cal', adultMember, eventCreate())
-    await post('cal', world.a.tokens.adult, { update: toBase64(created.update) })
+  it('stores an edit by a member of an event another member created', async () => {
+    const created = changeUpdate('cal', adminMember, eventCreate())
+    await post('cal', world.a.tokens.admin, { update: toBase64(created.update) })
     const before = await seqOf(world.a.householdId, 'cal')
-    const childCopy = openDocument('cal', childMember, created.document.encodeState())
-    const edit = childCopy.applyLocalChange({
+    const memberCopy = openDocument('cal', otherMember, created.document.encodeState())
+    const edit = memberCopy.applyLocalChange({
       kind: 'event.edit',
       eventId: buildCalendarEvent().id,
-      fields: { title: 'Mine now' },
+      fields: { title: 'Changed by a member' },
     })
 
-    const response = await post('cal', world.a.tokens.child, { update: toBase64(edit) })
+    const response = await post('cal', world.a.tokens.member, { update: toBase64(edit) })
 
-    expect(response.status).toBe(422)
-    expect(await errorOf(response)).toEqual({
-      code: 'DOCUMENT_UPDATE_REJECTED',
-      details: { reason: 'not_permitted' },
-    })
-    expect(await seqOf(world.a.householdId, 'cal')).toBe(before)
-    expect(await itemsWithPrefix(world.a.householdId, 'UPD#cal#')).toHaveLength(before)
+    expect(response.status).toBe(200)
+    expect(await seqOf(world.a.householdId, 'cal')).toBe(before + 1)
   })
 
   it('refuses an update whose origin has no index range and stores nothing', async () => {
-    const household = await seedHousehold(db, 'orphan-adult')
-    const memberId = household.memberIds.adult ?? ''
+    const household = await seedHousehold(db, 'orphan-admin')
+    const memberId = household.memberIds.admin ?? ''
     const unsent = changeUpdate('cal', memberId, eventCreate())
     const edit = unsent.document.applyLocalChange({
       kind: 'event.edit',
@@ -71,7 +66,7 @@ describe('C1 document append API rejections', () => {
       fields: { title: 'Lost' },
     })
 
-    const response = await post('cal', household.tokens.adult, { update: toBase64(edit) })
+    const response = await post('cal', household.tokens.admin, { update: toBase64(edit) })
 
     expect(response.status).toBe(422)
     expect(await errorOf(response)).toMatchObject({
@@ -84,7 +79,7 @@ describe('C1 document append API rejections', () => {
   })
 
   it('returns 422 when the bytes are not a Yjs update', async () => {
-    const response = await post('cal', world.a.tokens.adult, {
+    const response = await post('cal', world.a.tokens.admin, {
       update: toBase64(Uint8Array.of(255, 1, 2)),
     })
 
@@ -93,18 +88,18 @@ describe('C1 document append API rejections', () => {
   })
 
   it('returns 422 when a list update is sent to the calendar document', async () => {
-    const { update } = changeUpdate(world.a.listId, adultMember, itemCreate())
+    const { update } = changeUpdate(world.a.listId, adminMember, itemCreate())
 
-    const response = await post('cal', world.a.tokens.adult, { update: toBase64(update) })
+    const response = await post('cal', world.a.tokens.admin, { update: toBase64(update) })
 
     expect(response.status).toBe(422)
     expect(await errorOf(response)).toMatchObject({ details: { reason: 'invalid_document' } })
   })
 
   it('returns 422 when a calendar update is sent to a list document', async () => {
-    const { update } = changeUpdate('cal', adultMember, eventCreate())
+    const { update } = changeUpdate('cal', adminMember, eventCreate())
 
-    const response = await post(world.a.listId, world.a.tokens.adult, { update: toBase64(update) })
+    const response = await post(world.a.listId, world.a.tokens.admin, { update: toBase64(update) })
 
     expect(response.status).toBe(422)
     expect(await errorOf(response)).toMatchObject({ details: { reason: 'invalid_document' } })
@@ -113,7 +108,7 @@ describe('C1 document append API rejections', () => {
   it('returns 413 DOCUMENT_TOO_LARGE for an update over 256 KB', async () => {
     const before = await seqOf(world.a.householdId, 'cal')
 
-    const response = await post('cal', world.a.tokens.adult, {
+    const response = await post('cal', world.a.tokens.admin, {
       update: toBase64(new Uint8Array(262_145)),
     })
 
@@ -123,20 +118,20 @@ describe('C1 document append API rejections', () => {
   })
 
   it('returns 413 for a request body longer than the largest allowed update', async () => {
-    const response = await post('cal', world.a.tokens.adult, { update: 'A'.repeat(400_000) })
+    const response = await post('cal', world.a.tokens.admin, { update: 'A'.repeat(400_000) })
 
     expect(response.status).toBe(413)
   })
 
   it('returns 429 RATE_LIMITED on the 121st update in one minute', async () => {
-    const household = await seedHousehold(db, 'rate-adult')
-    const member = household.memberIds.adult ?? ''
+    const household = await seedHousehold(db, 'rate-admin')
+    const member = household.memberIds.admin ?? ''
     const statuses: number[] = []
 
     for (let count = 0; count < 121; count += 1) {
       const { update } = changeUpdate('cal', member, eventCreate(newId('evt')))
       statuses.push(
-        (await post('cal', household.tokens.adult, { update: toBase64(update) })).status,
+        (await post('cal', household.tokens.admin, { update: toBase64(update) })).status,
       )
     }
 
@@ -147,9 +142,9 @@ describe('C1 document append API rejections', () => {
 
   it('returns 404 NOT_FOUND and stores nothing for a list id with no LIST item in the household', async () => {
     const listId = newId('lst')
-    const { update } = changeUpdate(listId, adultMember, itemCreate())
+    const { update } = changeUpdate(listId, adminMember, itemCreate())
 
-    const response = await post(listId, world.a.tokens.adult, { update: toBase64(update) })
+    const response = await post(listId, world.a.tokens.admin, { update: toBase64(update) })
 
     expect(response.status).toBe(404)
     expect((await errorOf(response)).code).toBe('NOT_FOUND')
@@ -158,7 +153,7 @@ describe('C1 document append API rejections', () => {
   })
 
   it.each(['events', 'lst_short', 'cal2'])('returns 404 for the document id %s', async (docId) => {
-    const response = await post(docId, world.a.tokens.adult, { update: '' })
+    const response = await post(docId, world.a.tokens.admin, { update: '' })
 
     expect(response.status).toBe(404)
   })

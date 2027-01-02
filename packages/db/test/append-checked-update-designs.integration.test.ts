@@ -22,7 +22,7 @@ const RACERS = 10
 const ctx = await createTestTable()
 const ids = createIdGenerator({ now: () => NOW }, Math.random)
 const principal: DocumentPrincipal = {
-  permissions: ['event:create', 'event:delete:own'],
+  permissions: ['event:create', 'event:delete'],
   memberId: toMemberId(BY),
   kind: 'member',
 }
