@@ -61,3 +61,20 @@ Drafts: `screens/U6/widget-<type>-resize.png` for schedule, reminders, list, mem
 32. A person chip in a row puts the avatar in a fixed-width column on the right, so avatars in one widget share one vertical line at every size.
 33. In edit mode a widget shows a dark minus badge on its top left corner and a diagonal grip on its bottom right, and no other control. Its title stays on one line.
 34. Moving a widget lifts it with a shadow. Resizing shows a snap outline and a size hint in cells, which hides when the drag ends.
+35. The Schedule filter bar, popover and sheet show people and calendar groups, multi-select, a `Clear filters` action and an active-filter count on the S and phone button; filters are per view and per session.
+36. The Schedule list groups by day, shows a Now marker and a tinted next event, and keeps avatars in one fixed column.
+37. Tapping `+1` opens the clash list as a popover on tablet and a bottom sheet on a phone, each with one close X.
+
+## Schedule filters, list view and clash list
+
+Drafts: `screens/U6/widget-schedule-filters.png` (tablet), `widget-schedule-filters-phone.png` and `widget-schedule-clash.png`.
+
+- The header holds the eyebrow, the List and Timeline switch and a Filter button. At M and L on tablet and desktop, Filter opens a compact bar under the header: people chips (All, then one chip per member with a small avatar) and, after a thin divider, calendar chips with a colour dot (Work, School, Family, Health in the fixture; the real list is the household's calendars). Chips are multi-select. All clears the people group. `Clear filters` shows at the end of the bar only while a filter is on.
+- At S and on a phone there is no bar. Filter is an icon button that carries the number of active filters, and it opens a popover on tablet or a bottom sheet on a phone with the same two groups as checkbox rows. The popover and the sheet have one close X, a live count of matching events and `Clear filters`. Changes apply at once, so there is no Save or Cancel.
+- People and calendars combine: an event shows when its person is selected (or no person is) and its calendar is selected (or no calendar is). A whole-family event matches any person filter.
+- Filters belong to the open view (Mine or Everyone) and last for the session on that device. They are not saved to the server. The widget scope still applies first: Mine never shows another member's events.
+- At L the timeline shows one equal-width lane per selected person.
+- No filter result: `No events match`, `Try fewer filters.` and a `Clear filters` button. S shows the heading and the button only.
+- A `Hide declined` toggle is left out: events carry no reply state yet. Private events already show as Busy to others.
+- List view: grouped by day (`Today Wed 30 Dec`, `Tomorrow Thu 31 Dec`). A count row stands for the events that already ended today. All-day events sit at the top of their day. A `Now` marker with a dot sits before the next event, and the next event is tinted in its person colour. Each row has the start time in bold, the end time below it, the title, a location line when there is one, and on the right a fixed-width column with the avatar and name (avatar only on a phone), so avatars line up. Whole-family events show the family icon and `Family`. Overlapping events show their time range only, with no clash text. At L the list shows Today and Tomorrow side by side.
+- Clash list: tapping `+1` in a narrow lane opens the clashing events of that person, with the heading `<name> · <start> - <end>`. It is a popover on tablet and desktop and a bottom sheet on a phone, with one close X. Each row opens the event card.

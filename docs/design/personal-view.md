@@ -35,7 +35,7 @@ A widget declares one strategy. It receives the scope of the open view and nothi
 | Assigned to me | `filter-member` | Items assigned to the member | Items assigned to anyone |
 | Month calendar | `filter-member` | The member's events and family events | All events |
 | My day | `own-variant` | One lane, the member's events and family events | One lane per member, as Schedule |
-| Schedule | `own-variant` | One lane, the member's events and family events | One lane per member |
+| Schedule | `own-variant` | One lane, the member's events and family events. Filters narrow it further, per view and session | One lane per member, or per selected person when filtered |
 | Weather | `none` | Same | Same |
 | Groceries and other lists | `none` | Same | Same |
 | Clock, Countdowns, Notes | `none` | Same | Same |

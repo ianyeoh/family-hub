@@ -13,7 +13,7 @@ All documentation lives here. Add every new document to this list in the same ch
 | `design/layout.md` | The single-column layout pattern, its sizes, what is allowed inside a row and the apps it draws on |
 | `design/personal-view.md` | What a member's own phone or tablet shows: Today, Calendar, Lists, Settings, alerts, first run, Protect my view and the two Today views, Mine and Everyone. Drafts: `design/screens/U25/` |
 | `design/weather-widget.md` | The Weather widget: what Apple's widget does per size, what is adopted and skipped, layout per size, data, location, refresh, units, tap sheet, states, accessibility and acceptance criteria. Drafts: `design/screens/U6/widget-weather-sizes`, `widget-weather-sizes-phone`, `widget-weather-states` |
-| `design/widget-resize.md` | How Today widgets are resized by drag, how their layout follows their size, the conflict rules and the acceptance criteria. Drafts: `design/screens/U6/widget-<type>-resize` |
+| `design/widget-resize.md` | How Today widgets are resized by drag, how their layout follows their size, the conflict rules and the acceptance criteria. It also holds the Schedule filters, list view and clash list. Drafts: `design/screens/U6/widget-<type>-resize`, `widget-schedule-filters`, `widget-schedule-clash` |
 | `design/rich-lists.md` | Optional item fields (quantity, unit, category, assignee, due date, link, price, flag), per-list settings, quick add, merging, suggestions, totals and the MCP tools. Drafts: `design/screens/U12/rich-*` |
 | `design/roles.md` | The two roles, what an admin adds, and how a member protects their own view |
 | `design/theming.md` | How light, dark and member colours are applied and tested |
