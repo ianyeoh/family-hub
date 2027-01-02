@@ -1,36 +1,38 @@
-import { parseSignInProviders, type SignInProvider } from '@family-hub/core'
+import { AppError, SIGN_IN_PROVIDERS } from '@family-hub/core'
+import { z } from 'zod'
 
-export type WebConfig = {
-  apiBaseUrl: string
-  cognitoUserPoolId: string
-  cognitoClientId: string
-  signInProviders: SignInProvider[]
-}
+const HOST_PATTERN = /^[A-Za-z0-9.-]+$/
+
+const optionalHost = z.preprocess(
+  (value) => (value === '' ? undefined : value),
+  z.string().regex(HOST_PATTERN).optional(),
+)
+
+const WebConfigSchema = z.object({
+  apiBaseUrl: z.string(),
+  cognitoUserPoolId: z.string().min(1),
+  cognitoClientId: z.string().min(1),
+  signInProviders: z
+    .array(z.enum(SIGN_IN_PROVIDERS))
+    .refine((list) => new Set(list).size === list.length),
+  realtimeHttpHost: optionalHost,
+  realtimeRealtimeHost: optionalHost,
+})
+
+export type WebConfig = z.infer<typeof WebConfigSchema>
 
 const CONFIG_PATH = '/config.json'
 
-function readString(source: Record<string, unknown>, field: string): string {
-  const value = source[field]
-  if (typeof value !== 'string') throw new Error(`Invalid config.json: ${field}`)
-  return value
-}
-
-function readRequiredString(source: Record<string, unknown>, field: string): string {
-  const value = readString(source, field)
-  if (value === '') throw new Error(`Invalid config.json: ${field}`)
-  return value
-}
-
 export async function loadWebConfig(fetchConfig: typeof fetch): Promise<WebConfig> {
   const response = await fetchConfig(CONFIG_PATH)
-  if (!response.ok) throw new Error('Could not load config.json')
+  if (!response.ok) throw new AppError('SERVICE_UNAVAILABLE')
   const body: unknown = await response.json()
-  if (typeof body !== 'object' || body === null) throw new Error('Invalid config.json')
-  const source = Object.fromEntries(Object.entries(body))
-  return {
-    apiBaseUrl: readString(source, 'apiBaseUrl'),
-    cognitoUserPoolId: readRequiredString(source, 'cognitoUserPoolId'),
-    cognitoClientId: readRequiredString(source, 'cognitoClientId'),
-    signInProviders: parseSignInProviders(source['signInProviders']),
+  const parsed = WebConfigSchema.safeParse(body)
+  if (!parsed.success) {
+    throw new AppError(
+      'VALIDATION_FAILED',
+      parsed.error.issues.map((issue) => ({ path: issue.path.join('.'), issue: issue.message })),
+    )
   }
+  return parsed.data
 }

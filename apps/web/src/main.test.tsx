@@ -15,6 +15,8 @@ const CONFIG = {
   cognitoUserPoolId: 'us-east-1_test',
   cognitoClientId: 'client',
   signInProviders: [],
+  realtimeHttpHost: 'http.example.com',
+  realtimeRealtimeHost: 'rt.example.com',
 }
 
 describe('F1 app entry', () => {
