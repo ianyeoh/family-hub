@@ -7,7 +7,7 @@ A document create loads the caller's household document to refuse a create over 
 | Measurement | State |
 |---|---|
 | DynamoDB Local, 500 and 2,000 events | Done, below |
-| 512 MB Lambda, warm, 500 and 2,000 events | Not run |
+| 512 MB Lambda, warm, 500 and 2,000 events | Measured through the deployed API in the dev account (below); the harness Lambda is not run |
 | 512 MB Lambda, cold, 500 and 2,000 events | Not run |
 
 The production path still loads the document. It switches to markers only if the warm p95 on Lambda is over 300 ms at 2,000 events (the rule in #256). Until the Lambda figures exist, that decision is open.
@@ -42,7 +42,18 @@ DynamoDB Local in Docker, x86_64, 16 cores, Node 26, 2 January 2027. Times are m
 
 The load grows with document size. The marker cost does not. A laptop has no network hop to DynamoDB and a faster CPU than a 512 MB Lambda, so these figures are a floor for the Lambda run, not a forecast of it. ADR 0017 expects the load to be near 1 s warm on a 512 MB Lambda at 2,000 events.
 
-## Lambda run (not yet run)
+## Dev account run (2 January 2027)
+
+Measured through `POST /api/docs/cal/updates` on the deployed `api` Lambda (512 MB), warm, from CloudWatch `REPORT` lines. The calendar was a snapshot plus a tail of up to 200 updates, not a fully compacted document.
+
+| Events | Warm p95 | Target |
+|---|---|---|
+| 500 | 525 ms | 300 ms |
+| 2,000 | 1,146 ms | 300 ms |
+
+Both are over the target, so the rule below calls for the switch to markers. The switch needs the backfill in "Switching to markers" and a decision recorded in ADR 0017. Until then the production path loads the document. A burst of 70 parallel creates on a 2,000-event calendar gave 62 Lambda timeouts before the retry budget (5 seconds in `appendCheckedUpdate`) existed.
+
+## Lambda run (harness, not yet run)
 
 Run this after the API Lambda is deployed to the dev stage and the deploy is signed off. It changes no infrastructure.
 

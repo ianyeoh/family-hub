@@ -67,7 +67,9 @@ export async function loadDocumentState(
 ): Promise<DocumentState> {
   const meta = await getDocumentMeta(ctx, householdId, target.docId)
   if (meta === null) return { seq: 0, snapshotSeq: 0, snapshot: new Uint8Array(0), updates: [] }
-  const updates = await queryUpdates(ctx, householdId, target, meta.snapshotSeq)
-  const snapshot = await readSnapshot(snapshots, householdId, target.docId, meta.snapshotSeq)
+  const [updates, snapshot] = await Promise.all([
+    queryUpdates(ctx, householdId, target, meta.snapshotSeq),
+    readSnapshot(snapshots, householdId, target.docId, meta.snapshotSeq),
+  ])
   return { seq: meta.seq, snapshotSeq: meta.snapshotSeq, snapshot, updates }
 }
