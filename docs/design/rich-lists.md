@@ -122,12 +122,17 @@ Drafts are in `docs/design/screens/U12/` and use the prefix `rich-`. Each has `-
 | `rich-menu` | List options menu with List settings |
 | `rich-add` | Add row with `3 apples` parsed into Quantity and Category chips |
 | `rich-suggest` | Add row focused with Recent items |
-| `rich-item` | Item sheet for a Groceries item: Title, Quantity, Unit (learned chips), Category, Note, then Delete item as its own row |
+| `rich-item` | Edit item sheet for a Groceries item: Title, Quantity, Unit (learned chips), Category, Note, Delete item row, Save |
+| `rich-item-add` | New item sheet for Groceries: the same fields empty, no Delete item, Add item |
 | `rich-item-delete` | Delete item confirm: Delete Oat milk?, Cancel and Delete |
-| `rich-item-chores` | Item sheet for a Chores item: Title, Assignee, Due date, Note, then Delete item |
+| `rich-item-chores` | Edit item sheet for a Chores item: Title, Assignee, Due date with Remove, Note, Delete item row, Save |
+| `rich-item-chores-add` | New item sheet for Chores, no Delete item |
+| `rich-item-options` | Comparison of the two Delete placements: a row at the bottom (chosen) and a header menu (`rich-item-option-menu`, not used) |
 | `rich-chores` | Chores list grouped by due date, assignee chip and due line |
 | `rich-settings` | List settings: fields on and off, group by, sort, checked items |
 | `rich-empty`, `rich-error` | Empty and error states of a list |
 | `rich-widget-groceries` | Groceries widget at S, M and L with the same data |
 
-Layout follows `layout.md`: one column, full-width fields with the label above, no two fields side by side. The item sheet is a bottom sheet on a phone with Save full width, and a centred dialog on a tablet with Cancel and Save at the right. Delete item is its own row at the bottom of the sheet, below a gap and a hairline, in the destructive text style with a small trash icon, left-aligned. Tapping it replaces the sheet content with `Delete <title>?`, Cancel and Delete. A confirm never opens over the sheet; it takes its place.
+Layout follows `layout.md`: one column, full-width fields with the label above, no two fields side by side. The item sheet is a bottom sheet on a phone and a centred dialog on a tablet. The header holds the title (`Edit item` or `New item`) and a close button (X). That is the only way to close besides Escape and a tap on the scrim, so the sheet has no Cancel button. Save is the only primary action: full width at the bottom on a phone, bottom right on a tablet. An edit sheet ends with a Delete item section above Save: a full-width row on a sunk background with centred text in the destructive colour, no icon, after a larger gap than the one between fields. A new item sheet has no Delete item row and its primary action reads Add item. Tapping Delete item replaces the sheet content with `Delete <title>?`, Cancel and Delete. A confirm never opens over the sheet; it takes its place. On a tablet the dialog sets the control height to 48 px so the whole sheet fits at 820 px high.
+
+Delete placement was compared against a More menu in the header (`rich-item-options`). The row wins: it follows Delete event at the end of the event detail, is visible without a tap, and the destructive action stays out of the header beside Close, where a mis-tap would open it.
