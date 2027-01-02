@@ -1,10 +1,12 @@
 import { QueryCommand } from '@aws-sdk/lib-dynamodb'
 import {
+  CALENDAR_DOC_ID,
   createSharedDocument,
   toEventId,
   toListItemId,
   toMemberId,
   type DocumentChange,
+  type SharedDocument,
 } from '@family-hub/core'
 import { buildCalendarEvent, buildListItem } from '@family-hub/core/testing'
 import { describe, expect, it } from 'vitest'
@@ -28,8 +30,13 @@ function openDocument(docId: string): ReturnType<typeof createSharedDocument> {
   })
 }
 
-async function store(householdId: string, docId: string, changes: DocumentChange[]): Promise<void> {
-  const document = openDocument(docId)
+async function store(
+  householdId: string,
+  target: string | SharedDocument,
+  changes: DocumentChange[],
+): Promise<void> {
+  const document = typeof target === 'string' ? openDocument(target) : target
+  const docId = typeof target === 'string' ? target : CALENDAR_DOC_ID
   for (const change of changes) {
     await appendDocumentUpdate(ctx, householdId, {
       docId,
@@ -108,10 +115,11 @@ describe('backfillEntityMarkers', () => {
 
   it('writes only the missing markers of a partly backfilled document', async () => {
     const householdId = newHouseholdId()
-    await store(householdId, 'cal', [createEvent(EVENT_A), createEvent(EVENT_B)])
+    const document = openDocument('cal')
+    await store(householdId, document, [createEvent(EVENT_A), createEvent(EVENT_B)])
     await backfillEntityMarkers(ctx, { apply: true })
     const kept = await markerSortKeys(householdId)
-    await store(householdId, 'cal', [createEvent('evt_01HZX3K9M2Q7R8S5T6V0W1XY2C')])
+    await store(householdId, document, [createEvent('evt_01HZX3K9M2Q7R8S5T6V0W1XY2C')])
 
     const report = await backfillEntityMarkers(ctx, { apply: true })
 

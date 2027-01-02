@@ -65,6 +65,11 @@ export {
 } from './documents/copy-daily-snapshot'
 export { listDocumentTargets, type DocumentTarget } from './documents/list-document-targets'
 export {
+  backfillEntityMarkers,
+  type BackfillDocumentReport,
+  type BackfillReport,
+} from './documents/backfill-entity-markers'
+export {
   compactDocument,
   type CompactDependencies,
   type CompactResult,
