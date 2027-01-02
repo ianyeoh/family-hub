@@ -1,5 +1,4 @@
 import {
-  checkDocumentChange,
   checkDocumentInvariants,
   createSharedDocument,
   planInvariantRepairs,
@@ -7,9 +6,8 @@ import {
   type SharedDocument,
 } from '@family-hub/core'
 import {
-  appendDocumentUpdate,
+  appendCheckedUpdate,
   loadDocumentState,
-  lookupOriginRanges,
   readDocumentThrough,
   type DocumentAround,
 } from '@family-hub/db'
@@ -34,25 +32,20 @@ async function appendRepair(
   update: Uint8Array,
 ): Promise<void> {
   const { householdId, docId, seq } = record
-  const checked = await checkDocumentChange({
-    principal: { permissions: [...REPAIR_PERMISSIONS], memberId: null, kind: 'device' },
-    update,
-    lookupOrigins: (ids) => lookupOriginRanges(deps.db, householdId, { docId }, ids),
-    lookupExisting: (ids) => Promise.resolve(ids.map(() => false)),
-  })
-  if (!checked.ok) {
-    deps.writeLog({ level: 'error', householdId, docId, seq, code: checked.reason })
-    return
-  }
   const at = deps.clock.now()
-  const repairSeq = await appendDocumentUpdate(deps.db, householdId, {
+  const appended = await appendCheckedUpdate(deps.db, householdId, {
     docId,
     update,
+    principal: { permissions: [...REPAIR_PERMISSIONS], memberId: null, kind: 'device' },
     by: null,
     clientId: REPAIR_CLIENT_ID,
     at,
-    newRanges: checked.newRanges,
   })
+  if (!appended.ok) {
+    deps.writeLog({ level: 'error', householdId, docId, seq, code: appended.reason })
+    return
+  }
+  const repairSeq = appended.seq
   await deps
     .publishDocUpdate({
       householdId,

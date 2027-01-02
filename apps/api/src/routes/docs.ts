@@ -3,19 +3,12 @@ import {
   AppendUpdateRequestSchema,
   DOCUMENT_UPDATES_PER_MINUTE,
   MAX_UPDATE_BYTES,
-  checkDocumentChange,
   type AppendUpdateResponse,
   type Clock,
-  type OriginRange,
   type Permission,
   type Session,
 } from '@family-hub/core'
-import {
-  appendDocumentUpdate,
-  enforceRateLimit,
-  lookupOriginRanges,
-  type DbContext,
-} from '@family-hub/db'
+import { appendCheckedUpdate, enforceRateLimit, type DbContext } from '@family-hub/db'
 import { Hono, type Context } from 'hono'
 import { routePath } from 'hono/route'
 import type { AppEnv } from '../app-env'
@@ -73,11 +66,6 @@ async function readUpdate(c: Context<AppEnv>): Promise<Uint8Array> {
   return new Uint8Array(bytes)
 }
 
-function rangesMatchDocument(kind: DocumentKind, ranges: OriginRange[]): boolean {
-  const prefix = kind === 'calendar' ? 'evt_' : 'itm_'
-  return ranges.every((range) => range.eventId.startsWith(prefix))
-}
-
 async function publish(
   dependencies: DocsDependencies,
   c: Context<AppEnv>,
@@ -123,28 +111,19 @@ export function docsRoutes(dependencies: DocsDependencies): Hono<AppEnv> {
       now,
       limit: DOCUMENT_UPDATES_PER_MINUTE,
     })
-    const checked = await checkDocumentChange({
-      principal: { permissions: session.permissions, memberId: session.memberId, kind: 'member' },
-      update,
-      lookupOrigins: (ids) =>
-        lookupOriginRanges(dependencies.dbContext, householdId, { docId }, ids),
-      lookupExisting: (ids) => Promise.resolve(ids.map(() => false)),
-    })
-    if (!checked.ok) {
-      throw new AppError('DOCUMENT_UPDATE_REJECTED', { reason: checked.reason })
-    }
-    if (!rangesMatchDocument(kind, checked.newRanges)) {
-      throw new AppError('DOCUMENT_UPDATE_REJECTED', { reason: 'invalid_document' })
-    }
     const clientId = c.req.header('X-Client-Id') ?? ''
-    const seq = await appendDocumentUpdate(dependencies.dbContext, householdId, {
+    const appended = await appendCheckedUpdate(dependencies.dbContext, householdId, {
       docId,
       update,
+      principal: { permissions: session.permissions, memberId: session.memberId, kind: 'member' },
       by: session.memberId,
       clientId,
       at: now,
-      newRanges: checked.newRanges,
     })
+    if (!appended.ok) {
+      throw new AppError('DOCUMENT_UPDATE_REJECTED', { reason: appended.reason })
+    }
+    const seq = appended.seq
     await publish(dependencies, c, {
       householdId,
       docId,

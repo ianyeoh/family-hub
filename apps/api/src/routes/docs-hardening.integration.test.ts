@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { seedTwoHouseholds } from '../isolation/two-households'
 import { createTestDb } from '../testing/create-test-db'
 import { changeUpdate, eventCreate, toBase64 } from '../testing/document-updates'
+import { newId } from '../testing/new-id'
 import { CLIENT_ID, createTestApp } from '../testing/test-app'
 import type { PublishDocUpdate } from '../realtime/doc-update-message'
 
@@ -15,7 +16,7 @@ async function postWith(publishDocUpdate: PublishDocUpdate): Promise<{
   codes: unknown[]
 }> {
   const { app, logs } = createTestApp(db, { publishDocUpdate })
-  const { update } = changeUpdate('cal', adult, eventCreate())
+  const { update } = changeUpdate('cal', adult, eventCreate(newId('evt')))
   const response = await app.request('/api/docs/cal/updates', {
     method: 'POST',
     headers: {

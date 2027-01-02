@@ -130,12 +130,14 @@ describe('C1 document append API rejections', () => {
 
   it('returns 429 RATE_LIMITED on the 121st update in one minute', async () => {
     const household = await seedHousehold(db, 'rate-adult')
-    const { update } = changeUpdate('cal', household.memberIds.adult ?? '', eventCreate())
-    const body = { update: toBase64(update) }
+    const member = household.memberIds.adult ?? ''
     const statuses: number[] = []
 
     for (let count = 0; count < 121; count += 1) {
-      statuses.push((await post('cal', household.tokens.adult, body)).status)
+      const { update } = changeUpdate('cal', member, eventCreate(newId('evt')))
+      statuses.push(
+        (await post('cal', household.tokens.adult, { update: toBase64(update) })).status,
+      )
     }
 
     expect(statuses.slice(0, 120).every((status) => status === 200)).toBe(true)

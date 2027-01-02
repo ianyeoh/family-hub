@@ -2,6 +2,7 @@ import {
   createSharedDocument,
   type DocumentChange,
   type SharedDocument,
+  toEventId,
   toMemberId,
 } from '@family-hub/core'
 import { buildCalendarEvent, buildListItem } from '@family-hub/core/testing'
@@ -46,8 +47,11 @@ export function changeUpdate(
   return { update: document.applyLocalChange(change), document }
 }
 
-export function eventCreate(): DocumentChange {
-  return { kind: 'event.create', event: buildCalendarEvent() }
+export function eventCreate(id?: string): DocumentChange {
+  return {
+    kind: 'event.create',
+    event: buildCalendarEvent(id === undefined ? {} : { id: toEventId(id) }),
+  }
 }
 
 export function itemCreate(): DocumentChange {

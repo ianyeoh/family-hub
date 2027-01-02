@@ -28,6 +28,7 @@ export interface AppendDocumentUpdateInput {
   clientId: string
   at: string
   newRanges: OriginRange[]
+  expectedSeq?: number
 }
 
 type TransactItems = NonNullable<
@@ -142,12 +143,18 @@ function plan(
   return { items, listCheckIndex: items.length - 1, rangeIndexes }
 }
 
-function isRetryable(error: unknown, { listCheckIndex, rangeIndexes }: Plan): boolean {
+function isRetryable(
+  error: unknown,
+  { listCheckIndex, rangeIndexes }: Plan,
+  expectedSeq: number | undefined,
+): boolean {
   if (!(error instanceof TransactionCanceledException)) throw error
   const codes = (error.CancellationReasons ?? []).map((reason) => reason.Code)
   if (listCheckIndex !== null && codes[listCheckIndex] === 'ConditionalCheckFailed') {
     throw new AppError('NOT_FOUND')
   }
+  const stale = codes[0] === 'ConditionalCheckFailed' || codes[1] === 'ConditionalCheckFailed'
+  if (expectedSeq !== undefined && stale) throw new AppError('CONFLICT')
   if (rangeIndexes.some((index) => codes[index] === 'ConditionalCheckFailed')) {
     throw new AppError('DOCUMENT_UPDATE_REJECTED', { reason: 'range_taken' })
   }
@@ -165,14 +172,15 @@ export async function appendDocumentUpdate(
   input: AppendDocumentUpdateInput,
 ): Promise<number> {
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
-    const seq = (await getDocumentMeta(ctx, householdId, input.docId))?.seq ?? 0
+    const seq =
+      input.expectedSeq ?? (await getDocumentMeta(ctx, householdId, input.docId))?.seq ?? 0
     const ranges = await selectRangesToStore(ctx, householdId, input.docId, input.newRanges)
     const appendPlan = plan(ctx, householdId, input, seq, ranges)
     try {
       await ctx.client.send(new TransactWriteCommand({ TransactItems: appendPlan.items }))
       return seq + 1
     } catch (error) {
-      if (!isRetryable(error, appendPlan)) throw error
+      if (!isRetryable(error, appendPlan, input.expectedSeq)) throw error
       await pause(attempt)
     }
   }
