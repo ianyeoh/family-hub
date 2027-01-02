@@ -15,7 +15,7 @@ import {
   ViewerProtocolPolicy,
 } from 'aws-cdk-lib/aws-cloudfront'
 import { HttpOrigin, S3BucketOrigin } from 'aws-cdk-lib/aws-cloudfront-origins'
-import type { IUserPoolClient } from 'aws-cdk-lib/aws-cognito'
+import type { IUserPool, IUserPoolClient } from 'aws-cdk-lib/aws-cognito'
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs'
 import { BlockPublicAccess, Bucket, BucketEncryption } from 'aws-cdk-lib/aws-s3'
 import { BucketDeployment, CacheControl, Source } from 'aws-cdk-lib/aws-s3-deployment'
@@ -28,6 +28,7 @@ export interface WebStackProps extends StackProps, RealtimeHosts {
   stage: StageName
   config: StageConfig
   apiEndpoint: string
+  userPool: IUserPool
   userPoolClient: IUserPoolClient
 }
 
@@ -37,8 +38,15 @@ const DEFAULT_DOMAIN_REASON =
 export class WebStack extends Stack {
   constructor(scope: Construct, id: string, props: WebStackProps) {
     super(scope, id, props)
-    const { stage, config, apiEndpoint, userPoolClient, realtimeHttpHost, realtimeRealtimeHost } =
-      props
+    const {
+      stage,
+      config,
+      apiEndpoint,
+      userPool,
+      userPoolClient,
+      realtimeHttpHost,
+      realtimeRealtimeHost,
+    } = props
 
     const bucket = this.createBucket()
     const distribution = this.createDistribution(bucket, apiEndpoint, {
@@ -46,7 +54,15 @@ export class WebStack extends Stack {
       realtimeRealtimeHost,
     })
     this.suppressDefaultDomainFindings(bucket, distribution)
-    this.writeRuntimeConfig({ stage, config, userPoolClient, bucket, distribution })
+    this.writeRuntimeConfig({
+      stage,
+      config,
+      userPool,
+      userPoolClient,
+      bucket,
+      distribution,
+      hosts: { realtimeHttpHost, realtimeRealtimeHost },
+    })
 
     new CfnOutput(this, 'WebOrigin', { value: `https://${distribution.distributionDomainName}` })
     new CfnOutput(this, 'WebBucketName', { value: bucket.bucketName })
@@ -103,21 +119,24 @@ export class WebStack extends Stack {
   private writeRuntimeConfig(options: {
     stage: StageName
     config: StageConfig
+    userPool: IUserPool
     userPoolClient: IUserPoolClient
     bucket: Bucket
     distribution: Distribution
+    hosts: RealtimeHosts
   }): void {
-    const { stage, config, userPoolClient, bucket, distribution } = options
+    const { stage, config, userPool, userPoolClient, bucket, distribution, hosts } = options
     const deployment = new BucketDeployment(this, 'RuntimeConfig', {
       destinationBucket: bucket,
       sources: [
         Source.jsonData('config.json', {
           stage,
           apiBaseUrl: '',
-          realtimeHttpHost: '',
-          realtimeRealtimeHost: '',
+          realtimeHttpHost: hosts.realtimeHttpHost,
+          realtimeRealtimeHost: hosts.realtimeRealtimeHost,
           region: config.region,
           cognitoDomain: '',
+          cognitoUserPoolId: userPool.userPoolId,
           cognitoClientId: userPoolClient.userPoolClientId,
           vapidPublicKey: '',
           signInProviders: [...config.signInProviders],

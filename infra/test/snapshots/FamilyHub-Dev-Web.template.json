@@ -495,11 +495,20 @@
           "cdk-hnb659fds-assets-072583796945-us-east-1"
         ],
         "SourceObjectKeys": [
-          "ec89e8ec64752a6bf737440d7298814c7ca38607240e3d3c6ef6434688281a20.zip"
+          "5f0150664c4b9012355bdc2386f6f0da3be0996c057f4ad15b91d3a184abd204.zip"
         ],
         "SourceMarkers": [
           {
             "<<marker:0xbaba:0>>": {
+              "Fn::ImportValue": "FamilyHub-Dev-Realtime:ExportsOutputFnGetAttEventApiE141E6C0DnsHttp69EA43D9"
+            },
+            "<<marker:0xbaba:1>>": {
+              "Fn::ImportValue": "FamilyHub-Dev-Realtime:ExportsOutputFnGetAttEventApiE141E6C0DnsRealtimeB7906D53"
+            },
+            "<<marker:0xbaba:2>>": {
+              "Fn::ImportValue": "FamilyHub-Dev-Auth:ExportsOutputRefUserPool6BA7E5F296FD7236"
+            },
+            "<<marker:0xbaba:3>>": {
               "Fn::ImportValue": "FamilyHub-Dev-Auth:ExportsOutputRefUserPoolWebClient4C9370B02E2C9FF9"
             }
           }
