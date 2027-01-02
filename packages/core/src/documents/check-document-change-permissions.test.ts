@@ -10,8 +10,9 @@ import {
   eventId,
   itemId,
   nobody,
+  principal,
 } from '../testing/check-fixtures'
-import { LIST_DOC_ID, MEMBER_A, deliver, openCopy } from '../testing/document-copies'
+import { LIST_DOC_ID, MEMBER_A, MEMBER_B, deliver, openCopy } from '../testing/document-copies'
 import type { OriginRange } from './check-document-change'
 import type { SharedDocument } from './shared-document'
 
@@ -87,4 +88,27 @@ describe('checkDocumentChange permissions', () => {
 
     expect(result).toEqual({ ok: false, reason: 'not_permitted' })
   })
+
+  it.each([
+    ['a title edit', { title: 'x' }],
+    ['a re-assignment', { memberId: MEMBER_B }],
+  ])(
+    'refuses %s from a principal that holds every event permission but edit',
+    async (_, fields) => {
+      const doc = openCopy('cal', 'cli_a', MEMBER_A)
+      const ranges = await create(doc, admin, { kind: 'event.create', event: buildCalendarEvent() })
+      const noEdit = principal(
+        admin.permissions.filter((permission) => permission !== 'event:edit'),
+        MEMBER_A,
+      )
+
+      const result = await check(
+        noEdit,
+        doc.applyLocalChange({ kind: 'event.edit', eventId, fields }),
+        ranges,
+      )
+
+      expect(result).toEqual({ ok: false, reason: 'not_permitted' })
+    },
+  )
 })
