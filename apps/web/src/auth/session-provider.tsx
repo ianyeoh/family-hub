@@ -1,6 +1,7 @@
 import type { ApiClient, SessionResponse } from '@family-hub/api-client'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { toAuthFailure } from './auth-failure'
+import type { LocalDataOwner } from '../documents/family-hub-database'
 import { fetchSession, type FetchedSession } from './fetch-session'
 import { forgetSession, recallSession, rememberSession } from './session-cache'
 import type { TokenStore } from './token-store'
@@ -15,6 +16,7 @@ export type SessionProviderProps = {
   tokens: TokenStore
   api: ApiClient
   clearLocalData: () => Promise<void>
+  claimLocalData?: ((owner: LocalDataOwner) => Promise<void>) | undefined
   children: ReactNode
 }
 
@@ -35,6 +37,7 @@ export function SessionProvider({
   tokens,
   api,
   clearLocalData,
+  claimLocalData,
   children,
 }: SessionProviderProps): React.JSX.Element {
   const [state, setState] = useState<SessionState>({ status: 'loading' })
@@ -42,8 +45,33 @@ export function SessionProvider({
   const endSession = useCallback(async (): Promise<void> => {
     forgetSession()
     await tokens.signOut()
-    await clearLocalData().catch(() => undefined)
+    await clearLocalData()
   }, [tokens, clearLocalData])
+
+  const finishSession = useCallback(
+    async (notice: 'sessionEnded' | null): Promise<void> => {
+      try {
+        await endSession()
+      } finally {
+        setState({ status: 'signedOut', notice })
+      }
+    },
+    [endSession],
+  )
+
+  const claimOwner = useCallback(
+    async (session: SessionResponse): Promise<boolean> => {
+      const { householdId, memberId } = session
+      if (!claimLocalData || householdId === null || memberId === null) return true
+      try {
+        await claimLocalData({ householdId, memberId })
+        return true
+      } catch {
+        return false
+      }
+    },
+    [claimLocalData],
+  )
 
   const load = useCallback(async (): Promise<void> => {
     const fetched = await fetchSession(api, tokens)
@@ -54,6 +82,10 @@ export function SessionProvider({
     const recalled = recallOffline(fetched, user)
     const session = fetched.outcome === 'ready' ? fetched.session : recalled
     if (session !== null) {
+      if (!(await claimOwner(session))) {
+        setState({ status: 'error' })
+        return
+      }
       setState({ status: 'ready', session, username: user.username })
       return
     }
@@ -61,9 +93,8 @@ export function SessionProvider({
       setState({ status: 'error' })
       return
     }
-    await endSession()
-    setState({ status: 'signedOut', notice: 'sessionEnded' })
-  }, [api, tokens, endSession])
+    await finishSession('sessionEnded')
+  }, [api, tokens, finishSession, claimOwner])
 
   useEffect(() => {
     let isCurrent = true
@@ -73,8 +104,7 @@ export function SessionProvider({
       if (restored === 'none') {
         setState({ status: 'signedOut', notice: null })
       } else if (restored === 'ended') {
-        await endSession()
-        setState({ status: 'signedOut', notice: 'sessionEnded' })
+        await finishSession('sessionEnded')
       } else {
         await load()
       }
@@ -83,7 +113,7 @@ export function SessionProvider({
     return (): void => {
       isCurrent = false
     }
-  }, [tokens, load, endSession])
+  }, [tokens, load, finishSession])
 
   const finishSignIn = useCallback(async (): Promise<SignInResult> => {
     forgetSession()
@@ -121,9 +151,8 @@ export function SessionProvider({
   }, [load])
 
   const signOut = useCallback(async (): Promise<void> => {
-    await endSession()
-    setState({ status: 'signedOut', notice: null })
-  }, [endSession])
+    await finishSession(null)
+  }, [finishSession])
 
   const value = useMemo<SessionContextValue>(
     () => ({
