@@ -1,5 +1,6 @@
 import { t } from '@family-hub/core'
 import { Button, MemberColourPicker, Spinner } from '@family-hub/ui'
+import { ChevronDown, House } from 'lucide-react'
 import { useState } from 'react'
 import { useOnline } from '../../auth/use-online'
 import { useSession } from '../../auth/use-session'
@@ -41,7 +42,7 @@ export function CreateHouseholdScreen(): React.JSX.Element {
   }
 
   return (
-    <AuthCard>
+    <AuthCard top>
       <StepBar />
       <h1 className="auth-heading">{t('household.createHeading')}</h1>
       {online ? null : (
@@ -89,20 +90,23 @@ export function CreateHouseholdScreen(): React.JSX.Element {
           <label htmlFor="household-tz" className="field-label">
             {t('household.timeZone')}
           </label>
-          <select
-            id="household-tz"
-            className="field-select"
-            value={homeTz}
-            onChange={(event) => {
-              setHomeTz(event.target.value)
-            }}
-          >
-            {listTimeZones(device).map((zone) => (
-              <option key={zone} value={zone}>
-                {zone}
-              </option>
-            ))}
-          </select>
+          <div className="field-control">
+            <select
+              id="household-tz"
+              className="field-select"
+              value={homeTz}
+              onChange={(event) => {
+                setHomeTz(event.target.value)
+              }}
+            >
+              {listTimeZones(device).map((zone) => (
+                <option key={zone} value={zone}>
+                  {zone}
+                </option>
+              ))}
+            </select>
+            <ChevronDown aria-hidden="true" className="field-select-icon" />
+          </div>
         </div>
         <div className="field">
           <span className="field-label">{t('household.colour')}</span>
@@ -110,7 +114,7 @@ export function CreateHouseholdScreen(): React.JSX.Element {
         </div>
         <div className="form-actions">
           <Button type="submit" aria-disabled={blocked} data-busy={creating}>
-            {creating ? <Spinner /> : null}
+            {creating ? <Spinner /> : <House aria-hidden="true" />}
             {t('household.create')}
           </Button>
         </div>

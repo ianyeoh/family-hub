@@ -1,6 +1,6 @@
 import type { Page, Route } from '@playwright/test'
 
-export type CreateOutcome = 'ok' | 'forbidden' | 'failed'
+export type CreateOutcome = 'ok' | 'forbidden' | 'failed' | 'hang'
 
 export type FakeSessionShape = {
   userId: string
@@ -108,6 +108,7 @@ export function createFakeHousehold(
           })
         }
         fake.createRequests.push(route.request().postDataJSON())
+        if (outcome === 'hang') return new Promise<void>(() => undefined)
         if (outcome === 'forbidden') return route.fulfill(fail(403, 'FORBIDDEN'))
         if (outcome === 'failed') return route.fulfill(fail(500, 'INTERNAL'))
         if (session.householdId !== null) return route.fulfill(fail(409, 'HOUSEHOLD_EXISTS'))

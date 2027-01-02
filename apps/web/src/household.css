@@ -32,7 +32,29 @@
   background: var(--accent);
 }
 
+.auth-page[data-top='true'] {
+  padding-top: var(--space-4);
+}
+
+@media (min-width: 700px) {
+  .auth-page[data-top='true'] {
+    padding-top: var(--space-5);
+  }
+}
+
+.field-select-icon {
+  position: absolute;
+  right: var(--space-3);
+  top: 50%;
+  width: var(--icon-m);
+  height: var(--icon-m);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
 .field-select {
+  appearance: none;
+  padding-right: calc(var(--icon-m) + var(--space-5));
   box-sizing: border-box;
   width: 100%;
   min-height: var(--target);
