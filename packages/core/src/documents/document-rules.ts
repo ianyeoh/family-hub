@@ -33,7 +33,6 @@ export interface ChangedValue {
   entityCreated: boolean
   marksDeleted: boolean
   undeletes: boolean
-  reassigns: boolean
 }
 
 export interface DeleteRange {
@@ -94,11 +93,6 @@ const deleteSetRule: DocumentRule = ({ deleteSet, writtenOrigins }) => {
   return covered ? null : 'delete_not_allowed'
 }
 
-const reassignRule: DocumentRule = ({ principal, values }) =>
-  values.some((value) => value.reassigns) && !holds(principal, 'event:edit')
-    ? 'not_permitted'
-    : null
-
 const repeatedDeleteFlagRule: DocumentRule = ({ values }) => {
   const seen = new Set<string>()
   for (const value of values) {
@@ -130,7 +124,6 @@ export const DOCUMENT_RULES: DocumentRule[] = [
   deleteSetRule,
   repeatedDeleteFlagRule,
   undeleteRule,
-  reassignRule,
   createOverExistingRule,
   calendarRule,
   listRule,

@@ -6,6 +6,8 @@ All documentation lives here. Add every new document to this list in the same ch
 |---|---|
 | `steering/` | The agent ground rules. The single source of truth. Index in `steering/README.md` |
 | `adr/` | One short record per decision. Rules and index in `adr/README.md` |
+| `adr/0028-calendar-follows-apple-calendar.md` | The calendar decisions: Apple Calendar behaviour, each deviation, what is skipped and the MCP rule |
+| `adr/0029-two-roles.md` | The two roles and the end of the event ownership rule of ADR 0017 |
 | `contracts/CONTRACTS.md` | The shared names, shapes, routes, keys and resource names that every issue follows |
 | `spikes/` | Result notes of the spikes, one file per spike. See [spikes](spikes/) |
 | `spikes/FH-26-compare-yjs-loro-scripted-clients.md` | Result of the Yjs and Loro comparison on scripted clients |
@@ -44,4 +46,5 @@ All documentation lives here. Add every new document to this list in the same ch
 | `operations/founding-invite.md` | How an operator creates the invite for the first household |
 | `operations/restore-drill.md` | How to run the DynamoDB point-in-time restore drill, what a failure means and the results table |
 | `operations/create-latency.md` | How document create latency is measured, the laptop figures, the open Lambda run and the switch to markers |
+| `operations/mcp.md` | How requests to the MCP and OAuth routes are authorised and what the authorizer costs |
 | `operations/palisade.md` | The Palisade slats that can touch this project and what the project does about each |

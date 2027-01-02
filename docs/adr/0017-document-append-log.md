@@ -1,6 +1,6 @@
 # 0017. Store shared documents as an append log with an ID index
 
-Status: proposed
+Status: proposed. Superseded in part by ADR 0029: ownership rule
 Date: 2026-12-31
 Decided by: the repository owner
 

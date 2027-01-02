@@ -69,7 +69,6 @@ function changedValues(resolved: Map<Y.Item, Resolved>): ChangedValue[] {
       ...value,
       marksDeleted: flag.marks,
       undeletes: flag.undoes,
-      reassigns: isReassignment(item, value),
     }
   })
 }
