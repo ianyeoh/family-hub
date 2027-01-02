@@ -52,12 +52,10 @@ async function writeRanges(
   await inGroups(batches, (batch) => writeBatch(ctx, batch))
 }
 
-export async function rebuildDocumentIndex(
+export async function readStoredIndex(
   ctx: DbContext,
   target: { householdId: string; docId: string },
-  state: Uint8Array,
-  ttl: number,
-): Promise<IndexRebuild> {
+): Promise<StoredIndex> {
   const prefix = originRangePrefix(target.householdId, target.docId)
   const stored = await queryAll(ctx, {
     KeyConditionExpression: 'pk = :pk AND begins_with(sk, :prefix)',
@@ -69,6 +67,16 @@ export async function rebuildDocumentIndex(
   })
   const current: StoredIndex = new Map()
   for (const item of stored) current.set(String(item['sk']), { item, range: mapOriginRange(item) })
+  return current
+}
+
+export async function rebuildDocumentIndex(
+  ctx: DbContext,
+  target: { householdId: string; docId: string },
+  state: Uint8Array,
+  ttl: number,
+  current: StoredIndex,
+): Promise<IndexRebuild> {
   const live = buildLiveRanges(
     state,
     [...current.values()].map((entry) => entry.range),
@@ -81,7 +89,9 @@ export async function rebuildDocumentIndex(
       item['ttl'] === undefined &&
       range.clock + range.length <= (known.get(range.client) ?? 0),
   )
-  await writeRanges(ctx, target, toWrite)
-  await inGroups(replaced, ([, { item }]) => setItemTtl(ctx, item, ttl))
+  await Promise.all([
+    writeRanges(ctx, target, toWrite),
+    inGroups(replaced, ([, { item }]) => setItemTtl(ctx, item, ttl)),
+  ])
   return { rangesWritten: toWrite.length, rangesExpired: replaced.length }
 }
