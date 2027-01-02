@@ -1,5 +1,5 @@
-import { toEventId } from '@family-hub/core'
-import { buildCalendarEvent } from '@family-hub/core/testing'
+import { toEventId, toListItemId } from '@family-hub/core'
+import { buildCalendarEvent, buildListItem } from '@family-hub/core/testing'
 import { describe, expect, it } from 'vitest'
 import { seedTwoHouseholds } from '../isolation/two-households'
 import { createTestDb } from '../testing/create-test-db'
@@ -89,5 +89,49 @@ describe('C3 create over an existing id', () => {
     })
 
     expect((await send(world.a.tokens.adult, edit)).status).toBe(200)
+  })
+
+  describe('on a list', () => {
+    const listId = world.a.listId
+
+    function itemCreateOf(id: string): Uint8Array {
+      const item = buildListItem({ id: toListItemId(id) })
+      return changeUpdate(listId, adultMember, { kind: 'item.create', item }).update
+    }
+
+    function sendItem(update: Uint8Array): Promise<Response> {
+      return postDoc(app, listId, world.a.tokens.adult, { update: toBase64(update) })
+    }
+
+    it('refuses a second create of the same item id and stores nothing', async () => {
+      const id = newId('itm')
+      expect((await sendItem(itemCreateOf(id))).status).toBe(200)
+      const before = await seqOf(db, world.a.householdId, listId)
+
+      const response = await sendItem(itemCreateOf(id))
+
+      expect(response.status).toBe(422)
+      expect(await errorOf(response)).toEqual({
+        code: 'DOCUMENT_UPDATE_REJECTED',
+        details: { reason: 'not_permitted' },
+      })
+      expect(await seqOf(db, world.a.householdId, listId)).toBe(before)
+    })
+
+    it('refuses a create over the id of a deleted item', async () => {
+      const id = newId('itm')
+      const item = buildListItem({ id: toListItemId(id) })
+      const created = changeUpdate(listId, adultMember, { kind: 'item.create', item })
+      await sendItem(created.update)
+      const removal = created.document.applyLocalChange({
+        kind: 'item.delete',
+        itemId: toListItemId(id),
+      })
+      expect((await sendItem(removal)).status).toBe(200)
+
+      const response = await sendItem(itemCreateOf(id))
+
+      expect(response.status).toBe(422)
+    })
   })
 })

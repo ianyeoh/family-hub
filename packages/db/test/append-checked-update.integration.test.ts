@@ -6,7 +6,7 @@ import {
   type DocumentPrincipal,
 } from '@family-hub/core'
 import { buildCalendarEvent } from '@family-hub/core/testing'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { appendCheckedUpdate, loadDocumentState } from '../src/index'
 import { BY, CLIENT, NOW } from './document-fixtures'
 import { observeWrites } from './observe-writes'
@@ -36,6 +36,25 @@ function checkedInput(update: Uint8Array): Parameters<typeof appendCheckedUpdate
 }
 
 describe('D4 checked append of a create', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('pauses with jitter before it retries a create that raced another append', async () => {
+    const householdId = newHouseholdId()
+    const racing = createUpdate(ids.newId('evt'))
+    const mine = createUpdate(ids.newId('evt'))
+    const { observed: wrapped } = observeWrites(ctx, async (write) => {
+      if (write === 1) await appendCheckedUpdate(ctx, householdId, checkedInput(racing))
+    })
+    vi.spyOn(Math, 'random').mockReturnValue(0.5)
+    const pauses = vi.spyOn(globalThis, 'setTimeout')
+
+    await appendCheckedUpdate(wrapped, householdId, checkedInput(mine))
+
+    expect(pauses.mock.calls.map(([, delayMs]) => delayMs)).toContain(25)
+  })
+
   it('refuses a create whose id another create stored between the check and the write', async () => {
     const householdId = newHouseholdId()
     const eventId = ids.newId('evt')
