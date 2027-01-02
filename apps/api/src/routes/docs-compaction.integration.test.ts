@@ -1,6 +1,7 @@
+import { gzipSync } from 'node:zlib'
 import { PutCommand } from '@aws-sdk/lib-dynamodb'
 import { SCHEMA_VERSION, type JobMessage } from '@family-hub/core'
-import { documentKey, type DbContext } from '@family-hub/db'
+import { documentKey, snapshotChunkKey, type DbContext } from '@family-hub/db'
 import { describe, expect, it } from 'vitest'
 import { seedHousehold } from '../isolation/two-households'
 import { createTestDb } from '../testing/create-test-db'
@@ -25,6 +26,22 @@ async function seedSeq(
   seq: number,
   snapshotSeq = 0,
 ): Promise<void> {
+  if (snapshotSeq > 0) {
+    await db.client.send(
+      new PutCommand({
+        TableName: db.tableName,
+        Item: {
+          ...snapshotChunkKey({ householdId, docId: 'cal', snapshotSeq, chunk: 0 }),
+          entity: 'docSnapshot',
+          hhId: householdId,
+          docId: 'cal',
+          snapshotSeq,
+          chunk: 0,
+          data: new Uint8Array(gzipSync(new Uint8Array(0))),
+        },
+      }),
+    )
+  }
   await db.client.send(
     new PutCommand({
       TableName: db.tableName,

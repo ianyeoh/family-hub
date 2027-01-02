@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 import { buildCalendarEvent } from '../testing/build-calendar-event'
 import { buildListItem } from '../testing/build-list-item'
 import { LIST_DOC_ID, openCopy } from '../testing/document-copies'
-import { removeFieldUpdate } from './removal-update'
-import { describeDocumentChanges } from './describe-document-changes'
+import { removeEntityUpdate, removeFieldUpdate } from './removal-update'
+import { describeDocumentChanges, type FieldChange } from './describe-document-changes'
+
+function oldText(change: FieldChange | undefined): string {
+  if (typeof change?.oldValue !== 'string') throw new Error('expected a text oldValue')
+  return change.oldValue
+}
+
+function parsedObject(text: string): Record<string, unknown> {
+  return z.record(z.string(), z.unknown()).parse(JSON.parse(text))
+}
 
 const event = buildCalendarEvent({ title: 'Swimming', location: 'Pool' })
 const item = buildListItem({ notes: 'Wholemeal', done: true })
@@ -84,5 +94,72 @@ describe('F78 describeDocumentChanges removals', () => {
     const update = removeFieldUpdate(before, 'events', event.id, 'createdAt')
 
     expect(describeDocumentChanges({ before, update })).toEqual([])
+  })
+
+  it('reports an event removed from the document with its last values', () => {
+    const { before } = shared()
+    const update = removeEntityUpdate(before, 'events', event.id)
+
+    const [change, ...rest] = describeDocumentChanges({ before, update })
+
+    expect(rest).toEqual([])
+    expect(change).toMatchObject({ entityId: event.id, field: 'removed', newValue: null })
+    expect(change?.oldValue).toContain('Swimming')
+    expect(change?.oldValue).toContain('Pool')
+  })
+
+  it('reports a list item removed from the document with its last values', () => {
+    const { before } = sharedList()
+    const update = removeEntityUpdate(before, 'items', item.id)
+
+    const [change, ...rest] = describeDocumentChanges({ before, update })
+
+    expect(rest).toEqual([])
+    expect(change).toMatchObject({ entityId: item.id, field: 'removed', newValue: null })
+    expect(change?.oldValue).toContain('Wholemeal')
+  })
+
+  it('leaves bookkeeping fields out of a removed entity', () => {
+    const { before } = sharedList()
+    const update = removeEntityUpdate(before, 'items', item.id)
+
+    const [change] = describeDocumentChanges({ before, update })
+    const kept = parsedObject(oldText(change))
+
+    for (const field of ['id', 'createdAt', 'createdBy', 'lastChangedAt', 'lastChangedBy']) {
+      expect(kept).not.toHaveProperty(field)
+    }
+    expect(kept).toMatchObject({ title: item.title })
+  })
+})
+
+function removedWithNotes(length: number): string {
+  const long = buildListItem({ notes: 'x'.repeat(length) })
+  const author = openCopy(LIST_DOC_ID, 'cli_a')
+  const before = openCopy(LIST_DOC_ID, 'cli_b')
+  before.applyRemoteUpdate(author.applyLocalChange({ kind: 'item.create', item: long }))
+  const update = removeEntityUpdate(before, 'items', long.id)
+  return oldText(describeDocumentChanges({ before, update })[0])
+}
+
+describe('F78 describeDocumentChanges removal size', () => {
+  const fixedLength = removedWithNotes(0).length
+
+  it('keeps a removed entity whole when its values fit in 200 characters', () => {
+    const oldValue = removedWithNotes(200 - fixedLength)
+
+    expect(oldValue).toHaveLength(200)
+    expect(parsedObject(oldValue)).toMatchObject({ title: 'Milk' })
+  })
+
+  it('cuts a removed entity to 200 characters when its values are one over', () => {
+    const oldValue = removedWithNotes(201 - fixedLength)
+
+    expect(oldValue).toHaveLength(200)
+    expect(() => parsedObject(oldValue)).toThrow()
+  })
+
+  it('cuts a removed entity with very long notes to 200 characters', () => {
+    expect(removedWithNotes(5000)).toHaveLength(200)
   })
 })

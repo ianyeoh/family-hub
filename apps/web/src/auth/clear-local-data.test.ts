@@ -82,6 +82,35 @@ describe('FH-48 clear local data when the delete is blocked', () => {
     expect(await outcome).toBeInstanceOf(AppError)
   })
 
+  it('arms a single timeout for repeated blocked events and clears it on success', async () => {
+    vi.useFakeTimers()
+    let request: FakeRequest | undefined
+    vi.stubGlobal('indexedDB', {
+      databases: () => Promise.resolve([{ name: 'family-hub' }]),
+      deleteDatabase: (): FakeRequest => {
+        const created: FakeRequest = {
+          onsuccess: () => undefined,
+          onerror: () => undefined,
+          onblocked: () => undefined,
+          error: null,
+        }
+        request = created
+        return created
+      },
+    })
+    const done = clearLocalData()
+    await vi.advanceTimersByTimeAsync(0)
+
+    request?.onblocked()
+    await vi.advanceTimersByTimeAsync(3000)
+    request?.onblocked()
+    expect(vi.getTimerCount()).toBe(1)
+    request?.onsuccess()
+
+    await expect(done).resolves.toBeUndefined()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
   it('resolves when the delete succeeds after being blocked', async () => {
     const requests: FakeRequest[] = []
     vi.stubGlobal('indexedDB', {

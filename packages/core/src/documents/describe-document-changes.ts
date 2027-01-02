@@ -23,6 +23,7 @@ const IGNORED_FIELDS = new Set([
   'lastChangedBy',
   'deletedAt',
 ])
+const REMOVED_FIELD = 'removed'
 const EPOCH = new Date(0).toISOString()
 
 type Entity = Record<string, unknown>
@@ -73,6 +74,13 @@ function changesOf(entityId: string, before: Entity, after: Entity): FieldChange
     }))
 }
 
+function removalOf(entityId: string, last: Entity): FieldChange {
+  const kept = Object.fromEntries(
+    Object.entries(last).filter(([field]) => !IGNORED_FIELDS.has(field)),
+  )
+  return { entityId, field: REMOVED_FIELD, oldValue: cut(jsonOf(kept)), newValue: null }
+}
+
 function byEntityThenField(left: FieldChange, right: FieldChange): number {
   return left.entityId.localeCompare(right.entityId) || left.field.localeCompare(right.field)
 }
@@ -85,7 +93,12 @@ export function describeDocumentChanges(input: {
   const after = copyOf(before)
   after.applyRemoteUpdate(update)
   const previous = entitiesOf(before)
-  return [...entitiesOf(after)]
+  const current = entitiesOf(after)
+  const removals = [...previous]
+    .filter(([entityId]) => !current.has(entityId))
+    .map(([entityId, last]) => removalOf(entityId, last))
+  return [...current]
     .flatMap(([entityId, entity]) => changesOf(entityId, previous.get(entityId) ?? {}, entity))
+    .concat(removals)
     .sort(byEntityThenField)
 }

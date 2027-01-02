@@ -25,11 +25,17 @@ export { auditKey } from './keys/audit-key'
 export { listKey } from './keys/list-key'
 export { rateLimitKey } from './keys/rate-limit-key'
 export { originRangeKey } from './keys/origin-range-key'
+export { entityMarkerKey } from './keys/entity-marker-key'
 export { snapshotChunkKey, type SnapshotChunkAddress } from './keys/snapshot-chunk-key'
 export {
   appendDocumentUpdate,
   type AppendDocumentUpdateInput,
 } from './documents/append-document-update'
+export {
+  appendCheckedUpdate,
+  type CheckedAppendInput,
+  type CheckedAppendResult,
+} from './documents/append-checked-update'
 export { getDocumentMeta, type DocumentMeta } from './documents/document-meta'
 export {
   loadDocumentState,
