@@ -5,13 +5,14 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { AuthFailure } from '../../auth/auth-failure'
 import { SessionProvider } from '../../auth/session-provider'
 import { createFakeTokenStore, type FakeTokenStore } from '../../testing/fake-token-store'
+import { UNUSED_HOUSEHOLD_API } from '../../testing/render-app'
 import { SignedOutScreen } from '../signed-out/signed-out-screen'
 import { SettingsScreen } from './settings-screen'
 
 const SESSION = { userId: 'u1', householdId: null, memberId: null, role: null, permissions: [] }
 
 function mount(tokens: FakeTokenStore, cleared: string[] = []): void {
-  const api: ApiClient = { getSession: () => Promise.resolve(SESSION) }
+  const api: ApiClient = { ...UNUSED_HOUSEHOLD_API, getSession: () => Promise.resolve(SESSION) }
   const router = createMemoryRouter(
     [
       { path: '/settings', Component: SettingsScreen },

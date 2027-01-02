@@ -4,8 +4,10 @@ import { takeReturnRoute } from '../auth/return-route'
 import { useSession } from '../auth/use-session'
 import { LoadingScreen } from '../screens/session-error/loading-screen'
 import { SessionErrorScreen } from '../screens/session-error/session-error-screen'
-import { NoHouseholdScreen } from '../screens/no-household/no-household-screen'
+import { CreateHouseholdScreen } from '../screens/create-household/create-household-screen'
 import { SignInRoute } from '../screens/sign-in/sign-in-route'
+
+const JOIN_PATH = /^\/join\/[^/]+(\/(sign-in|create|profile))?\/?$/
 
 export function SessionGuard(): React.JSX.Element {
   const { state, retry } = useSession()
@@ -26,6 +28,7 @@ export function SessionGuard(): React.JSX.Element {
   if (state.status === 'error') {
     return <SessionErrorScreen onRetry={() => void retry()} />
   }
-  if (state.session.householdId === null) return <NoHouseholdScreen username={state.username} />
+  const isInviteStep = JOIN_PATH.test(location.pathname)
+  if (state.session.householdId === null && !isInviteStep) return <CreateHouseholdScreen />
   return <Outlet />
 }

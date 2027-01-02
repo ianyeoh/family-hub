@@ -1,5 +1,6 @@
 import type { ApiClient } from '@family-hub/api-client'
 import type { ReactNode } from 'react'
+import { ApiContext } from './api/api-context'
 import type { LocalDataOwner } from './documents/family-hub-database'
 import { SessionProvider } from './auth/session-provider'
 import type { TokenStore } from './auth/token-store'
@@ -25,14 +26,16 @@ export function AppProviders({
 }: AppProvidersProps): React.JSX.Element {
   return (
     <WebConfigContext.Provider value={config}>
-      <SessionProvider
-        tokens={tokens}
-        api={api}
-        clearLocalData={clearLocalData}
-        claimLocalData={claimLocalData}
-      >
-        {children}
-      </SessionProvider>
+      <ApiContext.Provider value={api}>
+        <SessionProvider
+          tokens={tokens}
+          api={api}
+          clearLocalData={clearLocalData}
+          claimLocalData={claimLocalData}
+        >
+          {children}
+        </SessionProvider>
+      </ApiContext.Provider>
     </WebConfigContext.Provider>
   )
 }

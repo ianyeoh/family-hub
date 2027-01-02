@@ -19,12 +19,12 @@ async function renderAt(path: string): Promise<void> {
 describe('F1 app shell', () => {
   afterEach(cleanup)
 
-  it('shows one h1 with the app name when the root route renders', async () => {
+  it('shows one h1 with the household name when the root route renders', async () => {
     await renderAt('/')
 
     const headings = screen.getAllByRole('heading', { level: 1 })
     expect(headings).toHaveLength(1)
-    expect(headings[0]?.textContent).toBe('Family Hub')
+    expect(headings[0]?.textContent).toBe('Smith home')
   })
 
   it('shows the Today and Settings links when the root route renders', async () => {
@@ -52,7 +52,7 @@ describe('FH-41 route guard', () => {
     expect(screen.getByRole('button', { name: 'Sign in again' })).toBeTruthy()
   })
 
-  it('shows Signed in as the username when the login has no household', async () => {
+  it('shows Create household when the login has no household', async () => {
     renderApp({
       routes: appRoutes,
       path: '/',
@@ -60,8 +60,8 @@ describe('FH-41 route guard', () => {
       session: { ...HOUSEHOLD_SESSION, householdId: null },
     })
 
-    expect(await screen.findByText('Signed in as mia')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Create household' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Today' })).toBeNull()
   })
 
   it('shows Could not load your account with Try again when the session cannot load', async () => {
@@ -89,7 +89,7 @@ describe('FH-41 route guard', () => {
     window.sessionStorage.setItem('family-hub.return-route', '//evil.example')
     renderApp({ routes: appRoutes, path: '/settings', tokens: signedInTokens() })
 
-    expect(await screen.findByRole('heading', { name: 'Family Hub' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Smith home' })).toBeTruthy()
   })
 
   it('stays on the opened route when a signed in app reloads', async () => {

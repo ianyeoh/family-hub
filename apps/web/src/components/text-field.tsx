@@ -9,6 +9,7 @@ export type TextFieldProps = {
   autoComplete: string
   error: string | null
   hint?: string
+  placeholder?: string
   type?: 'text' | 'password'
   trailing?: ReactNode
 }
@@ -20,6 +21,7 @@ export function TextField({
   autoComplete,
   error,
   hint,
+  placeholder,
   type = 'text',
   trailing = null,
 }: TextFieldProps): ReactElement {
@@ -36,6 +38,7 @@ export function TextField({
           id={id}
           type={type}
           value={value}
+          placeholder={placeholder}
           autoComplete={autoComplete}
           autoCapitalize="none"
           spellCheck={false}

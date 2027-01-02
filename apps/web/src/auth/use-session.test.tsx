@@ -2,6 +2,7 @@ import { ApiError, type ApiClient, type SessionResponse } from '@family-hub/api-
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createFakeTokenStore, type FakeTokenStore } from '../testing/fake-token-store'
+import { UNUSED_HOUSEHOLD_API } from '../testing/render-app'
 import { SessionProvider } from './session-provider'
 import { useSession, type SessionContextValue } from './use-session'
 
@@ -18,6 +19,7 @@ type SessionAnswer = SessionResponse | ApiError
 function fakeApi(answers: SessionAnswer[]): { api: ApiClient; calls: () => number } {
   let calls = 0
   const api: ApiClient = {
+    ...UNUSED_HOUSEHOLD_API,
     getSession: () => {
       const answer = answers[Math.min(calls, answers.length - 1)]
       calls += 1
