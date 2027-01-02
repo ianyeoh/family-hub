@@ -533,6 +533,15 @@ main{padding-bottom:calc(var(--tabbar-h) + var(--pad-page-y))}
 .rr.dn .t1{color:var(--ink-2);text-decoration:line-through}
 .undo{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);min-height:44px;padding:0 var(--space-3) 0 var(--space-4);border-radius:9999px;background:var(--ink);color:var(--surface);font-size:var(--fs-meta);font-weight:var(--fw-medium);flex:none}
 .undo b{font-weight:var(--fw-bold);color:var(--surface);min-height:44px;display:inline-flex;align-items:center;padding:0 var(--space-2)}
+.tickbox,.chk2,.chk{--rk:min(var(--check),32px)}
+.tickbox{width:var(--rk);height:var(--rk);margin-left:0;position:relative}
+.tickbox::after{content:"";position:absolute;inset:calc((var(--rk) - var(--target)) / 2) -8px}
+.chk2,.chk{width:var(--rk);height:var(--rk)}
+.chk2.f,.chk.f{outline:var(--ring-w) solid var(--accent);outline-offset:var(--ring-offset)}
+.bd2{padding:4px;margin:-4px}
+.t-list .more,.t-sched .more,.t-rem .more{padding-left:0;padding-right:0}
+.mo span.td{width:36px;height:36px;justify-self:center;align-self:center;border-radius:9999px}
+.t-clock .tb{padding-top:calc(var(--wp) + 6px)}
 </style>
 </head>
 <body class="sheetp">

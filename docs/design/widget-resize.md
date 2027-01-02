@@ -50,3 +50,5 @@ Drafts: `screens/U6/widget-<type>-resize.png` for schedule, next-up, people, due
 23. The Schedule timeline covers 12 am to 11 pm, scrolls, and opens at the current time. The all-day row stays fixed at the top.
 24. A whole-family event is one block across all lanes at its time, and an event for some people spans only those lanes. There is no footer banner at any size.
 25. The Schedule list shows time, title, a person chip with name in the person colour, a `Whole family` chip for household events, a Now line, the next event tinted and overlaps marked, at M and L.
+26. A list checkbox shows its full border and a visible focus ring, its box is at most 32 px, and its tap area is at least 44 px.
+27. Person chips drop to a wrapped title on a container narrower than 360 px and never truncate the time.

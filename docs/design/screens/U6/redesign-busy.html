@@ -162,6 +162,11 @@ main .col{gap:var(--gap-section)}
 @media (min-width:700px) and (max-width:1239px){:root{--gap-section:16px}.ev{min-height:56px}.plain{min-height:40px}.sum{min-height:56px}.dl .row{min-height:56px}}
 @media (min-width:1240px){.dots{width:auto;flex-wrap:nowrap}:root{--gap-section:24px}}
 @media (max-width:699px){.ev .tm{width:4.5rem}.ev .mt{flex-basis:100%;padding-left:calc(4.5rem + var(--space-3))}:root{--gap-section:16px}}
+.tickbox,.chk2,.chk{--rk:min(var(--check),32px)}
+.tickbox{width:var(--rk);height:var(--rk);margin-left:0;position:relative}
+.tickbox::after{content:"";position:absolute;inset:calc((var(--rk) - var(--target)) / 2) -8px}
+.chk2,.chk{width:var(--rk);height:var(--rk)}
+.chk2.f,.chk.f{outline:var(--ring-w) solid var(--accent);outline-offset:var(--ring-offset)}
 </style>
 </head>
 <body>
