@@ -928,6 +928,17 @@ Local and test only: `FH_DYNAMODB_ENDPOINT` (DynamoDB Local URL), `FH_TEST_TABLE
 
 Web: the build has no stage-specific variables. The app loads `/config.json` (a `RuntimeConfig`, section 6) at start. The Web stack writes it at deploy. The Vite dev server proxies `/api` to `FH_DEV_API_URL` and serves a local `config.json` from `apps/web/public/config.dev.json`.
 
+HTTP API routes (`infra/lib/api-stack.ts`; the keys are constants in `infra/config/mcp-routes.ts`, which the route throttles of #329 import). Every route is `ANY`, uses the `api` integration and the same Lambda authorizer, and none has `AuthorizationType` `NONE`:
+
+| Route key | Served by |
+|---|---|
+| `ANY /api/{proxy+}` | the REST API |
+| `ANY /mcp` | the MCP transport |
+| `ANY /oauth/authorize`, `ANY /oauth/token`, `ANY /oauth/revoke`, `ANY /oauth/register` | the OAuth endpoints, one route each so that a throttle can be set per path |
+| `ANY /.well-known/{proxy+}` | the discovery documents |
+
+A path other than `/api/*` reaches the Lambda only when `PUBLIC_ROUTES` in `packages/core` lists it. The authorizer refuses it otherwise. Each route has its own invoke permission, scoped to the API ARN and the route path.
+
 Reading config: each package has one `config` module that reads and validates its inputs once with Zod (`loadApiConfig`, `loadWebConfig`). No other file reads `process.env`.
 
 ## 14. Tests

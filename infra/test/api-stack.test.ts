@@ -63,7 +63,7 @@ describe('FH-37 api stack', () => {
   it('gives every route an authoriser', () => {
     const routes = resourcesOf(build().template, 'AWS::ApiGatewayV2::Route')
 
-    expect(routes).toHaveLength(1)
+    expect(routes).toHaveLength(7)
     for (const route of routes) {
       expect(route.properties.AuthorizationType).toBe('CUSTOM')
       expect(route.properties.AuthorizerId).toBeDefined()
@@ -71,7 +71,7 @@ describe('FH-37 api stack', () => {
     expect(JSON.stringify(build().template.toJSON())).not.toContain('"NONE"')
   })
 
-  it('routes ANY /api/{proxy+} and nothing else', () => {
+  it('routes ANY /api/{proxy+}', () => {
     build().template.hasResourceProperties('AWS::ApiGatewayV2::Route', {
       RouteKey: 'ANY /api/{proxy+}',
     })
@@ -145,8 +145,7 @@ describe('FH-37 api stack', () => {
     const principals = permissions.map((permission) => permission.properties.Principal).sort()
 
     expect(principals).toEqual([
-      'apigateway.amazonaws.com',
-      'apigateway.amazonaws.com',
+      ...Array<string>(8).fill('apigateway.amazonaws.com'),
       'events.amazonaws.com',
       'events.amazonaws.com',
     ])

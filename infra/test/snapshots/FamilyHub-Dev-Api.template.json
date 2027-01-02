@@ -2107,6 +2107,324 @@
         }
       }
     },
+    "HttpApiANYmcpApiIntegrationPermission2A601D99": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "ApiFunctionCE271BD4",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:072583796945:",
+              {
+                "Ref": "HttpApiF5A9A8A7"
+              },
+              "/*/*/mcp"
+            ]
+          ]
+        }
+      }
+    },
+    "HttpApiANYmcpEB02869A": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApiF5A9A8A7"
+        },
+        "AuthorizationType": "CUSTOM",
+        "AuthorizerId": {
+          "Ref": "HttpApiAuthorizerD4468D9A"
+        },
+        "RouteKey": "ANY /mcp",
+        "Target": {
+          "Fn::Join": [
+            "",
+            [
+              "integrations/",
+              {
+                "Ref": "HttpApiANYapiproxyApiIntegrationE4FFE0AC"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "HttpApiANYoauthauthorizeApiIntegrationPermission8389A769": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "ApiFunctionCE271BD4",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:072583796945:",
+              {
+                "Ref": "HttpApiF5A9A8A7"
+              },
+              "/*/*/oauth/authorize"
+            ]
+          ]
+        }
+      }
+    },
+    "HttpApiANYoauthauthorize0D3BA8A1": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApiF5A9A8A7"
+        },
+        "AuthorizationType": "CUSTOM",
+        "AuthorizerId": {
+          "Ref": "HttpApiAuthorizerD4468D9A"
+        },
+        "RouteKey": "ANY /oauth/authorize",
+        "Target": {
+          "Fn::Join": [
+            "",
+            [
+              "integrations/",
+              {
+                "Ref": "HttpApiANYapiproxyApiIntegrationE4FFE0AC"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "HttpApiANYoauthtokenApiIntegrationPermissionB5916D63": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "ApiFunctionCE271BD4",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:072583796945:",
+              {
+                "Ref": "HttpApiF5A9A8A7"
+              },
+              "/*/*/oauth/token"
+            ]
+          ]
+        }
+      }
+    },
+    "HttpApiANYoauthtoken6D6CF177": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApiF5A9A8A7"
+        },
+        "AuthorizationType": "CUSTOM",
+        "AuthorizerId": {
+          "Ref": "HttpApiAuthorizerD4468D9A"
+        },
+        "RouteKey": "ANY /oauth/token",
+        "Target": {
+          "Fn::Join": [
+            "",
+            [
+              "integrations/",
+              {
+                "Ref": "HttpApiANYapiproxyApiIntegrationE4FFE0AC"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "HttpApiANYoauthrevokeApiIntegrationPermissionD51ABC29": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "ApiFunctionCE271BD4",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:072583796945:",
+              {
+                "Ref": "HttpApiF5A9A8A7"
+              },
+              "/*/*/oauth/revoke"
+            ]
+          ]
+        }
+      }
+    },
+    "HttpApiANYoauthrevokeAA244F19": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApiF5A9A8A7"
+        },
+        "AuthorizationType": "CUSTOM",
+        "AuthorizerId": {
+          "Ref": "HttpApiAuthorizerD4468D9A"
+        },
+        "RouteKey": "ANY /oauth/revoke",
+        "Target": {
+          "Fn::Join": [
+            "",
+            [
+              "integrations/",
+              {
+                "Ref": "HttpApiANYapiproxyApiIntegrationE4FFE0AC"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "HttpApiANYoauthregisterApiIntegrationPermission817436B5": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "ApiFunctionCE271BD4",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:072583796945:",
+              {
+                "Ref": "HttpApiF5A9A8A7"
+              },
+              "/*/*/oauth/register"
+            ]
+          ]
+        }
+      }
+    },
+    "HttpApiANYoauthregister4172FAA0": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApiF5A9A8A7"
+        },
+        "AuthorizationType": "CUSTOM",
+        "AuthorizerId": {
+          "Ref": "HttpApiAuthorizerD4468D9A"
+        },
+        "RouteKey": "ANY /oauth/register",
+        "Target": {
+          "Fn::Join": [
+            "",
+            [
+              "integrations/",
+              {
+                "Ref": "HttpApiANYapiproxyApiIntegrationE4FFE0AC"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "HttpApiANYwellknownproxyApiIntegrationPermission7E3C48DA": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "ApiFunctionCE271BD4",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:072583796945:",
+              {
+                "Ref": "HttpApiF5A9A8A7"
+              },
+              "/*/*/.well-known/{proxy+}"
+            ]
+          ]
+        }
+      }
+    },
+    "HttpApiANYwellknownproxy71D2000E": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApiF5A9A8A7"
+        },
+        "AuthorizationType": "CUSTOM",
+        "AuthorizerId": {
+          "Ref": "HttpApiAuthorizerD4468D9A"
+        },
+        "RouteKey": "ANY /.well-known/{proxy+}",
+        "Target": {
+          "Fn::Join": [
+            "",
+            [
+              "integrations/",
+              {
+                "Ref": "HttpApiANYapiproxyApiIntegrationE4FFE0AC"
+              }
+            ]
+          ]
+        }
+      }
+    },
     "AccessLogGroupEC82D238": {
       "Type": "AWS::Logs::LogGroup",
       "Properties": {
