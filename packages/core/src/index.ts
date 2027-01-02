@@ -177,6 +177,11 @@ export {
   type FieldChange,
 } from './documents/describe-document-changes'
 export { planInvariantRepairs } from './documents/plan-invariant-repairs'
+export {
+  authorEditUpdate,
+  type DocumentState,
+  type EditRequest,
+} from './documents/author-edit-update'
 export { SCHEMA_VERSION } from './documents/schema-version'
 export { CALENDAR_DOC_ID } from './documents/document-kind'
 export { buildLiveRanges, knownClocks } from './documents/live-ranges'

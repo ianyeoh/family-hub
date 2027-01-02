@@ -8,10 +8,12 @@ All documentation lives here. Add every new document to this list in the same ch
 | `adr/` | One short record per decision. Rules and index in `adr/README.md` |
 | `adr/0028-calendar-follows-apple-calendar.md` | The calendar decisions: Apple Calendar behaviour, each deviation, what is skipped and the MCP rule |
 | `adr/0029-two-roles.md` | The two roles and the end of the event ownership rule of ADR 0017 |
+| `adr/0031-mcp-transport-and-edit-path.md` | The MCP transport, the server-side edit path and the search approach |
 | `contracts/CONTRACTS.md` | The shared names, shapes, routes, keys and resource names that every issue follows |
 | `spikes/` | Result notes of the spikes, one file per spike. See [spikes](spikes/) |
 | `spikes/FH-26-compare-yjs-loro-scripted-clients.md` | Result of the Yjs and Loro comparison on scripted clients |
 | `spikes/FH-111-lambda-append-cold-start-2000-events.md` | Result of the append and compaction timing with a 2,000-event calendar |
+| `spikes/mcp-authoring.md` | Result of the MCP edit and transport spike: local timings, bundle sizes and what still needs a deploy |
 | `design/layout.md` | The single-column layout pattern, its sizes, what is allowed inside a row and the apps it draws on |
 | `design/personal-view.md` | What a member's own phone or tablet shows: Today, Calendar, Lists, Settings, alerts, first run, Protect my view and the two Today views, Mine and Everyone. Drafts: `design/screens/U25/` |
 | `design/weather-widget.md` | The Weather widget: what Apple's widget does per size, what is adopted and skipped, layout per size, data, location, refresh, units, tap sheet, states, accessibility and acceptance criteria. Drafts: `design/screens/U6/widget-weather-sizes`, `widget-weather-sizes-phone`, `widget-weather-states` |

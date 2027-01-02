@@ -1,5 +1,6 @@
 export { createDbContext, type DbConfig } from './client/create-db-context'
 export type { DbContext } from './client/db-context'
+export { retryTransient, StoreUnavailableError } from './client/retry-transient'
 export { tableDefinition, GSI1_NAME, type TableDefinition } from './table/table-definition'
 export { householdKey, householdPartition, type ItemKey } from './keys/household-key'
 export { memberKey, memberSortKeyPrefix } from './keys/member-key'

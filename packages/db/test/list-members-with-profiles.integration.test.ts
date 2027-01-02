@@ -109,4 +109,21 @@ describe('listMembersWithProfiles', () => {
 
     expect(result.map((entry) => entry.member.id)).toEqual([member.id])
   })
+
+  it('lists a member whose stored colour is no longer in the palette', async () => {
+    const { household, member } = await seedHousehold(ctx)
+    const retired = buildMember({ id: newMemberId(), householdId: household.id, userId: null })
+    const profile = buildProfile({ memberId: retired.id })
+    await putItem({ ...memberKey(household.id, retired.id), ...toMemberItem(retired) })
+    await putItem({
+      ...profileKey(household.id, retired.id),
+      ...toProfileItem(household.id, profile, '2026-02-01T00:00:00.000Z'),
+      colour: '#123456',
+    })
+
+    const result = await listMembersWithProfiles(ctx, household.id)
+
+    expect(result.map((entry) => entry.member.id)).toEqual([member.id, retired.id])
+    expect(result[1]?.profile.colour).toBe('#123456')
+  })
 })

@@ -13,6 +13,7 @@ import { lookupOriginRanges } from './lookup-origin-ranges'
 import { pauseBeforeRetry } from './pause-before-retry'
 
 const MAX_CHECK_ATTEMPTS = 10
+const CHECK_BUDGET_MS = 5000
 
 export interface CheckedAppendInput {
   docId: string
@@ -51,6 +52,7 @@ export async function appendCheckedUpdate(
 ): Promise<CheckedAppendResult> {
   const { docId, update, principal } = input
   const useMarkers = input.existence === 'marker'
+  const startedAt = performance.now()
   for (let attempt = 0; attempt < MAX_CHECK_ATTEMPTS; attempt += 1) {
     const existing = useMarkers
       ? { lookup: neverExisting, seenSeq: (): undefined => undefined }
@@ -82,7 +84,7 @@ export async function appendCheckedUpdate(
         (expectedSeq !== undefined || useMarkers) &&
         error instanceof AppError &&
         error.code === 'CONFLICT'
-      if (!retry) throw error
+      if (!retry || performance.now() - startedAt > CHECK_BUDGET_MS) throw error
       await pauseBeforeRetry(attempt)
     }
   }

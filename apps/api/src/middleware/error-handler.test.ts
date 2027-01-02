@@ -75,7 +75,9 @@ describe('error handler', () => {
       route: 'GET /unknown',
       code: 'INTERNAL',
       cause: 'Error: unexpected failure',
+      stack: logs[0]?.stack,
     })
+    expect(logs[0]?.stack).toMatch(/^at /)
     expect(logs[1]).toMatchObject({ level: 'info', code: null, cause: null })
   })
 
@@ -87,6 +89,16 @@ describe('error handler', () => {
 
     expect(logs[0]?.cause).toBe('SyntaxError: request body not valid JSON')
     expect(JSON.stringify(logs)).not.toContain('secret-value-123')
+  })
+
+  it('logs the stack frames of an unexpected error without its message', async () => {
+    const logs: LogEntry[] = []
+    const app = build(logs)
+
+    await app.request('/unknown')
+
+    expect(logs[0]?.stack).toMatch(/^at /)
+    expect(logs[0]?.stack).not.toContain('hunter2')
   })
 
   it('skips log lines below the threshold', async () => {

@@ -85,10 +85,12 @@ export async function compactDocument(
   if (state.snapshotSeq > 0) {
     await snapshots.expire({ householdId, docId, snapshotSeq: state.snapshotSeq }, ttl)
   }
-  await inGroups(tail, async (stored) => {
-    await setItemTtl(ctx, updateKey(householdId, docId, stored.seq), ttl)
-  })
-  const rebuilt = await rebuildDocumentIndex(ctx, { householdId, docId }, bytes, ttl)
+  const [, rebuilt] = await Promise.all([
+    inGroups(tail, async (stored) => {
+      await setItemTtl(ctx, updateKey(householdId, docId, stored.seq), ttl)
+    }),
+    rebuildDocumentIndex(ctx, { householdId, docId }, bytes, ttl),
+  ])
   deps.writeLog?.({
     level: 'info',
     code: 'DOC_INDEX_REBUILT',

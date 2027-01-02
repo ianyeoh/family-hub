@@ -21,7 +21,7 @@ No settings screen exists yet. A second open tab keeps its theme until reload, b
 
 ## Member colours
 
-A member colour is a free `#rrggbb` value stored in `Profile.colour`, not a token. `adjustMemberColour` in `core` keeps it at 3:1 or better on `--surface` and `--bg` in both themes (CONTRACTS section 4.2). `MemberColourPicker` in `packages/ui` picks it.
+A member colour is a free `#rrggbb` value stored in `Profile.colour`, not a token. `adjustMemberColour` in `core` keeps it at 3:1 or better on `--surface` and `--bg` in both themes (CONTRACTS section 4.2). `MemberColourPicker` in `packages/ui` picks it. The profile mapper reads any stored colour as text, so a retired hex still reaches `MemberBadge`.
 
 `MemberBadge` shows the first letter on a circle in the member colour, in black or white by contrast, and the full name. Members have no shapes. A person is colour, initial or photo, and name, so colour is never the only signal. An unknown colour uses `--neutral-chip` and `--neutral-chip-ink`.
 
