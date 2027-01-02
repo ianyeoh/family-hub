@@ -5,7 +5,7 @@ import { buildListItem } from '../testing/build-list-item'
 import { adult, create, eventId, indexOf, itemId, noExisting } from '../testing/check-fixtures'
 import { LIST_DOC_ID, MEMBER_A, MEMBER_B, openCopy } from '../testing/document-copies'
 import { checkDocumentChange } from './check-document-change'
-import { rawChange } from './raw-document-edit'
+import { rawChange } from '../testing/raw-document-edit'
 
 const PROTECTED: [string, string][] = [
   ['id', 'other'],
