@@ -30,6 +30,11 @@ export {
   appendDocumentUpdate,
   type AppendDocumentUpdateInput,
 } from './documents/append-document-update'
+export {
+  appendCheckedUpdate,
+  type CheckedAppendInput,
+  type CheckedAppendResult,
+} from './documents/append-checked-update'
 export { getDocumentMeta, type DocumentMeta } from './documents/document-meta'
 export {
   loadDocumentState,
