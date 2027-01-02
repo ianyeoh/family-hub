@@ -1,10 +1,9 @@
-import type { Colour } from './colour'
 import type { MemberId } from './ids'
 
 export interface Profile {
   memberId: MemberId
   displayName: string
-  colour: Colour
+  colour: string
   avatarKey: string | null
   hasPin: boolean
 }
