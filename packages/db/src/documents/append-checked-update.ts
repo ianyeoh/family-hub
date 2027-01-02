@@ -8,6 +8,7 @@ import {
 } from '@family-hub/core'
 import type { DbContext } from '../client/db-context'
 import { appendDocumentUpdate } from './append-document-update'
+import { getDocumentMeta } from './document-meta'
 import { createExistingLookup } from './lookup-existing-entities'
 import { lookupOriginRanges } from './lookup-origin-ranges'
 import { pauseBeforeRetry } from './pause-before-retry'
@@ -65,7 +66,10 @@ export async function appendCheckedUpdate(
     })
     if (!checked.ok) return checked
     if (!matchesDocument(docId, checked.newRanges)) return { ok: false, reason: 'invalid_document' }
-    const expectedSeq = existing.seenSeq()
+    const expectedSeq =
+      useMarkers && checked.createdIds.length > 0
+        ? ((await getDocumentMeta(ctx, householdId, docId))?.seq ?? 0)
+        : existing.seenSeq()
     try {
       const seq = await appendDocumentUpdate(ctx, householdId, {
         docId,
@@ -81,9 +85,7 @@ export async function appendCheckedUpdate(
     } catch (error) {
       if (useMarkers && isMarkerRefusal(error)) return { ok: false, reason: 'not_permitted' }
       const retry =
-        (expectedSeq !== undefined || useMarkers) &&
-        error instanceof AppError &&
-        error.code === 'CONFLICT'
+        expectedSeq !== undefined && error instanceof AppError && error.code === 'CONFLICT'
       if (!retry || performance.now() - startedAt > CHECK_BUDGET_MS) throw error
       await pauseBeforeRetry(attempt)
     }
