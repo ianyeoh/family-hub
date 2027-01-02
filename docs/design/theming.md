@@ -21,13 +21,15 @@ No settings screen exists yet. A second open tab keeps its theme until reload, b
 
 ## Member colours
 
-`MEMBER_COLOURS` lists the eight `--member-<name>` triples of `tokens.css` in file order. `hex` is the light value and is what `Profile.colour` stores. The profile mapper reads any stored colour as text, so a retired hex reaches `MemberBadge`. `resolveMemberColour` maps a stored hex to a name, or `null`.
+`MEMBER_COLOURS` lists the eight `--member-<name>` triples of `tokens.css` in file order: orange `#b4560a`, ochre `#c57800`, cobalt `#124279`, sky `#2f86c4`, purple `#7b3fb0`, slate `#677a99`, violet `#6739cb` and teal `#227b62`. The orange and the purple replace an earlier red and pink that were hard to tell apart at chip size. `hex` is the light value and is what `Profile.colour` stores. The profile mapper reads any stored colour as text, so a retired hex reaches `MemberBadge`. `resolveMemberColour` maps a stored hex to a name, or `null`.
 
 `MemberBadge` shows a circle with the first letter in the member colour and the full name, with a bar in the member colour. Members have no shapes. A person is colour, initial or photo, and name, so colour is never the only signal. An unknown colour uses `--neutral-chip` and `--neutral-chip-ink`.
 
 ## Checks
 
 - `member-contrast.test.ts`: ink on soft and on `--bg` at least 4.5:1, base on `--bg` and `--surface` at least 3:1, in both themes. A token missing from the dark block fails the test.
+- `member-separation.test.ts`: every pair of base colours is at least 12 apart (CIELAB distance, CIE76) in each theme, for normal vision and as seen with protan, deutan and tritan colour vision. `colour-distance.ts` holds the simulation. ADR 0030 records the presets and the rule.
+- `e2e/tests/member-chips.spec.ts`: renders every preset chip at 14 px side by side in light and dark from `tokens.css` and saves a screenshot as a test artifact. It is not an app route.
 - `dark-scopes-match.test.ts`: the `prefers-color-scheme` dark block equals the `[data-theme="dark"]` block.
 - `member-colours-sync.test.ts`: the hex list matches `tokens.css`.
 - `e2e/tests/theme.spec.ts`: the `body` background follows the device and the stored value. With the app bundle held back, `data-theme` and the `body` background already match the stored value.

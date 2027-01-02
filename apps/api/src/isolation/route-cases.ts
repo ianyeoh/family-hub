@@ -49,7 +49,7 @@ export const ROUTE_CASES: RouteCase[] = [
     method: 'POST',
     path: `${INVITE_TOKEN_PATH}/accept`,
     access: 'user',
-    body: { profile: { displayName: 'Sam', colour: '#a83412' } },
+    body: { profile: { displayName: 'Sam', colour: '#b4560a' } },
     foreignPath: `${INVITE_TOKEN_PATH}/accept`,
   },
   { method: 'POST', path: '/api/invites', access: { permission: 'member:invite' } },

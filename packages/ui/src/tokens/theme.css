@@ -77,12 +77,12 @@
   --color-member-ochre: var(--member-ochre);
   --color-member-ochre-soft: var(--member-ochre-soft);
   --color-member-ochre-ink: var(--member-ochre-ink);
-  --color-member-plum: var(--member-plum);
-  --color-member-plum-soft: var(--member-plum-soft);
-  --color-member-plum-ink: var(--member-plum-ink);
-  --color-member-poppy: var(--member-poppy);
-  --color-member-poppy-soft: var(--member-poppy-soft);
-  --color-member-poppy-ink: var(--member-poppy-ink);
+  --color-member-purple: var(--member-purple);
+  --color-member-purple-soft: var(--member-purple-soft);
+  --color-member-purple-ink: var(--member-purple-ink);
+  --color-member-orange: var(--member-orange);
+  --color-member-orange-soft: var(--member-orange-soft);
+  --color-member-orange-ink: var(--member-orange-ink);
   --color-member-sky: var(--member-sky);
   --color-member-sky-soft: var(--member-sky-soft);
   --color-member-sky-ink: var(--member-sky-ink);

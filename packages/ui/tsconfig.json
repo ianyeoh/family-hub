@@ -7,6 +7,7 @@
     "src/tokens/no-hex-in-components.test.ts",
     "src/tokens/pill-radius-in-components.test.ts",
     "src/tokens/member-contrast.test.ts",
+    "src/tokens/member-separation.test.ts",
     "src/tokens/member-colours-sync.test.ts",
     "src/tokens/dark-scopes-match.test.ts",
     "src/tokens/theme-colour-sync.test.ts",

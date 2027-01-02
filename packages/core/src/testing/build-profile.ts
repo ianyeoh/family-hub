@@ -5,7 +5,7 @@ export function buildProfile(overrides: Partial<Profile> = {}): Profile {
   return {
     memberId: buildMember().id,
     displayName: 'Alex',
-    colour: '#2d5d9a',
+    colour: '#124279',
     avatarKey: null,
     hasPin: false,
     ...overrides,

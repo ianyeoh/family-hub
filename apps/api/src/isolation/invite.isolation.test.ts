@@ -19,7 +19,7 @@ describe('invite isolation', () => {
 
     const accepted = await send(app, 'POST', `/api/invites/${token}/accept`, {
       token: 'test-token-sub-iso_member~iso.member',
-      body: { profile: { displayName: 'Iso', colour: '#a83412' } },
+      body: { profile: { displayName: 'Iso', colour: '#b4560a' } },
     })
 
     expect(accepted.status).toBe(200)
