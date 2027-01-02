@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smith home · Family Hub</title>
+<link rel="stylesheet" href="../../tokens.css">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; line-height: var(--lh-body); font-family: var(--font-sans); background: var(--bg); color: var(--ink); }
+.shell { display: flex; flex-direction: column-reverse; min-height: 100dvh; }
+.nav { display: flex; gap: var(--space-2); padding: var(--space-2) var(--space-4); border-top: var(--border-w) solid var(--line); }
+.nav a { display: inline-flex; align-items: center; min-height: var(--target); padding: 0 var(--space-4); border-radius: var(--radius-s); color: inherit; text-decoration: none; }
+.nav a[aria-current="page"] { background: var(--accent); color: var(--on-accent); }
+main { flex: 1; padding: var(--space-4); }
+.home { width: 100%; max-width: var(--column); margin: 0 auto; display: flex; flex-direction: column; gap: var(--gap-section); }
+h1 { margin: 0; font-size: var(--fs-head); font-weight: var(--fw-bold); line-height: var(--lh-head); }
+ul { margin: 0; padding: 0; list-style: none; }
+.member { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--pad-card); border: var(--border-w) solid var(--line); border-radius: var(--radius-m); background: var(--surface); }
+.badge { display: inline-flex; align-items: center; gap: var(--space-2); }
+.initial { display: inline-flex; align-items: center; justify-content: center; width: var(--avatar-m); height: var(--avatar-m); border-radius: var(--radius-pill); background: #2967bd; color: #fff; font-weight: var(--fw-medium); }
+.role { font-size: var(--fs-meta); color: var(--ink-2); }
+h2 { margin: 0; font-size: var(--fs-title); font-weight: var(--fw-medium); }
+@media (min-width: 768px) {
+  .shell { flex-direction: column; }
+  .nav { padding: var(--space-2) var(--space-5); border-top: 0; border-bottom: var(--border-w) solid var(--line); }
+  main { padding: var(--space-5); }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+<nav class="nav"><a href="#" aria-current="page">Today</a><a href="#">Settings</a></nav>
+<main class="home">
+<h1>Smith home</h1>
+<ul><li class="member"><span class="badge"><span class="initial" aria-hidden="true">A</span><span>Ana</span></span><span class="role">Adult, you</span></li></ul>
+<h2>Add people</h2>
+</main>
+</div>
+</body>
+</html>

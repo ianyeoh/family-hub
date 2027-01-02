@@ -36,6 +36,7 @@ Redrawn for the free member colour picker, form actions and the single-column la
 - state-errors
 - state-failed
 - state-filled
+- state-home-one-member
 - state-offline
 
 ## U3 People
