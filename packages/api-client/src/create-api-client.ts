@@ -1,12 +1,12 @@
 import {
   ERROR_CODES,
-  HouseholdResponseSchema,
   isRole,
   type CreateHouseholdRequest,
   type ErrorCode,
   type HouseholdResponse,
   type Role,
 } from '@family-hub/core'
+import { parseHouseholdResponse } from './parse-household'
 
 export type SessionResponse = {
   userId: string
@@ -105,9 +105,9 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
 
   async function readHousehold(response: HttpResponse): Promise<HouseholdResponse> {
     if (!response.ok) throw new ApiError(response.status, await readCode(response))
-    const parsed = HouseholdResponseSchema.safeParse(await response.json().catch(() => null))
-    if (!parsed.success) throw new ApiError(response.status, 'INTERNAL')
-    return parsed.data
+    const parsed = parseHouseholdResponse(await response.json().catch(() => null))
+    if (parsed === null) throw new ApiError(response.status, 'INTERNAL')
+    return parsed
   }
 
   async function getSession(): Promise<SessionResponse> {

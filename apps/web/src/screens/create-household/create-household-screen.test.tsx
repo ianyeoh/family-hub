@@ -211,9 +211,12 @@ describe('FH-43 create household screen', () => {
       getSession: () => Promise.resolve(done ? HOUSEHOLD_SESSION : NO_HOUSEHOLD),
       createHousehold: (request) => {
         const result = createHousehold(request)
-        void result.then(() => {
-          done = true
-        })
+        result.then(
+          () => {
+            done = true
+          },
+          () => undefined,
+        )
         return result
       },
     })
