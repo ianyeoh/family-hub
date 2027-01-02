@@ -94,14 +94,14 @@ describe('F346 transient store errors', () => {
     expect(result).toMatchObject({ status: 'rejected', reason: { code: 'CONFLICT' } })
   })
 
-  it('waits no more than a second in total before giving up', async () => {
+  it('waits under 300 ms in total before giving up', async () => {
     const run = vi.fn(() => Promise.reject(named('TransactionInProgressException')))
-    vi.spyOn(Math, 'random').mockReturnValue(0.999)
+    vi.spyOn(Math, 'random').mockReturnValue(1)
     const started = Date.now()
 
     await settle(retryTransient('append', run))
 
-    expect(Date.now() - started).toBeLessThan(1000)
+    expect(Date.now() - started).toBeLessThan(300)
   })
 
   it('treats a transaction cancelled only by throttling as transient', () => {
