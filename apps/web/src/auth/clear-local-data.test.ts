@@ -1,3 +1,4 @@
+import { AppError } from '@family-hub/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearLocalData } from './clear-local-data'
 
@@ -48,5 +49,62 @@ describe('FH-41 clear local data', () => {
     await clearLocalData()
 
     expect(deleted).toEqual([])
+  })
+})
+
+describe('FH-48 clear local data when the delete is blocked', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('rejects with an AppError when the delete stays blocked', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('indexedDB', {
+      databases: () => Promise.resolve([{ name: 'family-hub' }]),
+      deleteDatabase: (): FakeRequest => {
+        const request: FakeRequest = {
+          onsuccess: () => undefined,
+          onerror: () => undefined,
+          onblocked: () => undefined,
+          error: null,
+        }
+        queueMicrotask(() => {
+          request.onblocked()
+        })
+        return request
+      },
+    })
+
+    const outcome = clearLocalData().catch((error: unknown) => error)
+    await vi.advanceTimersByTimeAsync(6000)
+
+    expect(await outcome).toBeInstanceOf(AppError)
+  })
+
+  it('resolves when the delete succeeds after being blocked', async () => {
+    const requests: FakeRequest[] = []
+    vi.stubGlobal('indexedDB', {
+      databases: () => Promise.resolve([{ name: 'family-hub' }]),
+      deleteDatabase: (): FakeRequest => {
+        const request: FakeRequest = {
+          onsuccess: () => undefined,
+          onerror: () => undefined,
+          onblocked: () => undefined,
+          error: null,
+        }
+        requests.push(request)
+        return request
+      },
+    })
+
+    const done = clearLocalData()
+    await vi.waitFor(() => {
+      expect(requests).toHaveLength(1)
+    })
+    requests[0]?.onblocked()
+    requests[0]?.onsuccess()
+
+    await expect(done).resolves.toBeUndefined()
   })
 })
