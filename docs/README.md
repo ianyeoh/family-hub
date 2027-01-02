@@ -11,6 +11,7 @@ All documentation lives here. Add every new document to this list in the same ch
 | `spikes/FH-26-compare-yjs-loro-scripted-clients.md` | Result of the Yjs and Loro comparison on scripted clients |
 | `spikes/FH-111-lambda-append-cold-start-2000-events.md` | Result of the append and compaction timing with a 2,000-event calendar |
 | `design/layout.md` | The single-column layout pattern, its sizes, what is allowed inside a row and the apps it draws on |
+| `design/personal-view.md` | What a member's own phone or tablet shows: Today, Calendar, Lists, Settings, alerts, first run, hand over and the child view. Drafts: `design/screens/U25/` |
 | `design/widget-resize.md` | How Today widgets are resized by drag, how their layout follows their size, the conflict rules and the acceptance criteria. Drafts: `design/screens/U6/widget-<type>-resize` |
 | `design/theming.md` | How light, dark and member colours are applied and tested |
 | `design/screens/` | Screen drafts per screen, and `REPLAN.md` |
