@@ -53,6 +53,10 @@ export function requireDocumentId(docId: string): string {
   return docId === 'cal' || isEntityId('lst', docId) ? docId : invalid('docId')
 }
 
+export function requireEntityId(entityId: string): string {
+  return isEntityId('evt', entityId) || isEntityId('itm', entityId) ? entityId : invalid('entityId')
+}
+
 export function fitsKeyNumber(value: number): boolean {
   return Number.isSafeInteger(value) && value >= 0 && value <= MAX_DIGITS_VALUE
 }

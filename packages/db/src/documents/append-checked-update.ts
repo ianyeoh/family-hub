@@ -21,6 +21,7 @@ export interface CheckedAppendInput {
   by: string | null
   clientId: string
   at: string
+  existence?: 'load' | 'marker'
 }
 
 export type CheckedAppendResult = { ok: true; seq: number } | { ok: false; reason: RejectReason }
@@ -30,14 +31,30 @@ function matchesDocument(docId: string, ranges: OriginRange[]): boolean {
   return ranges.every((range) => range.eventId.startsWith(prefix))
 }
 
+function isMarkerRefusal(error: unknown): boolean {
+  return (
+    error instanceof AppError &&
+    error.code === 'DOCUMENT_UPDATE_REJECTED' &&
+    !Array.isArray(error.details) &&
+    error.details?.['reason'] === 'not_permitted'
+  )
+}
+
+function neverExisting(ids: string[]): Promise<boolean[]> {
+  return Promise.resolve(ids.map(() => false))
+}
+
 export async function appendCheckedUpdate(
   ctx: DbContext,
   householdId: string,
   input: CheckedAppendInput,
 ): Promise<CheckedAppendResult> {
   const { docId, update, principal } = input
+  const useMarkers = input.existence === 'marker'
   for (let attempt = 0; attempt < MAX_CHECK_ATTEMPTS; attempt += 1) {
-    const existing = createExistingLookup(ctx, householdId, docId)
+    const existing = useMarkers
+      ? { lookup: neverExisting, seenSeq: (): undefined => undefined }
+      : createExistingLookup(ctx, householdId, docId)
     const checked = await checkDocumentChange({
       principal,
       update,
@@ -56,11 +73,15 @@ export async function appendCheckedUpdate(
         at: input.at,
         newRanges: checked.newRanges,
         ...(expectedSeq === undefined ? {} : { expectedSeq }),
+        ...(useMarkers ? { markerIds: checked.createdIds } : {}),
       })
       return { ok: true, seq }
     } catch (error) {
+      if (useMarkers && isMarkerRefusal(error)) return { ok: false, reason: 'not_permitted' }
       const retry =
-        expectedSeq !== undefined && error instanceof AppError && error.code === 'CONFLICT'
+        (expectedSeq !== undefined || useMarkers) &&
+        error instanceof AppError &&
+        error.code === 'CONFLICT'
       if (!retry) throw error
       await pauseBeforeRetry(attempt)
     }
