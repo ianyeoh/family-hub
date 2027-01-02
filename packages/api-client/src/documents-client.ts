@@ -41,8 +41,17 @@ async function readBody(response: HttpResponse): Promise<unknown> {
 async function toError(response: HttpResponse): Promise<AppError> {
   const parsed = ErrorResponseSchema.safeParse(await readBody(response))
   if (parsed.success) return new AppError(parsed.data.error.code, parsed.data.error.details)
+  if (response.status === 429) return new AppError('RATE_LIMITED')
   const isGatewayDenial = response.status === 401 || response.status === 403
   return new AppError(isGatewayDenial ? 'UNAUTHENTICATED' : 'INTERNAL')
+}
+
+async function readAuthHeader(getAuthHeader: () => Promise<string>): Promise<string> {
+  try {
+    return await getAuthHeader()
+  } catch (caught) {
+    throw caught instanceof AppError ? caught : new AppError('UNAUTHENTICATED')
+  }
 }
 
 function parseInput<T>(schema: Schema<T>, value: unknown): T {
@@ -52,18 +61,20 @@ function parseInput<T>(schema: Schema<T>, value: unknown): T {
 }
 
 export function createDocumentsClient(options: DocumentsClientOptions): DocumentsClient {
+  const baseUrl = options.baseUrl.replace(/\/+$/, '')
+
   async function send<T>(
     path: string,
     schema: Schema<T>,
     init: { method: 'GET' | 'POST'; body?: string },
   ): Promise<T> {
     const headers: Record<string, string> = {
-      Authorization: await options.getAuthHeader(),
+      Authorization: await readAuthHeader(options.getAuthHeader),
       'X-Client-Id': options.clientId,
     }
     if (init.body !== undefined) headers['Content-Type'] = 'application/json'
-    const response = await options
-      .fetch(`${options.baseUrl}${path}`, { ...init, headers })
+    const response = await Promise.resolve()
+      .then(() => options.fetch(`${baseUrl}${path}`, { ...init, headers }))
       .catch(() => {
         throw new AppError('NETWORK')
       })

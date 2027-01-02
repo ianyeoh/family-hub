@@ -1,61 +1,16 @@
 import { AppError } from '@family-hub/core'
 import { describe, expect, it } from 'vitest'
-import type { HttpResponse } from './create-api-client'
 import {
-  createDocumentsClient,
-  type DocumentsClient,
-  type DocumentsFetch,
-} from './documents-client'
-
-type Call = { url: string; method: string; headers: Record<string, string>; body?: string }
-
-function fakeFetch(respond: (call: Call) => HttpResponse): {
-  fetch: DocumentsFetch
-  calls: Call[]
-} {
-  const calls: Call[] = []
-  const fetch: DocumentsFetch = (url, init) => {
-    const call = { url, ...init }
-    calls.push(call)
-    return Promise.resolve(respond(call))
-  }
-  return { fetch, calls }
-}
-
-function json(status: number, body: unknown): HttpResponse {
-  return { ok: status >= 200 && status < 300, status, json: () => Promise.resolve(body) }
-}
-
-function notJson(status: number): HttpResponse {
-  return { ok: false, status, json: () => Promise.reject(new SyntaxError('not json')) }
-}
-
-function errorBody(code: string): unknown {
-  return { error: { code, message: 'x', requestId: 'req_1' } }
-}
-
-const STATE = { docId: 'cal', seq: 2, snapshotSeq: 0, snapshot: null, updates: [] }
-const UPDATES = { seq: 3, snapshotSeq: 0, updates: [{ seq: 3, update: 'AQID' }] }
-const APPENDED = { seq: 4, openItemCount: null }
-
-function clientFor(
-  fetch: DocumentsFetch,
-  getAuthHeader: () => Promise<string> = () => Promise.resolve('Bearer tok'),
-): DocumentsClient {
-  return createDocumentsClient({
-    fetch,
-    baseUrl: 'https://app.test',
-    getAuthHeader,
-    clientId: 'cli_1',
-  })
-}
-
-async function failure(run: () => Promise<unknown>): Promise<unknown> {
-  return run().then(
-    () => null,
-    (caught: unknown) => caught,
-  )
-}
+  APPENDED,
+  STATE,
+  UPDATES,
+  clientFor,
+  errorBody,
+  failure,
+  fakeFetch,
+  json,
+  notJson,
+} from './documents-client-support'
 
 describe('FH-54 documents client', () => {
   it('sends Authorization and X-Client-Id', async () => {
@@ -127,6 +82,8 @@ describe('FH-54 documents client', () => {
     ['UNAUTHENTICATED', 'a 403 body that is not the error shape', json(403, { message: 'x' })],
     ['UNAUTHENTICATED', 'a 403 body that is not json', notJson(403)],
     ['FORBIDDEN', 'a 403 body in the error shape', json(403, errorBody('FORBIDDEN'))],
+    ['RATE_LIMITED', 'a 429 body that is not json', notJson(429)],
+    ['RATE_LIMITED', 'a 429 body that is not the error shape', json(429, { message: 'x' })],
     ['INTERNAL', 'a 502 body that is not json', notJson(502)],
     ['INTERNAL', 'a 200 body that breaks the schema', json(200, { seq: 'x' })],
     ['INTERNAL', 'a 200 body that is not json', { ...notJson(200), ok: true }],
