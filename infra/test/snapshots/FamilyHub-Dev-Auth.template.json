@@ -376,6 +376,72 @@
           }
         ]
       }
+    },
+    "PreSignUpFailedFilter048777B1": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "FilterPattern": "{ $.code = \"FEDERATED_LINK\" && $.result = \"failed\" }",
+        "LogGroupName": {
+          "Ref": "PreSignUpLogGroup3AAF4139"
+        },
+        "MetricTransformations": [
+          {
+            "MetricName": "PreSignUpFailed",
+            "MetricNamespace": "FamilyHub/dev",
+            "MetricValue": "1"
+          }
+        ]
+      }
+    },
+    "PreSignUpErrors2A446226": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":sns:us-east-1:072583796945:family-hub-dev-alarms"
+              ]
+            ]
+          }
+        ],
+        "AlarmName": "family-hub-dev-pre-sign-up-errors",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "EvaluationPeriods": 1,
+        "MetricName": "PreSignUpFailed",
+        "Namespace": "FamilyHub/dev",
+        "Period": 300,
+        "Statistic": "Sum",
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ],
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching"
+      }
     }
   },
   "Outputs": {
