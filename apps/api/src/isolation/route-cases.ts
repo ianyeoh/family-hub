@@ -13,6 +13,17 @@ export const ROUTE_CASES: RouteCase[] = [
   { method: 'GET', path: '/api/health', access: 'public' },
   { method: 'GET', path: '/api/session', access: 'user' },
   {
+    method: 'POST',
+    path: '/api/household',
+    access: 'user',
+    body: {
+      name: 'Isolation home',
+      homeTz: 'UTC',
+      profile: { displayName: 'Sam', colour: '#2967bd' },
+    },
+  },
+  { method: 'GET', path: '/api/household', access: { permission: 'household:read' } },
+  {
     method: 'GET',
     path: '/api/docs/cal',
     access: { permission: 'event:read' },
@@ -48,7 +59,7 @@ export const ROUTE_CASES: RouteCase[] = [
     method: 'POST',
     path: `${INVITE_TOKEN_PATH}/accept`,
     access: 'user',
-    body: { profile: { displayName: 'Sam', colour: '#a83412' } },
+    body: { profile: { displayName: 'Sam', colour: '#2967bd' } },
     foreignPath: `${INVITE_TOKEN_PATH}/accept`,
   },
   { method: 'POST', path: '/api/invites', access: { permission: 'member:invite' } },

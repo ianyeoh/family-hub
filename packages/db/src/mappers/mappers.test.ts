@@ -76,10 +76,10 @@ describe('profile mapper', () => {
     expect(JSON.stringify(profile)).not.toContain('secret-hash')
   })
 
-  it('throws when the colour is not in the palette', () => {
+  it('throws when the colour is not a lower-case hex', () => {
     const item = {
       ...toProfileItem(buildMember().householdId, buildProfile(), '2026-01-01T00:00:00.000Z'),
-      colour: '#000000',
+      colour: '#A83412',
     }
 
     expect(() => mapProfile(item)).toThrow(Error)

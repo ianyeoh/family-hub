@@ -16,7 +16,7 @@ const world = await seedTwoHouseholds(db)
 const identity = createFakeIdentityProvider()
 const { app, logs } = createTestApp(db, { identity })
 const adultId = world.a.memberIds.adult ?? ''
-const PROFILE = { profile: { displayName: 'Sam', colour: '#a83412' } }
+const PROFILE = { profile: { displayName: 'Sam', colour: '#2967bd' } }
 
 function seed(overrides = {}): ReturnType<typeof seedOpenInvite> {
   return seedOpenInvite(db, world.a.householdId, adultId, overrides)

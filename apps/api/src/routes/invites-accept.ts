@@ -16,6 +16,7 @@ import type { AppEnv } from '../app-env'
 import { checkLoginInvite } from '../invites/check-login-invite'
 import type { IdentityProvider } from '../invites/identity-provider'
 import { loadInvite } from '../invites/load-invite'
+import { randomUnit } from '../invites/random-unit'
 import { readBody } from '../invites/read-body'
 
 interface AcceptDependencies {
@@ -25,11 +26,6 @@ interface AcceptDependencies {
 }
 
 const ATTEMPTS = 3
-const RANDOM_RANGE = 2 ** 32
-
-function randomUnit(): number {
-  return (crypto.getRandomValues(new Uint32Array(1))[0] ?? 0) / RANDOM_RANGE
-}
 
 function checkInvite(invite: Invite, now: string): void {
   if (invite.kind === 'found') throw new AppError('INVITE_KIND')

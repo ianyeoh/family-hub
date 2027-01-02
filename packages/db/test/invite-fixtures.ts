@@ -1,8 +1,7 @@
 import { randomBytes } from 'node:crypto'
-import { PutCommand } from '@aws-sdk/lib-dynamodb'
 import { createIdGenerator, toInviteId, type Invite } from '@family-hub/core'
 import { buildMember, buildProfile } from '@family-hub/core/testing'
-import { createInvite, householdIndexKey, type DbContext } from '../src/index'
+import { createInvite, type DbContext } from '../src/index'
 import { seedHousehold, type SeededHousehold } from './seed-household'
 import { newMemberId, newUserId } from './test-ids'
 
@@ -47,15 +46,6 @@ export async function seedWithInvite(
   })
   await createInvite(ctx, seeded.household.id, { invite, now: NOW })
   return { seeded, invite }
-}
-
-export async function putHouseholdMarker(ctx: DbContext, householdId: string): Promise<void> {
-  await ctx.client.send(
-    new PutCommand({
-      TableName: ctx.tableName,
-      Item: { ...householdIndexKey(householdId), entity: 'household-index', hhId: householdId },
-    }),
-  )
 }
 
 export function newAcceptor(householdId: NonNullable<Invite['householdId']>): {

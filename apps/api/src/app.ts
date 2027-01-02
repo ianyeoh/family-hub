@@ -12,6 +12,7 @@ import type { PublishDocUpdate } from './realtime/doc-update-message'
 import { docsRoutes } from './routes/docs'
 import { docsReadRoutes } from './routes/docs-read'
 import { healthRoutes } from './routes/health'
+import { householdRoutes } from './routes/household'
 import { inviteAcceptRoutes } from './routes/invites-accept'
 import { inviteJoinRoutes } from './routes/invites-join'
 import { inviteManageRoutes } from './routes/invites-manage'
@@ -37,6 +38,7 @@ export function createApp(dependencies: AppDependencies): Hono<AppEnv> {
   app.use('*', requireClientId())
   app.route('/api', healthRoutes(dependencies.config))
   app.route('/api', sessionRoutes)
+  app.route('/api', householdRoutes(dependencies))
   app.route('/api', docsRoutes(dependencies))
   app.route('/api', docsReadRoutes(dependencies))
   app.route('/api', invitePreviewRoutes(dependencies))

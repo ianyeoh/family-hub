@@ -75,6 +75,7 @@ export { foundInviteKey, foundInviteClaimantIndexKey } from './keys/found-invite
 export { liveInviteKey } from './keys/live-invite-key'
 export { cleanupInviteIndexKey, cleanupInvitePartition } from './keys/cleanup-invite-index-key'
 export { joinRateLimitKey } from './keys/join-rate-limit-key'
+export { inviteItemKey } from './invites/invite-item'
 export { householdIndexKey } from './keys/household-index-key'
 export { findInviteByToken } from './invites/find-invite-by-token'
 export { findFoundInviteByUsername } from './invites/find-found-invite-by-username'

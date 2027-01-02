@@ -1,6 +1,7 @@
 import { buildHousehold, buildMember, buildProfile } from '@family-hub/core/testing'
 import type { Household, Member, Profile } from '@family-hub/core'
 import { createHouseholdWithFirstMember, type DbContext } from '../src/index'
+import { seedClaimedFoundInvite } from './seed-found-invite'
 import { newHouseholdId, newMemberId, newUserId } from './test-ids'
 
 export interface SeededHousehold {
@@ -24,6 +25,7 @@ export async function seedHousehold(
     memberId: member.id,
     displayName: overrides.displayName ?? 'Alex',
   })
-  await createHouseholdWithFirstMember(ctx, { household, member, profile })
+  const invite = await seedClaimedFoundInvite(ctx, member.userId ?? '')
+  await createHouseholdWithFirstMember(ctx, { household, member, profile, invite })
   return { household, member, profile }
 }

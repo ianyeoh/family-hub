@@ -20,10 +20,10 @@ describe('invite request schemas', () => {
   })
 
   it('requires a profile with a name and a known colour', () => {
-    const valid = { profile: { displayName: 'Sam', colour: '#a83412' } }
+    const valid = { profile: { displayName: 'Sam', colour: '#2967bd' } }
     expect(AcceptInviteRequestSchema.safeParse(valid).success).toBe(true)
     expect(
-      AcceptInviteRequestSchema.safeParse({ profile: { displayName: ' ', colour: '#a83412' } })
+      AcceptInviteRequestSchema.safeParse({ profile: { displayName: ' ', colour: '#2967bd' } })
         .success,
     ).toBe(false)
     expect(
