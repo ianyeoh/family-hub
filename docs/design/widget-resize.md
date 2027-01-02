@@ -38,3 +38,4 @@ Drafts: `screens/U6/widget-<type>-resize.png` for schedule, next-up, people, due
 11. Month titles show the month name only and the year only when it is not the current year.
 12. The month name appears once per widget: in the inline label where months scroll, in the header where one month shows.
 13. The selected day reads `Wed 30 Dec`, with no year in the current year.
+14. A Schedule lane header is avatar and name with no rule under it.
