@@ -44,7 +44,7 @@ Drafts: `screens/U6/widget-<type>-resize.png` for schedule, reminders, list, mem
 15. Tapping the month title opens the Calendar screen, and the month widget has no Open in Calendar row.
 16. A month day bar shows every event as a segment, spans the cell, and has no `+N`. Segments shrink from 6 px to 3 px together, then the shortest adjacent same-person segments merge.
 17. Today shows no `Last updated` stamp while synced. Offline or unsynced it shows an `Offline` or `Not synced` chip with `Last updated <relative time>`.
-18. Reminders: tick circles are round and at least 44 px to touch, overdue items are first and in the warning colour, and completing a reminder shows Undo.
+18. Reminders: tick circles are round and at least 44 px to touch, overdue items are first and in the warning colour as text only, with no icon on the Overdue heading, and completing a reminder shows Undo.
 19. Reminders L groups Overdue, Today and Later today, offers quick add and a list filter, and shows a person chip only on household reminders.
 20. There is no Next up and no People widget in the picker, the default layouts or any draft.
 21. Schedule S shows the next event with time, title, `In <duration>` and person.
@@ -54,3 +54,5 @@ Drafts: `screens/U6/widget-<type>-resize.png` for schedule, reminders, list, mem
 25. The Schedule list shows time, title, a person chip with name in the person colour, a `Whole family` chip for household events, a Now line, the next event tinted and overlaps marked, at M and L.
 26. A list checkbox shows its full border and a visible focus ring, its box is at most 32 px, and its tap area is at least 44 px.
 27. Person chips drop to a wrapped title on a container narrower than 360 px and never truncate the time.
+28. A count beside a list states the full number, and the list shows every row it counts: rows that do not fit scroll inside the widget, a cut-off row and a fade at the bottom edge show more below, and nothing is dropped silently. The resize handle in edit mode sits below the preview and never covers a row.
+29. The Overdue heading is red text with no icon. An empty list widget shows `No items` above the same `Add an item` row used at M and L: plus icon and label left-aligned, pill radius.
