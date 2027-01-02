@@ -118,4 +118,28 @@ describe('authorEditUpdate', () => {
     const update = author(state, { kind: 'event.edit', eventId: missing, fields: { title: 'x' } })
     expect(update).toHaveLength(0)
   })
+
+  it('returns an empty update when the event is already deleted', () => {
+    const { state } = seededCalendar()
+    const deleted = author(state, { kind: 'event.delete', eventId: FIRST })
+    const after: DocumentState = { ...state, tail: [...state.tail, deleted] }
+    const edit = author(after, { kind: 'event.edit', eventId: FIRST, fields: { title: 'x' } })
+    const again = author(after, { kind: 'event.delete', eventId: FIRST })
+    expect([edit.length, again.length]).toEqual([0, 0])
+  })
+
+  it('returns an empty update when a delete names a missing event', () => {
+    const { state } = seededCalendar()
+    const missing = toEventId('evt_01HZX3K9M2Q7R8S5T6V0W1XY2Z')
+    expect(author(state, { kind: 'event.delete', eventId: missing })).toHaveLength(0)
+  })
+
+  it('stamps the acting member on the change', () => {
+    const { state } = seededCalendar()
+    const update = author(state, { kind: 'event.edit', eventId: FIRST, fields: { title: 'Dive' } })
+    const replica = replicaOf(state)
+    replica.applyRemoteUpdate(update)
+    const edited = replica.readCalendarEvents().find((event) => event.id === FIRST)
+    expect(edited?.lastChangedBy).toBe(MEMBER_B)
+  })
 })

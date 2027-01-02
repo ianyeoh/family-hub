@@ -2,7 +2,7 @@
 
 Status: proposed
 Date: 2027-01-02
-Decided by: the repository owner
+Decided by: pending
 
 ## Context
 
@@ -32,6 +32,7 @@ The MCP server runs inside the api Lambda and acts for a member. A new event or 
 
 - #311, #320 and #321 can start on the transport and the edit function. The choices that the Lambda run can still change are the transport (on the 100 ms and 400 KB thresholds), the cache (on the edit p95) and the search approach (on the table p95).
 - The SDK adds a dependency for the api Lambda. The version is pinned exactly, as `docs/steering/dependencies.md` requires.
+- `authorEditUpdate` checks no permission. The caller runs the result through `checkDocumentChange` before it appends it. Yjs changes the client id when the state already holds updates from the same `clientId` and logs a warning. The update stays valid. #320 and #321 pass a fresh `clientId` per call if they need a stable id or a quiet log.
 - The cache holds one decoded document per list and one for the calendar, about the size of the snapshot in memory. A new Lambda instance pays the first load.
 - The spike branch `spike/mcp-authoring` and its dev stack are removed after the Lambda run. Only `authorEditUpdate` and the docs are merged.
 - Revisit this ADR with the Lambda figures and set it to accepted or supersede it.
