@@ -42,3 +42,5 @@ Drafts: `screens/U6/widget-<type>-resize.png` for schedule, next-up, people, due
 15. Tapping the month title opens the Calendar screen, and the month widget has no Open in Calendar row.
 16. A month day bar shows every event as a segment, spans the cell, and has no `+N`. Segments shrink from 6 px to 3 px together, then the shortest adjacent same-person segments merge.
 17. Today shows no `Last updated` stamp while synced. Offline or unsynced it shows an `Offline` or `Not synced` chip with `Last updated <relative time>`.
+18. Reminders: tick circles are round and at least 44 px to touch, overdue items are first and in the warning colour, and completing a reminder shows Undo.
+19. Reminders L groups Overdue, Today and Later today, offers quick add and a list filter, and shows a person chip only on household reminders.
