@@ -23,4 +23,4 @@ The `signed-commits` job runs on every pull request. It lists the pull request's
 - A failed run prints `<sha> not verified (<reason>)` per commit, for example `unsigned` or `unknown_key`.
 - The job fails when GitHub returns fewer commits than the pull request holds. The commits endpoint lists at most 250.
 
-Branch protection and required status checks are unavailable on a private repository on the GitHub Free plan. This job is the only gate, and the repository owner reads its result before merging.
+`main` is protected: pull request only, signed commits, every required check passing (including `signed-commits`), branch up to date, admins included.

@@ -2,7 +2,7 @@
 
 A shared family calendar and lists, for the wall tablet and for phones.
 
-Everyone in a household sees the same events and lists. The tablet shows them full screen. Phones use the same app in the browser. Lists can be edited offline. The calendar is read-only offline.
+Everyone in a household sees the same events and lists. The tablet shows them full screen. Phones use the same app in the browser. Offline, the calendar will be read-only and lists will stay editable. This is planned, not built yet.
 
 ## Status
 
@@ -15,7 +15,7 @@ Working today:
 - The web app shell with theming, and the sign-in, home, settings and error screens.
 - CDK stacks for a dev stage on AWS.
 
-Not built yet: the calendar and list screens. Their designs are in [`docs/design/screens/`](docs/design/screens/).
+Not built yet: the calendar and list screens, offline list editing, calendar sync and reminders. Their designs are in [`docs/design/screens/`](docs/design/screens/).
 
 ## Quick start
 
@@ -27,7 +27,7 @@ pnpm install --frozen-lockfile
 pnpm --filter @family-hub/web dev
 ```
 
-The app opens at <http://localhost:5173>. Settings are listed in [`.env.example`](.env.example).
+The app opens at <http://localhost:5173> with no `.env`. Without a backend, the app shell and screens load, but sign-in and API calls fail. A full run needs `FH_DEV_API_URL` (a running API) and, for a local API, `FH_DYNAMODB_ENDPOINT`, both listed in [`.env.example`](.env.example).
 
 ## Development
 
