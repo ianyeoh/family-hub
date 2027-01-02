@@ -30,5 +30,7 @@ export function removeEntityUpdate(
   root: Root,
   entityId: string,
 ): Uint8Array {
-  return captureUpdate(document, (raw) => raw.getMap<Y.Map<unknown>>(root).delete(entityId))
+  return captureUpdate(document, (raw) => {
+    raw.getMap<Y.Map<unknown>>(root).delete(entityId)
+  })
 }
