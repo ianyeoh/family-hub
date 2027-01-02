@@ -78,9 +78,9 @@ A member can add, rename, reorder, duplicate and delete their own extra views, f
 | My reminders | Back link to Lists, filter All, Today, Scheduled, groups Overdue, Today, Later today. A household reminder carries a Whole family tag |
 | Settings | Finish setup (only while steps were skipped), then You: My profile, Notifications, Calendars, Protect my view. Then This device, Family (admins), Sign out |
 | My profile | Photo, name, colour, time zone, weather location, Protect my view, sign-in method |
-| Protect my view | None, PIN or Password. One secret, optional, for that member only. Draft `design/screens/U25/protect-view` |
+| Protect my view | PIN or Password as two selectable rows, then the entry fields, Save and Remove. One secret, optional, for that member only. Draft `design/screens/U25/protect-view` |
 | Notifications | Alerts on this phone, what to tell me about, quiet hours, a default alert per calendar, missed reminders |
-| This device | Mode, device name, Lock after, Copy layout from (applies to Mine), Reset layout (resets the open view), Hand over to family view, Reset this device |
+| This device | Mode, device name, Copy layout from (applies to Mine), Reset layout (resets the open view), Reset this device |
 
 ## Notifications
 
@@ -91,7 +91,7 @@ A member can add, rename, reorder, duplicate and delete their own extra views, f
 
 ## Private events
 
-The owner sees the title, place and notes of their private events on their own devices. Everyone else sees Busy with a lock. Handing over or locking the device removes the private details from memory until the member returns.
+The owner sees the title, place and notes of their private events on their own devices. Everyone else sees Busy with a lock. When a shared device returns to Everyone, the private details are removed from memory.
 
 ## First run
 
@@ -102,23 +102,21 @@ After sign-in the device runs six steps with a step bar. Only the profile is req
 3. Import your calendars.
 4. Notifications.
 5. Weather location. The device location is used when allowed and the town is set from it. When it is not allowed, a town search sets it. It is set once and changed in My profile. Drafts `first-run-location` and `first-run-location-search`.
-6. Protect your view: None, PIN or Password. It guards only that member's Mine view on shared devices. Draft `first-run-protect`.
+6. Protect your view: PIN or Password as two selectable rows, the entry field under them, Save and Skip. Skip sets nothing. It guards only that member's Mine view on shared devices. Draft `first-run-protect`.
 
 On day 2 the app opens on Today, Mine, from the local copy.
 
 ## Protect my view
 
-- A PIN (4 to 6 digits) or a password is optional for every member. It protects only that member's Mine view on shared devices. It does not protect Everyone. Lock after and Return use it on a Personal device.
-- On a shared device, picking a member who has a PIN or a password asks for it before Mine opens. A wrong entry shows `Wrong PIN` or `Wrong password` and keeps the member on the gate. Drafts `handed-over-pin`, `handed-over-pin-wrong`, `handed-over-password` and `handed-over-password-wrong`.
-- Protect my view in Settings changes between None, PIN and Password. Setting a new one replaces the old one.
+- A PIN (4 to 6 digits) or a password is optional for every member. It protects only that member's Mine view on shared devices. It does not protect Everyone.
+- On a shared device, picking a member who has a PIN or a password asks for it before Mine opens. A wrong entry shows `Wrong PIN` or `Wrong password` and keeps the member on the gate. Drafts `gate-pin`, `gate-pin-wrong`, `gate-password` and `gate-password-wrong`.
+- Protect my view in Settings offers PIN or Password. Setting a new one replaces the old one. Remove clears it.
 
 ## Switching
 
 | Case | Behaviour |
 |---|---|
-| Lend the phone | Hand over to family view shows the family view with a banner. Return to Ana asks for the PIN or password, or the sign-in when none is set |
-| Lock after | After the chosen idle time the device shows Return to Ana with no content behind it. Needs a PIN or password |
-| Shared mode | Personal to Shared needs the member's PIN or password when one is set, as in `design/screens/U24/` |
+| Share a personal phone | The owner switches This device to Shared in Settings. It asks for the member's PIN or password only when one is set, as in `design/screens/U24/`. A Shared device opens on Everyone, a member picks themself, and idle returns to Everyone |
 | Sign out | Clears the local copy. If list changes are waiting, the member may sync first or discard them |
 | Offline | Today opens from the local copy. The switch works. Calendar is read only. Lists are writable. Weather shows its last value with its time |
 | Another account | Sign out, then sign in. One member and one household are active per device |
@@ -127,6 +125,5 @@ On day 2 the app opens on Today, Mine, from the local copy.
 
 - One active-member context provides the member, the role and the open view. No widget or screen reads the role or a view name.
 - Each widget declares its strategy (`none`, `filter-member` or `own-variant`) and receives rows already scoped by `applyViewScope` from the open view's scope. A widget that declares nothing is `none`.
-- Handed over and locked are two phases of the same view session, not new screens or roles.
 - Views are one feature. Everyone and Mine are records like any later view, with no special case in a widget or a route.
 - Member data is one preferences item. The open view and the Calendars toggles are not stored on the server.

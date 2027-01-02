@@ -38,7 +38,7 @@ Drafts: `screens/U6/widget-<type>-resize.png` for schedule, reminders, list, mem
 9. On a phone the width stays full and the height steps `S`, `M`, `L` by drag or by the size menu.
 10. The size is saved and restored per device and per household layout.
 11. Month titles show the month name only and the year only when it is not the current year.
-12. The month name sits in the header above the weekday row, between previous and next month arrows, and Today is a separate button that is not between the arrows. A scrolling block carries a label only for a month other than the visible one.
+12. The month name sits in the header above the weekday row, between previous and next month arrows, and Today is a separate button that is not between the arrows. The widget shows one month in a fixed grid of 6 week rows, with no scrolling; faded days of the neighbouring months fill the first and last rows, and a swipe changes the month on touch.
 13. The selected day reads `Wed 30 Dec`, with no year in the current year.
 14. A Schedule lane header is avatar and name with no rule under it.
 15. Tapping the month title opens the Calendar screen, and the month widget has no Open in Calendar row.
@@ -52,8 +52,10 @@ Drafts: `screens/U6/widget-<type>-resize.png` for schedule, reminders, list, mem
 23. The Schedule timeline covers 8 am to 9 pm at M and L with no scrolling, at least 48 px per hour. The all-day row sits above the hours.
 24. A whole-family event is one block across all lanes at its time, and an event for some people spans only those lanes. There is no footer banner at any size.
 25. The Schedule plain list view shows time range, title, a person chip with name in the person colour, a `Whole family` chip for household events, a Now line and the next event tinted. It has no clash text.
-26. Events that clash in the timeline sit side by side in equal-width columns in the same time span, two or three per cluster. Blocks are sized by duration and coloured by person. A whole-family or all-day event keeps a full-width block. A block in a column under 44 px wide opens the event card on tap.
+26. Events that clash in the timeline sit side by side in equal-width columns inside the person's lane, and every person lane keeps the same width. When a block would be under 64 px wide, the lane shows 2 blocks and a `+1` block that opens the clash list. Blocks are sized by duration and coloured by person. A whole-family or all-day event keeps a full-width block. A block in a column under 44 px wide opens the event card on tap.
 27. A list checkbox shows its full border and a visible focus ring, its box is at most 32 px, and its tap area is at least 44 px.
 28. Person chips drop to a wrapped title on a container narrower than 360 px and never truncate the time.
 29. A count beside a list states the full number, and the list shows every row it counts: rows that do not fit scroll inside the widget, a cut-off row and a fade at the bottom edge show more below, and nothing is dropped silently. The resize handle in edit mode sits below the preview and never covers a row.
 30. The Overdue heading is red text with no icon. An empty list widget shows `No items` above the same `Add an item` row used at M and L: plus icon and label left-aligned, pill radius.
+31. Loading, empty and error states keep the same header and padding as the loaded widget. The error state uses the approved Lists pattern: a cloud-off icon (hidden at S), `Could not load <thing>`, `Check your connection.` and a primary `Try again` button with a sync icon.
+32. A person chip in a row puts the avatar in a fixed-width column on the right, so avatars in one widget share one vertical line at every size.
