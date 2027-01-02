@@ -13,7 +13,21 @@ function event(method: string, rawPath: string, authorization?: string): Authori
   }
 }
 
+const MCP_PATHS = [
+  ['POST', '/mcp'],
+  ['GET', '/oauth/authorize'],
+  ['POST', '/oauth/token'],
+  ['POST', '/oauth/revoke'],
+  ['POST', '/oauth/register'],
+  ['GET', '/.well-known/oauth-authorization-server'],
+] as const
+
 describe('authorizer', () => {
+  it.each(MCP_PATHS)('refuses %s %s with no token and with a bad token', async (method, path) => {
+    expect(await authorize(event(method, path))).toEqual({ isAuthorized: false })
+    expect(await authorize(event(method, path, 'Bearer nope'))).toEqual({ isAuthorized: false })
+  })
+
   it('allows a public route with no token', async () => {
     expect(await authorize(event('GET', '/api/health'))).toEqual({ isAuthorized: true })
     expect(await authorize(event('GET', '/api/invites/abc'))).toEqual({ isAuthorized: true })

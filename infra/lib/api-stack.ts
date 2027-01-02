@@ -18,7 +18,7 @@ import type { ITable } from 'aws-cdk-lib/aws-dynamodb'
 import type { IBucket } from 'aws-cdk-lib/aws-s3'
 import type { IQueue } from 'aws-cdk-lib/aws-sqs'
 import type { Construct } from 'constructs'
-import { MCP_ROUTE_KEYS } from '../config/mcp-routes'
+import { API_ROUTE_KEY, MCP_ROUTE_KEYS } from '../config/mcp-routes'
 import type { StageConfig, StageName } from '../config/stages'
 import { ApiAlarms } from './api-alarms'
 import { createAlarmTopic } from './alarm-topic'
@@ -146,7 +146,7 @@ export class ApiStack extends Stack {
       identitySource: [],
       resultsCacheTtl: Duration.seconds(0),
     })
-    const paths = ['/api/{proxy+}', ...MCP_ROUTE_KEYS.map((key) => key.replace('ANY ', ''))]
+    const paths = [API_ROUTE_KEY, ...MCP_ROUTE_KEYS].map((key) => key.replace('ANY ', ''))
     for (const path of paths) {
       httpApi.addRoutes({ path, methods: [HttpMethod.ANY], integration, authorizer })
     }
