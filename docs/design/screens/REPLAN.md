@@ -138,6 +138,7 @@ Personal or Shared device, the family view on a shared device, the member picker
 - state-child-phone
 - state-child-tablet
 - state-family-tablet
+- state-member-everyone-tablet
 - state-member-idle-tablet
 - state-member-phone
 - state-member-tablet

@@ -1,6 +1,6 @@
 # Today widgets: drag to size
 
-Drafts: `screens/U6/widget-<type>-resize.png` for schedule, next-up, people, due-today, list, member-day, countdowns, notes, clock and month-calendar. Each strip shows the drag from small to large and marks where the layout changes.
+Drafts: `screens/U6/widget-<type>-resize.png` for schedule, reminders, list, member-day, countdowns, notes, clock and month-calendar. Each strip shows the drag from small to large and marks where the layout changes.
 
 ## Resize
 
@@ -8,6 +8,8 @@ Drafts: `screens/U6/widget-<type>-resize.png` for schedule, next-up, people, due
 - Dragging resizes in whole grid cells (12, 8 or 4 columns, rows of the row unit). A live outline shows the size the widget will take and snaps to the grid. The widget content follows the outline during the drag.
 - There is no size picker.
 - Keyboard: the handle is focusable and named `Resize <widget>`. Arrow keys change the size by one cell (Right and Left columns, Down and Up rows), Escape cancels, Enter confirms. A live region announces `5 columns by 4 rows, medium`.
+
+- Edit mode shows each widget's real content dimmed, under a control strip inside the widget edge: the drag handle on the left, the size switch (`S`, `M`, `L`, and `XL` for Schedule at 1100 px and wider) and the remove button on the right. The bottom bar (Reset layout, Add widget, Done) sits below the last widget and never overlaps one. Drafts: `screens/U6/widgets-edit-tablet.png` and `widgets-edit-phone.png`.
 
 ## Size classes
 
@@ -36,7 +38,7 @@ Drafts: `screens/U6/widget-<type>-resize.png` for schedule, next-up, people, due
 9. On a phone the width stays full and the height steps `S`, `M`, `L` by drag or by the size menu.
 10. The size is saved and restored per device and per household layout.
 11. Month titles show the month name only and the year only when it is not the current year.
-12. The month name appears once per widget: in the inline label where months scroll, in the header where one month shows.
+12. The month name sits in the header above the weekday row, between previous and next month arrows, and Today is a separate button that is not between the arrows. A scrolling block carries a label only for a month other than the visible one.
 13. The selected day reads `Wed 30 Dec`, with no year in the current year.
 14. A Schedule lane header is avatar and name with no rule under it.
 15. Tapping the month title opens the Calendar screen, and the month widget has no Open in Calendar row.
