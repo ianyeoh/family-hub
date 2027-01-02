@@ -32,7 +32,7 @@ test.describe('built bundle smoke', () => {
     const problems = collectProblems(page)
 
     await page.goto('/')
-    await expect(page.getByRole('heading', { level: 1, name: 'Family Hub' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Smith home' })).toBeVisible()
     await expect(page.getByRole('navigation')).toBeVisible()
     await page.evaluate(async () => navigator.serviceWorker.ready)
 
@@ -43,7 +43,7 @@ test.describe('built bundle smoke', () => {
     page,
   }) => {
     await page.goto('/')
-    await expect(page.getByRole('heading', { level: 1, name: 'Family Hub' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Smith home' })).toBeVisible()
 
     const styles = await page.evaluate(() => ({
       ink: getComputedStyle(document.documentElement).getPropertyValue('--ink').trim(),
@@ -63,7 +63,7 @@ test.describe('built bundle smoke', () => {
     await page.getByRole('link', { name: /today/i }).click()
 
     await expect(page).toHaveURL('/')
-    await expect(page.getByRole('heading', { level: 1, name: 'Family Hub' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Smith home' })).toBeVisible()
     expect(problems).toEqual([])
   })
 })

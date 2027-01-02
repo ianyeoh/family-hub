@@ -1,3 +1,4 @@
+import { createFakeHousehold, type CreateOutcome } from './fake-household'
 import type { Page, Request, Route } from '@playwright/test'
 
 export type FakeUser = 'ok' | 'wrong' | 'locked' | 'newPassword'
@@ -14,12 +15,14 @@ export type FakeBackendOptions = {
   providers: string[]
   users: Record<string, FakeUser>
   session: FakeSession
+  createOutcome?: CreateOutcome
 }
 
 export type FakeBackend = {
   cognitoTargets: string[]
   requestedPaths: string[]
   sessionStatuses: number[]
+  createRequests: unknown[]
   setRefreshOutcome: (outcome: 'ok' | 'revoked') => void
   seedSignedIn: () => Promise<void>
 }
@@ -145,9 +148,11 @@ export async function installFakeBackend(
     cognitoTargets: [],
     requestedPaths: [],
     sessionStatuses: [],
+    createRequests: [],
     setRefreshOutcome: () => undefined,
     seedSignedIn: () => Promise.resolve(),
   }
+  const household = createFakeHousehold(options.session, options.createOutcome ?? 'ok')
   let refreshOutcome: 'ok' | 'revoked' = 'ok'
   backend.setRefreshOutcome = (outcome): void => {
     refreshOutcome = outcome
@@ -209,9 +214,11 @@ export async function installFakeBackend(
     return route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify(options.session),
+      body: JSON.stringify(household.session()),
     })
   })
+  await household.install(page)
+  backend.createRequests = household.createRequests
 
   return backend
 }

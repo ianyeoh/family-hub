@@ -114,10 +114,14 @@ test.describe('FH-41 U1 screenshots', () => {
 test.describe('FH-41 no household screenshots', () => {
   test.use({
     session: { userId: 'sub-mia', householdId: null, memberId: null, role: null, permissions: [] },
+    createOutcome: 'forbidden',
   })
 
   test('matches the approved no household baseline @screenshot', async ({ page }) => {
     await page.goto('/')
+    await page.getByLabel('Household name').fill('Test home')
+    await page.getByLabel('Your name').fill('Ana')
+    await page.getByRole('button', { name: 'Create household' }).click()
     await page.getByText('Signed in as mia').waitFor()
 
     await expect(page).toHaveScreenshot('u1-no-household.png', { fullPage: true })

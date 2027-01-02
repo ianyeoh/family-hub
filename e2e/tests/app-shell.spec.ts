@@ -7,7 +7,7 @@ test.describe('app shell', () => {
     test(`app shell has no horizontal scroll at ${String(width)} px wide`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 })
       await page.goto('/')
-      await expect(page.getByRole('heading', { level: 1, name: 'Family Hub' })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'Smith home' })).toBeVisible()
 
       const fits = await page.evaluate(
         () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
