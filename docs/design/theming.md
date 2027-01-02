@@ -25,6 +25,8 @@ A member colour is a free `#rrggbb` value stored in `Profile.colour`, not a toke
 
 `MemberBadge` shows the first letter on a circle in the member colour, in black or white by contrast, and the full name. Members have no shapes. A person is colour, initial or photo, and name, so colour is never the only signal. An unknown colour uses `--neutral-chip` and `--neutral-chip-ink`.
 
+Draft screens use four sample members: Ana `#7b3fb0` (purple), Ben `#2b5f9e` (blue), Ivy `#b4560a` (orange) and Kit `#1f7a5c` (green). Ana was `#a23b72` and Ivy `#b23a1a` until January 2027; that pink and red were hard to tell apart at chip size.
+
 ## Checks
 
 - `member-colour.test.ts` (`core`): an adjusted colour has 3:1 on `--surface` and `--bg` in both themes for 1,000 random colours.
