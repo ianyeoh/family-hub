@@ -13,6 +13,7 @@ All documentation lives here. Add every new document to this list in the same ch
 | `design/layout.md` | The single-column layout pattern, its sizes, what is allowed inside a row and the apps it draws on |
 | `design/personal-view.md` | What a member's own phone or tablet shows: Today, Calendar, Lists, Settings, alerts, first run, Protect my view, hand over and the two Today views, Mine and Everyone. Drafts: `design/screens/U25/` |
 | `design/widget-resize.md` | How Today widgets are resized by drag, how their layout follows their size, the conflict rules and the acceptance criteria. Drafts: `design/screens/U6/widget-<type>-resize` |
+| `design/rich-lists.md` | Optional item fields (quantity, unit, category, assignee, due date, link, price, flag), per-list settings, quick add, merging, suggestions, totals and the MCP tools. Drafts: `design/screens/U12/rich-*` |
 | `design/theming.md` | How light, dark and member colours are applied and tested |
 | `design/screens/` | Screen drafts per screen, and `REPLAN.md` |
 | `ui-drafts/<change>/` | Approved draft screenshots per UI change |
