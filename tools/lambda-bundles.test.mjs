@@ -51,8 +51,9 @@ describe('built Lambda bundles', () => {
       loadInChild(name)
     })
 
-    it(`${name} can require Node built-ins from the ESM bundle`, () => {
+    it(`${name} names the handler in its export list and binds require when it uses it`, () => {
       const code = readFileSync(join(distDir, name, 'index.mjs'), 'utf8')
+      assert.match(code, /export\s*\{[^}]*\bhandler\b[^}]*\}/, 'bundle has no handler export')
       if (!code.includes('Dynamic require of')) return
       assert.ok(/createRequire/.test(code), 'bundle uses require without defining it')
       assert.ok(/import\.meta\.url/.test(code), 'require is not bound to the bundle url')
