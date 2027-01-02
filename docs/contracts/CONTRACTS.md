@@ -563,7 +563,7 @@ Local tests: DynamoDB Local with the same table definition, taken from one expor
 
 Namespace `household`. Channel: `/household/<channelHhId>/<stream>`, where `<channelHhId>` is the household id with `_` replaced by `-` (`hh-<ULID>`). AppSync Events refuses `_` in a channel segment (`Invalid Channel Format`). `core` exports `toChannelSegment` and `fromChannelSegment` for the mapping; the authorizer calls `toChannelSegment` on the principal's household id and compares the result with the requested channel as an exact string, so it never parses the channel it receives. Streams: `docs`, `presence`, `entities`, `notices`. A client subscribes to `/household/<channelHhId>/*` for its own household only. The Lambda authorizer (in `apps/api/src/functions/realtime-authorizer.ts`) accepts member JWTs and device tokens, and rejects any path whose household is not the principal's. Clients may publish only to `presence`. The server publishes the rest.
 
-Envelope (`RealtimeMessageSchema` in `core`):
+Envelope (`RealtimeMessageSchema` in `packages/core/src/realtime/realtime-message.ts`; the payload is checked per type by the consumer):
 
 ```ts
 interface RealtimeMessage<TType extends string, TPayload> {
@@ -589,6 +589,8 @@ interface RealtimeMessage<TType extends string, TPayload> {
 Publish: the service limit is 240 KB per event string. A refused publish returns HTTP 200 with the reason in `failed` (`EventTooLargeException`), so every publisher reads `failed` and treats a non-empty list as an error.
 
 Revocation: removing a device token refuses new connections after about 56 seconds (authorizer cache 60 seconds). A socket opened before that keeps receiving. `device.revoked` therefore needs an explicit client close; the design is issue #186.
+
+Web client (`apps/web/src/sync/realtime-client.ts`, FH-55): reconnect delays are `RECONNECT_DELAYS_SECONDS` = 1, 2, 4, 8, 16, 30 seconds (then 30) plus up to 25% jitter, reset once subscribed. Messages that fail the schema or carry another `hhId` are dropped. `stop` cancels a pending reconnect and a pending auth call, and `start` after `stop` opens exactly one socket. `publish` accepts only `presence`. `loadWebConfig` throws `VALIDATION_FAILED` with the invalid keys in `details`. `realtimeHttpHost` and `realtimeRealtimeHost` are optional, and an empty string counts as absent; when present they must be host names. The realtime client is created only when both are present (`readRealtimeHosts`), so sign-in works without them. It throws `SERVICE_UNAVAILABLE` when `/config.json` cannot be fetched.
 
 Client behaviour: apply `doc.update` in any order, ignore duplicates, fetch `GET /api/docs/<docId>/updates?after=<lastSeq>` on a gap or reconnect. Poll `GET /api/docs/<docId>/updates` every 120 seconds as a fallback. Tablet refreshes fully at 00:00 in `Household.homeTz`, after a random delay of 0 to 60 seconds. Stale thresholds: amber after 2 minutes, red after 15 minutes without server contact (constants in section 2.1). Poll fallback stays `POLL_INTERVAL_SECONDS = 120`.
 

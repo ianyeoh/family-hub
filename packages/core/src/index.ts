@@ -3,6 +3,7 @@ export { t, type MessageKey } from './messages/translate'
 export { ID_PREFIXES, type IdPrefix } from './ids/id-prefix'
 export { isEntityId } from './ids/entity-id'
 export { createIdGenerator, type IdGenerator, type RandomSource } from './ids/id-generator'
+export { RealtimeMessageSchema, type RealtimeMessage } from './realtime/realtime-message'
 export { toChannelSegment, fromChannelSegment } from './ids/channel-segment'
 export { InvalidEntityIdError } from './ids/invalid-entity-id-error'
 export type { Clock, IsoInstant } from './domain/clock'
@@ -99,11 +100,7 @@ export {
   type CreateSharedDocumentOptions,
   type DocumentActor,
 } from './documents/create-shared-document'
-export {
-  SIGN_IN_PROVIDERS,
-  parseSignInProviders,
-  type SignInProvider,
-} from './config/sign-in-providers'
+export { SIGN_IN_PROVIDERS, type SignInProvider } from './config/sign-in-providers'
 export { safeReturnRoute } from './auth/safe-return-route'
 export { checkNewPassword, PASSWORD_MIN_LENGTH, type NewPasswordProblem } from './auth/new-password'
 export {

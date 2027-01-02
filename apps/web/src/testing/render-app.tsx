@@ -18,6 +18,8 @@ export const TEST_CONFIG: WebConfig = {
   cognitoUserPoolId: 'us-east-1_test',
   cognitoClientId: 'client',
   signInProviders: [],
+  realtimeHttpHost: 'http.example.com',
+  realtimeRealtimeHost: 'rt.example.com',
 }
 
 export type RenderAppOptions = {
