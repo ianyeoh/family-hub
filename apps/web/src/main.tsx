@@ -6,6 +6,7 @@ import { RouterProvider } from 'react-router/dom'
 import './app.css'
 import './auth.css'
 import { AppProviders } from './app-providers'
+import { claimLocalData } from './auth/claim-local-data'
 import { clearLocalData } from './auth/clear-local-data'
 import { readClientId } from './auth/client-id'
 import { createTokenStore } from './auth/token-store'
@@ -39,7 +40,13 @@ async function start(rootElement: HTMLElement): Promise<void> {
     })
     reactRoot.render(
       <ThemeProvider>
-        <AppProviders config={config} tokens={tokens} api={api} clearLocalData={clearLocalData}>
+        <AppProviders
+          config={config}
+          tokens={tokens}
+          api={api}
+          clearLocalData={clearLocalData}
+          claimLocalData={claimLocalData}
+        >
           <RouterProvider router={appRouter} />
         </AppProviders>
       </ThemeProvider>,
