@@ -8,18 +8,14 @@ import {
   type CheckDocumentChangeInput,
   type CheckDocumentChangeResult,
   type DocumentPrincipal,
-  type ExistingEntity,
 } from './check-document-change'
-import { rawChange } from './raw-document-edit'
+import { rawChange } from '../testing/raw-document-edit'
 
 const REFUSED_NOT_PERMITTED = { ok: false, reason: 'not_permitted' }
 const SECOND_ID = 'evt_01HZX3K9M2Q7R8S5T6V0W1XY2B'
 
-function existingOwnedBy(
-  owner: ExistingEntity['owner'],
-): CheckDocumentChangeInput['lookupExisting'] {
-  return (ids) => Promise.resolve(ids.map(() => ({ owner })))
-}
+const allExist: CheckDocumentChangeInput['lookupExisting'] = (ids) =>
+  Promise.resolve(ids.map(() => true))
 
 function checkWith(
   who: DocumentPrincipal,
@@ -61,19 +57,13 @@ describe('F6 document change check: created ids', () => {
   })
 
   it('refuses a create over an existing id from a principal that may edit any event', async () => {
-    const result = await checkWith(adult, createUpdate(MEMBER_A), existingOwnedBy(MEMBER_A))
+    const result = await checkWith(adult, createUpdate(MEMBER_A), allExist)
 
     expect(result).toEqual(REFUSED_NOT_PERMITTED)
   })
 
   it('refuses a create over an existing id that the principal owns', async () => {
-    const result = await checkWith(child, createUpdate(MEMBER_B), existingOwnedBy(MEMBER_B))
-
-    expect(result).toEqual(REFUSED_NOT_PERMITTED)
-  })
-
-  it('refuses a create over an existing id that belongs to another member', async () => {
-    const result = await checkWith(child, createUpdate(MEMBER_B), existingOwnedBy(MEMBER_A))
+    const result = await checkWith(child, createUpdate(MEMBER_B), allExist)
 
     expect(result).toEqual(REFUSED_NOT_PERMITTED)
   })
@@ -81,7 +71,7 @@ describe('F6 document change check: created ids', () => {
   it('refuses a create over an own event that rewrites createdBy', async () => {
     const update = createUpdate(MEMBER_B, { createdBy: MEMBER_A })
 
-    const result = await checkWith(child, update, existingOwnedBy(MEMBER_B))
+    const result = await checkWith(child, update, allExist)
 
     expect(result).toEqual(REFUSED_NOT_PERMITTED)
   })
@@ -89,19 +79,19 @@ describe('F6 document change check: created ids', () => {
   it('refuses a create over a deleted event that writes deleted false', async () => {
     const update = createUpdate(MEMBER_B, { deleted: false })
 
-    const result = await checkWith(child, update, existingOwnedBy(MEMBER_B))
+    const result = await checkWith(child, update, allExist)
 
     expect(result).toEqual(REFUSED_NOT_PERMITTED)
   })
 
-  it('refuses a create over an existing id that has no owner', async () => {
+  it('refuses a create over an existing id from a device without an owner', async () => {
     const deviceWriter: DocumentPrincipal = {
       permissions: ['event:create', 'event:edit:own'],
       memberId: null,
       kind: 'device',
     }
 
-    const result = await checkWith(deviceWriter, createUpdate(MEMBER_A), existingOwnedBy(null))
+    const result = await checkWith(deviceWriter, createUpdate(MEMBER_A), allExist)
 
     expect(result).toEqual(REFUSED_NOT_PERMITTED)
   })
@@ -138,17 +128,13 @@ describe('F6 document change check: existing lookup alignment', () => {
   })
 
   it('refuses when only the second of two created ids exists', async () => {
-    const result = await checkWith(adult, twoEventsUpdate(), () =>
-      Promise.resolve([null, { owner: MEMBER_A }]),
-    )
+    const result = await checkWith(adult, twoEventsUpdate(), () => Promise.resolve([false, true]))
 
     expect(result).toEqual(REFUSED_NOT_PERMITTED)
   })
 
   it('refuses when only the first of two created ids exists', async () => {
-    const result = await checkWith(adult, twoEventsUpdate(), () =>
-      Promise.resolve([{ owner: MEMBER_A }, null]),
-    )
+    const result = await checkWith(adult, twoEventsUpdate(), () => Promise.resolve([true, false]))
 
     expect(result).toEqual(REFUSED_NOT_PERMITTED)
   })
@@ -160,14 +146,14 @@ describe('F6 document change check: existing lookup alignment', () => {
   })
 
   it('refuses when the lookup returns fewer entries than ids', async () => {
-    const result = await checkWith(adult, twoEventsUpdate(), () => Promise.resolve([null]))
+    const result = await checkWith(adult, twoEventsUpdate(), () => Promise.resolve([false]))
 
     expect(result).toEqual({ ok: false, reason: 'invalid_document' })
   })
 
   it('refuses when the lookup returns more entries than ids', async () => {
     const result = await checkWith(adult, createUpdate(MEMBER_A), () =>
-      Promise.resolve([null, null]),
+      Promise.resolve([false, false]),
     )
 
     expect(result).toEqual({ ok: false, reason: 'invalid_document' })

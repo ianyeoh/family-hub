@@ -9,7 +9,7 @@ import {
   type DocumentPrincipal,
   type OriginRange,
 } from './check-document-change'
-import { rawChange } from './raw-document-edit'
+import { rawChange } from '../testing/raw-document-edit'
 import type { SharedDocument } from './shared-document'
 
 function check(

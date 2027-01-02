@@ -161,6 +161,26 @@ describe('FH-10 dependency-cruiser architecture rules', () => {
     assert.deepEqual(names, [])
   })
 
+  it('allows the core raw document edit helper importing yjs', async () => {
+    const names = await violationsFor({
+      'packages/core/src/testing/raw-document-edit.ts': "import 'yjs'\n",
+      'node_modules/yjs/package.json': '{"name":"yjs","main":"index.js"}',
+      'node_modules/yjs/index.js': '',
+    })
+
+    assert.deepEqual(names, [])
+  })
+
+  it('rejects another core testing file importing yjs', async () => {
+    const names = await violationsFor({
+      'packages/core/src/testing/build-member.ts': "import 'yjs'\n",
+      'node_modules/yjs/package.json': '{"name":"yjs","main":"index.js"}',
+      'node_modules/yjs/index.js': '',
+    })
+
+    assert.deepEqual(names, ['crdt-only-in-core-documents'])
+  })
+
   it('rejects a cycle between two files', async () => {
     const names = await violationsFor({
       'packages/core/src/index.ts': "import './other'\n",

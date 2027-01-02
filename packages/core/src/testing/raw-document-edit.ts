@@ -1,6 +1,6 @@
 import * as Y from 'yjs'
-import type { SharedDocument } from './shared-document'
-import { eventId } from '../testing/check-fixtures'
+import type { SharedDocument } from '../documents/shared-document'
+import { eventId } from './check-fixtures'
 
 export function rawChange(doc: SharedDocument, run: (raw: Y.Doc) => void): Uint8Array {
   const raw = new Y.Doc()

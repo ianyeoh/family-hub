@@ -26,10 +26,6 @@ export interface OriginRange {
   owner: MemberId | null
 }
 
-export interface ExistingEntity {
-  owner: MemberId | null
-}
-
 export interface ChangedValue {
   entityId: EventId | ListItemId
   field: string | null
@@ -52,7 +48,7 @@ export interface RuleContext {
   values: ChangedValue[]
   deleteSet: DeleteRange[]
   writtenOrigins: Set<string>
-  existing: Map<string, ExistingEntity>
+  existing: Set<string>
 }
 
 export type DocumentRule = (context: RuleContext) => RejectReason | null
@@ -109,6 +105,16 @@ const reassignRule: DocumentRule = ({ principal, values }) =>
     ? 'not_permitted'
     : null
 
+const repeatedDeleteFlagRule: DocumentRule = ({ values }) => {
+  const seen = new Set<string>()
+  for (const value of values) {
+    if (value.field !== 'deleted') continue
+    if (seen.has(value.entityId)) return 'invalid_document'
+    seen.add(value.entityId)
+  }
+  return null
+}
+
 const undeleteRule: DocumentRule = ({ values }) =>
   values.some((value) => !value.entityCreated && value.undeletes) ? 'delete_not_allowed' : null
 
@@ -135,6 +141,7 @@ const listRule: DocumentRule = ({ kind, principal, values }) =>
 export const DOCUMENT_RULES: DocumentRule[] = [
   protectedFieldRule,
   deleteSetRule,
+  repeatedDeleteFlagRule,
   undeleteRule,
   reassignRule,
   createOverExistingRule,

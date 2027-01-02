@@ -11,7 +11,7 @@ import {
   type DocumentPrincipal,
   type OriginRange,
 } from './check-document-change'
-import { eventEntry, rawChange } from './raw-document-edit'
+import { eventEntry, rawChange } from '../testing/raw-document-edit'
 import type { SharedDocument } from './shared-document'
 
 const OTHER_ID = toEventId('evt_01HZX3K9M2Q7R8S5T6V0W1XY2B')
@@ -73,6 +73,30 @@ function editOwnTitle(doc: SharedDocument): Uint8Array {
   })
 }
 
+function setTitle(doc: SharedDocument, title: string, seen: Uint8Array[] = []): Uint8Array {
+  return rawChange(doc, (raw) => {
+    for (const update of seen) Y.applyUpdate(raw, update)
+    raw.getMap<Y.Map<unknown>>('events').get(OTHER_ID)?.set('title', title)
+  })
+}
+
+function mergedTitle(doc: SharedDocument, updates: Uint8Array[]): unknown {
+  const merged = new Y.Doc()
+  Y.applyUpdate(merged, doc.encodeState())
+  for (const update of updates) Y.applyUpdate(merged, update)
+  return merged.getMap<Y.Map<unknown>>('events').get(OTHER_ID)?.get('title')
+}
+
+async function acceptedTitleEdit(
+  doc: SharedDocument,
+  ranges: OriginRange[],
+): Promise<{ first: Uint8Array; accepted: OriginRange[] }> {
+  const first = setTitle(doc, 'one')
+  const result = await check(child, first, ranges)
+  if (!result.ok) throw new Error('setup refused')
+  return { first, accepted: result.newRanges }
+}
+
 describe('F6 validate update: hostile shapes', () => {
   it('accepts an honest edit of an own event', async () => {
     const { doc, ranges } = await twoEvents()
@@ -97,12 +121,7 @@ describe('F6 validate update: hostile shapes', () => {
   it('accepts a rightOrigin that names an older value of the same field of an own event', async () => {
     const { doc, ranges } = await twoEvents()
     const older = titleId(ranges, OTHER_ID)
-    const first = rawChange(doc, (raw) => {
-      raw.getMap<Y.Map<unknown>>('events').get(OTHER_ID)?.set('title', 'one')
-    })
-    const accepted = await check(child, first, ranges)
-    expect(accepted.ok).toBe(true)
-    if (!accepted.ok) return
+    const { first, accepted } = await acceptedTitleEdit(doc, ranges)
     const second = rawChange(doc, (raw) => {
       Y.applyUpdate(raw, first)
       raw.getMap<Y.Map<unknown>>('events').get(OTHER_ID)?.set('title', 'two')
@@ -111,7 +130,7 @@ describe('F6 validate update: hostile shapes', () => {
       item.rightOrigin = Y.createID(older.client, older.clock)
     })
 
-    const result = await check(child, update, [...ranges, ...accepted.newRanges])
+    const result = await check(child, update, [...ranges, ...accepted])
 
     expect(result.ok).toBe(true)
   })
@@ -171,12 +190,8 @@ describe('F6 validate update: hostile shapes', () => {
 describe('F6 validate update: concurrent edits', () => {
   it('accepts two edits of one field made from the same origin', async () => {
     const { doc, ranges } = await twoEvents()
-    const first = rawChange(doc, (raw) => {
-      raw.getMap<Y.Map<unknown>>('events').get(OTHER_ID)?.set('title', 'one')
-    })
-    const second = rawChange(doc, (raw) => {
-      raw.getMap<Y.Map<unknown>>('events').get(OTHER_ID)?.set('title', 'two')
-    })
+    const first = setTitle(doc, 'one')
+    const second = setTitle(doc, 'two')
 
     const a = await check(child, first, ranges)
     const b = await check(child, second, ranges)
@@ -184,18 +199,8 @@ describe('F6 validate update: concurrent edits', () => {
     expect(a.ok && b.ok).toBe(true)
     if (!a.ok || !b.ok) return
     const kept = [...ranges, ...a.newRanges, ...b.newRanges]
-    const merged = new Y.Doc()
-    Y.applyUpdate(merged, doc.encodeState())
-    Y.applyUpdate(merged, first)
-    Y.applyUpdate(merged, second)
-    const winner = merged.getMap<Y.Map<unknown>>('events').get(OTHER_ID)?.get('title')
-    const later = rawChange(doc, (raw) => {
-      Y.applyUpdate(raw, first)
-      Y.applyUpdate(raw, second)
-      raw.getMap<Y.Map<unknown>>('events').get(OTHER_ID)?.set('title', 'three')
-    })
-    const third = await check(child, later, kept)
-    expect(winner === 'one' || winner === 'two').toBe(true)
+    const third = await check(child, setTitle(doc, 'three', [first, second]), kept)
+    expect(['one', 'two']).toContain(mergedTitle(doc, [first, second]))
     expect(third.ok).toBe(true)
     expect(kept.filter((range) => range.fields.includes('title')).length).toBeGreaterThanOrEqual(3)
   })
