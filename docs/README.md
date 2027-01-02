@@ -43,6 +43,7 @@ All documentation lives here. Add every new document to this list in the same ch
 | `operations/migrate-roles.md` | How to rename the stored roles to `admin` and `member`, the order with the deploys and what stops the run |
 | `operations/founding-invite.md` | How an operator creates the invite for the first household |
 | `operations/restore-drill.md` | How to run the DynamoDB point-in-time restore drill, what a failure means and the results table |
+| `operations/backfill-entity-markers.md` | How to write the `ENT#` markers for documents that predate them, the order with the marker deploy and how to verify the count |
 | `operations/create-latency.md` | How document create latency is measured, the laptop figures, the open Lambda run and the switch to markers |
 | `operations/mcp.md` | How requests to the MCP and OAuth routes are authorised and what the authorizer costs |
 | `operations/palisade.md` | The Palisade slats that can touch this project and what the project does about each |

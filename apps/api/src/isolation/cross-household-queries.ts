@@ -11,4 +11,5 @@ export const CROSS_HOUSEHOLD_QUERIES: readonly string[] = [
   'userHasHousehold',
   'deleteUnfinishedInviteUsers',
   'listDocumentTargets',
+  'backfillEntityMarkers',
 ]
