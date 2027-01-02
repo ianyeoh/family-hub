@@ -55,3 +55,4 @@ ADRs are English, short, and link the issue that raised them.
 | [0028](0028-calendar-follows-apple-calendar.md) | Calendar follows Apple Calendar | accepted | 2027-01-02 |
 | [0029](0029-two-roles.md) | Two roles: admin and member | accepted | 2027-01-02 |
 | [0030](0030-member-colour-presets.md) | Member colour presets | proposed | 2027-01-02 |
+| [0031](0031-mcp-transport-and-edit-path.md) | MCP transport and server-side edit path | proposed | 2027-01-02 |
