@@ -122,9 +122,10 @@ describe('POST /api/household', () => {
     expect((await errorOf(response)).code).toBe('INVITE_EXPIRED')
   })
 
-  it('refuses a login that joined through an adult invite', async () => {
+  it('answers HOUSEHOLD_EXISTS for a login that joined a household through an invite', async () => {
     const response = await create(world.a.tokens.child ?? '')
     expect(response.status).toBe(409)
+    expect((await errorOf(response)).code).toBe('HOUSEHOLD_EXISTS')
   })
 
   it('lists the created household in the index', async () => {

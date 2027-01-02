@@ -37,7 +37,6 @@ export function householdRoutes(dependencies: HouseholdDependencies): Hono<AppEn
     const username = c.get('username')
     if (session === undefined || username === undefined) throw new AppError('UNAUTHENTICATED')
     const body = await readBody(c, CreateHouseholdRequestSchema)
-    if (session.householdId !== null) throw new AppError('HOUSEHOLD_EXISTS')
     const now = clock.now()
     const invite = await findFoundInviteByUsername(dbContext, username)
     const spent = invite === null || invite.status === 'used'
@@ -46,7 +45,6 @@ export function householdRoutes(dependencies: HouseholdDependencies): Hono<AppEn
     }
     if (invite === null || invite.claimantSub !== session.userId) throw new AppError('FORBIDDEN')
     if (getInviteStatus(invite, now) === 'expired') throw new AppError('INVITE_EXPIRED')
-    if (invite.status !== 'claimed') throw new AppError('FORBIDDEN')
     const ids = createIdGenerator(clock, randomUnit)
     const household = {
       id: toHouseholdId(ids.newId('hh')),
