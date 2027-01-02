@@ -15,7 +15,7 @@ CONTRACTS section 9 assumed that the append Lambda loads the whole document, che
 | Whole-document append at 1,024 MB | One code path, rules run on full state | Fails both targets. Compaction p95 2,036 ms at 512 MB |
 | Warm the Lambda or provision concurrency | Removes about 175 ms of init | Doesn't remove the 1.5 s load. Adds monthly cost |
 | Smaller documents (about 1,000 events) | Roughly halves the time | Estimate only. Splits the calendar |
-| Append log, ID index, DynamoDB snapshots, separate compaction | Append never loads the document. Meets all targets: append at 512 MB, compaction at 1,769 MB (p95 3,324 ms at 512 MB, 1,009 ms at 1,769 MB) | Rules that need values run later. An index to maintain |
+| Append log, ID index, DynamoDB snapshots, separate compaction | Append of an edit or a delete never loads the document, and an append that creates an event or an item does (#254, see Consequences). Meets all targets for edits: append at 512 MB, compaction at 1,769 MB (p95 3,324 ms at 512 MB, 1,009 ms at 1,769 MB) | Rules that need values run later. An index to maintain |
 
 ## Decision
 
@@ -41,7 +41,8 @@ Client load reads one 226 KB chunk and the tail, then applies them: about 110 ms
 
 ## Consequences
 
-- The append Lambda holds no document, so projectors that take `before` and `after`, and the end-before-start rule, can't run in the append transaction. They move to a stream consumer (#185). An end before a start is not refused on append: the update is stored, and the projector writes a compensating update.
+- An append that creates an event or an item loads the caller's household document to refuse a create over an existing id (#254). Cost on a laptop with DynamoDB Local: about 50 ms at 500 events and about 130 ms at 2,000 events, against 10 ms for a plain append. On a 512 MB Lambda this may be near 1 s warm at 2,000 events, over the 300 ms warm target. It has not been measured there. Creates that race another append are checked again and retried up to 10 times with jittered pauses, so each retry loads the document again. Follow-up before M3 volume: measure a create on Lambda at 500 and 2,000 events, and if it is over 300 ms warm, replace the load with a conditional `ENT#` marker item per created id in the same transaction (this removes the load and the sequence contention, and lowers the new events per update from about 19 to about 15).
+- Edits and deletes hold no document in the append, so projectors that take `before` and `after`, and the end-before-start rule, can't run in the append transaction. They move to a stream consumer (#185). An end before a start is not refused on append: the update is stored, and the projector writes a compensating update.
 - An append is one transaction of at most 100 items, so one update carries at most 98 new index ranges, about 19 new events. A larger update returns `DOCUMENT_TOO_LARGE`.
 - The index adds 5.2 range items per event and 3 per rename. Cleanup at compaction is #184.
 - The validator resolves the `origin`, the `rightOrigin` and the parent of each item through the index. A `rightOrigin` that is unknown, or that belongs to another event or field, is refused. A parent that names another member's event is refused by the owner check.

@@ -1,4 +1,5 @@
 import {
+  AppError,
   checkDocumentInvariants,
   createSharedDocument,
   planInvariantRepairs,
@@ -40,6 +41,9 @@ async function appendRepair(
     by: null,
     clientId: REPAIR_CLIENT_ID,
     at,
+  }).catch((error: unknown) => {
+    if (!(error instanceof AppError && error.code === 'CONFLICT')) throw error
+    return { ok: false, reason: 'CONFLICT' } as const
   })
   if (!appended.ok) {
     deps.writeLog({ level: 'error', householdId, docId, seq, code: appended.reason })

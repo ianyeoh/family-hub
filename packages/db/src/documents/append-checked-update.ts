@@ -10,8 +10,9 @@ import type { DbContext } from '../client/db-context'
 import { appendDocumentUpdate } from './append-document-update'
 import { createExistingLookup } from './lookup-existing-entities'
 import { lookupOriginRanges } from './lookup-origin-ranges'
+import { pauseBeforeRetry } from './pause-before-retry'
 
-const MAX_CHECK_ATTEMPTS = 3
+const MAX_CHECK_ATTEMPTS = 10
 
 export interface CheckedAppendInput {
   docId: string
@@ -61,6 +62,7 @@ export async function appendCheckedUpdate(
       const retry =
         expectedSeq !== undefined && error instanceof AppError && error.code === 'CONFLICT'
       if (!retry) throw error
+      await pauseBeforeRetry(attempt)
     }
   }
   throw new AppError('CONFLICT')

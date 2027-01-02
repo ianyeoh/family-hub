@@ -2,6 +2,7 @@ import { QueryCommand } from '@aws-sdk/lib-dynamodb'
 import { describe, expect, it } from 'vitest'
 import { appendDocumentUpdate, householdPartition } from '../src/index'
 import { appendInput } from './document-fixtures'
+import { observeWrites } from './observe-writes'
 import { createTestTable } from './create-test-table'
 import { newHouseholdId } from './test-ids'
 
@@ -43,6 +44,21 @@ describe('D4 append with an expected sequence', () => {
     ).rejects.toMatchObject({ code: 'CONFLICT' })
 
     expect(await storedUpdates(householdId)).toBe(1)
+  })
+
+  it('fails a stale sequence on the first write without retrying', async () => {
+    const householdId = newHouseholdId()
+    await appendDocumentUpdate(ctx, householdId, appendInput('cal'))
+    const { observed, writes } = observeWrites(ctx)
+
+    await expect(
+      appendDocumentUpdate(observed, householdId, {
+        ...appendInput('cal'),
+        expectedSeq: 0,
+      }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' })
+
+    expect(writes()).toBe(1)
   })
 
   it('lets one of several racing appends at the same sequence win', async () => {

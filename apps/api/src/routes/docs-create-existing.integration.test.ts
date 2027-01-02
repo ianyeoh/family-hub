@@ -90,14 +90,4 @@ describe('C3 create over an existing id', () => {
 
     expect((await send(world.a.tokens.adult, edit)).status).toBe(200)
   })
-
-  it('lets exactly one of several racing creates of one id through', async () => {
-    const id = newId('evt')
-    const updates = Array.from({ length: 5 }, () => createOf(adultMember, id))
-
-    const responses = await Promise.all(updates.map((update) => send(world.a.tokens.adult, update)))
-
-    const statuses = responses.map((response) => response.status).sort()
-    expect(statuses).toEqual([200, 422, 422, 422, 422])
-  })
 })

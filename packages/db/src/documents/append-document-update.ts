@@ -14,11 +14,10 @@ import { originRangeKey } from '../keys/origin-range-key'
 import { updateKey } from '../keys/update-key'
 import { toOriginRangeItem } from '../mappers/origin-range-mapper'
 import { getDocumentMeta } from './document-meta'
+import { pauseBeforeRetry } from './pause-before-retry'
 import { selectRangesToStore } from './select-ranges-to-store'
 
 const MAX_RETRIES = 3
-const RETRY_BASE_DELAY_MS = 10
-const RETRY_JITTER_MS = 30
 const RETRYABLE_CODES = new Set(['ConditionalCheckFailed', 'TransactionConflict'])
 
 export interface AppendDocumentUpdateInput {
@@ -153,17 +152,12 @@ function isRetryable(
   if (listCheckIndex !== null && codes[listCheckIndex] === 'ConditionalCheckFailed') {
     throw new AppError('NOT_FOUND')
   }
-  const stale = codes[0] === 'ConditionalCheckFailed' || codes[1] === 'ConditionalCheckFailed'
+  const stale = codes[0] === 'ConditionalCheckFailed'
   if (expectedSeq !== undefined && stale) throw new AppError('CONFLICT')
   if (rangeIndexes.some((index) => codes[index] === 'ConditionalCheckFailed')) {
     throw new AppError('DOCUMENT_UPDATE_REJECTED', { reason: 'range_taken' })
   }
   return codes.some((code) => code !== undefined && RETRYABLE_CODES.has(code))
-}
-
-function pause(attempt: number): Promise<void> {
-  const delayMs = RETRY_BASE_DELAY_MS * (attempt + 1) + Math.random() * RETRY_JITTER_MS
-  return new Promise((resolve) => setTimeout(resolve, delayMs))
 }
 
 export async function appendDocumentUpdate(
@@ -181,7 +175,7 @@ export async function appendDocumentUpdate(
       return seq + 1
     } catch (error) {
       if (!isRetryable(error, appendPlan, input.expectedSeq)) throw error
-      await pause(attempt)
+      await pauseBeforeRetry(attempt)
     }
   }
   throw new AppError('CONFLICT')
