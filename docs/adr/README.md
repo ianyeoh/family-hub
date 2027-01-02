@@ -43,7 +43,7 @@ ADRs are English, short, and link the issue that raised them.
 | [0014](0014-github-oidc-dev-only-deploys.md) | Deploy to dev from GitHub through OIDC | proposed | 2026-12-30 |
 | [0015](0015-aws-dev-account-and-budget.md) | Use a shared AWS dev account with a $10 monthly cap | accepted, budget filter superseded by 0019 | 2026-12-30 |
 | [0016](0016-infra-template-snapshots.md) | Snapshot the synthesized CloudFormation templates | proposed | 2026-12-31 |
-| [0017](0017-document-append-log.md) | Store shared documents as an append log with an ID index | proposed | 2026-12-31 |
+| [0017](0017-document-append-log.md) | Store shared documents as an append log with an ID index | proposed, ownership rule superseded by 0029 | 2026-12-31 |
 | [0018](0018-cdk-nag-suppressions-data.md) | cdk-nag suppression for the data stack | proposed | 2026-12-31 |
 | [0019](0019-budget-filters-by-service.md) | Filter the dev budget by service | accepted | 2026-12-31 |
 | [0020](0020-cdk-nag-suppressions-auth.md) | cdk-nag suppressions for the auth stack | proposed | 2026-12-31 |
@@ -52,3 +52,5 @@ ADRs are English, short, and link the issue that raised them.
 | [0025](0025-cdk-nag-suppression-alarm-topic.md) | cdk-nag suppression for the alarm topic | proposed | 2026-12-31 |
 | [0026](0026-cdk-nag-suppression-projector-stream.md) | cdk-nag suppression for the projector stream source | proposed | 2027-01-01 |
 | [0027](0027-calendar-credentials-in-ssm.md) | Calendar credentials live in SSM Parameter Store | proposed | 2027-01-01 |
+| [0028](0028-calendar-follows-apple-calendar.md) | Calendar follows Apple Calendar | accepted | 2027-01-02 |
+| [0029](0029-two-roles.md) | Two roles: admin and member | accepted | 2027-01-02 |
