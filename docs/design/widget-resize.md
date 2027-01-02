@@ -47,3 +47,6 @@ Drafts: `screens/U6/widget-<type>-resize.png` for schedule, next-up, people, due
 20. There is no Next up and no People widget in the picker, the default layouts or any draft.
 21. Schedule S shows the next event with time, title, `In <duration>` and person.
 22. A Schedule lane header shows avatar, name and `Free until <time>` or `Busy until <time>`. Tapping it filters Schedule to that person.
+23. The Schedule timeline covers 12 am to 11 pm, scrolls, and opens at the current time. The all-day row stays fixed at the top.
+24. A whole-family event is one block across all lanes at its time, and an event for some people spans only those lanes. There is no footer banner at any size.
+25. The Schedule list shows time, title, a person chip with name in the person colour, a `Whole family` chip for household events, a Now line, the next event tinted and overlaps marked, at M and L.
