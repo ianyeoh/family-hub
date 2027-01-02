@@ -20,18 +20,21 @@ Cognito documents `AllowAdminCreateUserOnly` as the switch for the `SignUp` oper
 
 ## Decision
 
-A pre sign-up trigger (`family-hub-<stage>-pre-sign-up`) acts on `PreSignUp_ExternalProvider` only. It accepts the provider `Google`, and a provider email that is present and verified. It finds logins by that email with `ListUsers`, keeps the ones whose own email is verified, and when exactly one remains it calls `AdminLinkProviderForUser` and lets Cognito sign the person in as that user. A login with no verified email is never matched.
+A pre sign-up trigger (`family-hub-<stage>-pre-sign-up`) acts on `PreSignUp_ExternalProvider` only. It accepts the provider `Google`, and a provider email that is present and verified (`email_verified` true on the Google identity). It finds logins by that email with `ListUsers` (the lower-case form and the form the provider sent, merged), keeps the ones whose own email is verified, and when exactly one remains it calls `AdminLinkProviderForUser` and lets Cognito sign the person in as that user. A login with no verified email is never matched. Stored emails must be lower case, because `ListUsers` compares case-sensitively; #42 normalises on write.
 
-With no match the sign-in is refused with "Ask an admin to invite you." With no match and an invite token, the person has first gone through `POST /api/invites/{token}/join` (#148). The trigger then reads the invite, requires it to be claimed, not pending and not expired, and links Google to the login that claim created. No code path writes a user or a household item, so `USER#<sub>` and `MEMBER` items stay one per person.
+With no match, or with more than one match, the sign-in is refused with "Ask an admin to invite you." No code path writes a user or a household item, so `USER#<sub>` and `MEMBER` items stay one per person.
 
-Silent linking by email match trusts the provider's verified email claim. It also trusts the holder of a joined invite token, who is the person who joined. Both are accepted for a family household.
+Silent linking by email match trusts the provider's verified email claim. This is accepted for a family household.
 
-The role holds `dynamodb:GetItem` on the table, `dynamodb:Query` on `gsi1`, and `cognito-idp:ListUsers` and `cognito-idp:AdminLinkProviderForUser` on the one pool ARN. The pool id is read from the event, so no pool id is in the environment and the stack has no cycle. The auth stack now depends on the data stack for the table.
+A link made on an invite token alone is not offered. The token reaches the trigger through `clientMetadata`, which the caller controls. It is not bound to the Google identity, and it is not consumed, so one joined token could link several Google accounts to the joiner's login. The trigger therefore ignores any token and fails closed: a sign-in that does not match by verified email is refused, with or without a token. The token half of #162 criterion 2 (join first, then link) moves to #163. #163 must bind the link to the joiner (for example by storing the verified Google email or subject on the invite at join) and consume the invite on the first link, before it enables a carrier.
+
+The role holds `cognito-idp:ListUsers` and `cognito-idp:AdminLinkProviderForUser` on the one pool ARN, and log writes. It has no table access and no environment variables. The pool id is read from the event, so the stack has no cycle. #163 adds the table read back when it adds the token path.
 
 ## Consequences
 
 - Palisade: self sign-up stays off. The trigger does not gate `SignUp`; it refuses unmatched federated sign-ins only.
 - The trigger runs on every `AdminCreateUser`. A failing function blocks invite joins. The handler returns at once for that source, and the function is in the log group `/aws/lambda/family-hub-<stage>-pre-sign-up`.
-- Open for #163: how the invite token reaches the trigger. The handler reads `clientMetadata.inviteToken`; the hosted sign-in page does not pass client metadata, so #163 must choose the carrier. The Google attribute mapping must map `email` and `email_verified`.
+- Open for #163: the token path (see Decision), including how a token reaches the trigger; the hosted sign-in page does not pass client metadata. The Google attribute mapping must map `email` and `email_verified`. A person who joined by invite has no email until #42, so until then a Google sign-in for such a login is refused.
+- No error alarm exists for the trigger. Recorded as a follow-up: the alarm topic lives in the Api stack, the Auth stack has none.
 - Open for #163: a live check, in the dev account, that a federated first sign-in succeeds with self sign-up off.
 - Up to five providers can be linked to one user. A second Google account links to the same login.

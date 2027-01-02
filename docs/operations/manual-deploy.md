@@ -18,7 +18,7 @@ Run it after a change to `main` that touches `infra/` or `apps/web/`. Only the r
 AWS_PROFILE=<admin-profile> pnpm cdk:diff
 ```
 
-3. Deploy the stacks in dependency order: Budget, Data, Auth, Realtime, Api, Web. Web reads the Realtime hosts and the user pool id, and Api and Realtime bundle the Lambda code, so `pnpm cdk:diff` and `pnpm cdk:synth` build it first. A direct `cdk deploy` needs `pnpm --filter @family-hub/api build:lambdas` beforehand.
+3. Deploy the stacks in dependency order: Budget, Data, Auth, Realtime, Api, Web. Web reads the Realtime hosts and the user pool id, and Auth, Realtime and Api bundle the Lambda code, so `pnpm cdk:diff` and `pnpm cdk:synth` build it first. A direct `cdk deploy` needs `pnpm --filter @family-hub/api build:lambdas` beforehand.
 
 ```
 AWS_PROFILE=<admin-profile> pnpm --filter @family-hub/api build:lambdas
