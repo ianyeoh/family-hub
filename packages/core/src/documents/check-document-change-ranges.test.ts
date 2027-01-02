@@ -1,7 +1,7 @@
 import * as Y from 'yjs'
 import { describe, expect, it } from 'vitest'
 import { buildCalendarEvent } from '../testing/build-calendar-event'
-import { adult, check, child, create, eventId, noExisting } from '../testing/check-fixtures'
+import { admin, check, member, create, eventId, noExisting } from '../testing/check-fixtures'
 import { MEMBER_A, MEMBER_B, openCopy } from '../testing/document-copies'
 import { eventEntry, rawChange } from '../testing/raw-document-edit'
 import { checkDocumentChange } from './check-document-change'
@@ -10,7 +10,7 @@ describe('checkDocumentChange returned ranges', () => {
   it('returns index ranges owned by the creator for a new event', async () => {
     const doc = openCopy('cal', 'cli_a', MEMBER_A)
 
-    const ranges = await create(doc, child, { kind: 'event.create', event: buildCalendarEvent() })
+    const ranges = await create(doc, member, { kind: 'event.create', event: buildCalendarEvent() })
 
     expect(ranges.length).toBeGreaterThan(0)
     expect(ranges.every((range) => range.owner === MEMBER_B && range.eventId === eventId)).toBe(
@@ -21,10 +21,10 @@ describe('checkDocumentChange returned ranges', () => {
 
   it('keeps the event owner on ranges written by an editor', async () => {
     const doc = openCopy('cal', 'cli_a', MEMBER_A)
-    const ranges = await create(doc, child, { kind: 'event.create', event: buildCalendarEvent() })
+    const ranges = await create(doc, member, { kind: 'event.create', event: buildCalendarEvent() })
 
     const result = await check(
-      adult,
+      admin,
       doc.applyLocalChange({ kind: 'event.edit', eventId, fields: { title: 'x' } }),
       ranges,
     )
@@ -34,7 +34,7 @@ describe('checkDocumentChange returned ranges', () => {
 
   it('lets a first write to a nested field of an existing event follow the edit rule', async () => {
     const doc = openCopy('cal', 'cli_a', MEMBER_A)
-    const ranges = await create(doc, adult, {
+    const ranges = await create(doc, admin, {
       kind: 'event.create',
       event: buildCalendarEvent(),
     })
@@ -46,16 +46,16 @@ describe('checkDocumentChange returned ranges', () => {
       })
     })
 
-    const allowed = await check(adult, update, ranges)
-    const refused = await check(child, update, ranges)
+    const allowed = await check(admin, update, ranges)
+    const other = await check(member, update, ranges)
 
     expect(allowed.ok).toBe(true)
-    expect(refused).toEqual({ ok: false, reason: 'not_permitted' })
+    expect(other.ok).toBe(true)
   })
 
   it('handles an update that sets one field several times', async () => {
     const doc = openCopy('cal', 'cli_a', MEMBER_A)
-    const ranges = await create(doc, adult, { kind: 'event.create', event: buildCalendarEvent() })
+    const ranges = await create(doc, admin, { kind: 'event.create', event: buildCalendarEvent() })
     const update = rawChange(doc, (raw) => {
       raw.transact(() => {
         eventEntry(raw).set('title', 'one')
@@ -64,18 +64,18 @@ describe('checkDocumentChange returned ranges', () => {
       })
     })
 
-    const result = await check(adult, update, ranges)
+    const result = await check(admin, update, ranges)
 
     expect(result.ok).toBe(true)
   })
 
   it('ignores a range that does not cover the origin', async () => {
     const doc = openCopy('cal', 'cli_a', MEMBER_A)
-    const ranges = await create(doc, adult, { kind: 'event.create', event: buildCalendarEvent() })
+    const ranges = await create(doc, admin, { kind: 'event.create', event: buildCalendarEvent() })
     const misleading = ranges.map((range) => ({ ...range, clock: range.clock + 1000 }))
 
     const result = await checkDocumentChange({
-      principal: adult,
+      principal: admin,
       update: doc.applyLocalChange({ kind: 'event.edit', eventId, fields: { title: 'x' } }),
       lookupOrigins: (ids) => Promise.resolve(ids.map(() => misleading[0] ?? null)),
       lookupExisting: noExisting,

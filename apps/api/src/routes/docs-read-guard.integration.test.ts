@@ -18,8 +18,8 @@ function appWith(permissions: Session['permissions']): Hono<AppEnv> {
     c.set('session', {
       userId: 'read-guard',
       householdId: toHouseholdId(household.householdId),
-      memberId: toMemberId(household.memberIds.adult ?? ''),
-      role: 'guest',
+      memberId: toMemberId(household.memberIds.admin ?? ''),
+      role: 'member',
       permissions,
     })
     await next()

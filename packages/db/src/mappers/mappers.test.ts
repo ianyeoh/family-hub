@@ -36,10 +36,29 @@ describe('member mapper', () => {
     expect(mapMember(toMemberItem(member))).toEqual(member)
   })
 
-  it('throws when the role is unknown', () => {
-    const item = { ...toMemberItem(buildMember()), role: 'owner' }
+  it.each(['owner', 'guest', ''])('refuses the unknown role %j with FORBIDDEN', (role) => {
+    const item = { ...toMemberItem(buildMember()), role }
 
-    expect(() => mapMember(item)).toThrow(Error)
+    expect(() => mapMember(item)).toThrow(expect.objectContaining({ code: 'FORBIDDEN' }))
+  })
+
+  it('names the member and never the role value in the refusal', () => {
+    const member = buildMember()
+    const item = { ...toMemberItem(member), role: 'owner' }
+
+    expect(() => mapMember(item)).toThrow(expect.objectContaining({ memberId: member.id }))
+    expect(() => mapMember(item)).not.toThrow(/owner/)
+  })
+
+  it.each([
+    ['adult', 'admin'],
+    ['child', 'member'],
+    ['admin', 'admin'],
+    ['member', 'member'],
+  ])('reads the stored role %s as %s', (stored, role) => {
+    const item = { ...toMemberItem(buildMember()), role: stored }
+
+    expect(mapMember(item).role).toBe(role)
   })
 
   it('throws when an id has the wrong prefix', () => {

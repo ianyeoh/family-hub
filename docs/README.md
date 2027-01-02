@@ -11,6 +11,7 @@ All documentation lives here. Add every new document to this list in the same ch
 | `spikes/FH-26-compare-yjs-loro-scripted-clients.md` | Result of the Yjs and Loro comparison on scripted clients |
 | `spikes/FH-111-lambda-append-cold-start-2000-events.md` | Result of the append and compaction timing with a 2,000-event calendar |
 | `design/layout.md` | The single-column layout pattern, its sizes, what is allowed inside a row and the apps it draws on |
+| `design/roles.md` | The two roles, what an admin adds, and how a member protects their own view |
 | `design/theming.md` | How light, dark and member colours are applied and tested |
 | `design/screens/` | Screen drafts per screen, and `REPLAN.md` |
 | `ui-drafts/<change>/` | Approved draft screenshots per UI change |

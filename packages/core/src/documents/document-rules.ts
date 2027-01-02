@@ -63,10 +63,6 @@ function holds(principal: DocumentPrincipal, permission: Permission): boolean {
   return principal.permissions.includes(permission)
 }
 
-function ownsAll(principal: DocumentPrincipal, values: ChangedValue[]): boolean {
-  return principal.memberId !== null && values.every((value) => value.owner === principal.memberId)
-}
-
 function groupByEntity(values: ChangedValue[]): ChangedValue[][] {
   const groups = new Map<string, ChangedValue[]>()
   for (const value of values) {
@@ -75,11 +71,9 @@ function groupByEntity(values: ChangedValue[]): ChangedValue[][] {
   return [...groups.values()]
 }
 
-function needsOf(group: ChangedValue[]): { any: Permission; own: Permission } | 'create' {
-  if (group.some((value) => value.entityCreated)) return 'create'
-  return group.some((value) => value.marksDeleted)
-    ? { any: 'event:delete:any', own: 'event:delete:own' }
-    : { any: 'event:edit:any', own: 'event:edit:own' }
+function needsOf(group: ChangedValue[]): Permission {
+  if (group.some((value) => value.entityCreated)) return 'event:create'
+  return group.some((value) => value.marksDeleted) ? 'event:delete' : 'event:edit'
 }
 
 const protectedFieldRule: DocumentRule = ({ values }) =>
@@ -101,7 +95,7 @@ const deleteSetRule: DocumentRule = ({ deleteSet, writtenOrigins }) => {
 }
 
 const reassignRule: DocumentRule = ({ principal, values }) =>
-  values.some((value) => value.reassigns) && !holds(principal, 'event:edit:any')
+  values.some((value) => value.reassigns) && !holds(principal, 'event:edit')
     ? 'not_permitted'
     : null
 
@@ -123,17 +117,10 @@ const createOverExistingRule: DocumentRule = ({ values, existing }) =>
     ? 'not_permitted'
     : null
 
-const calendarRule: DocumentRule = ({ kind, principal, values }) => {
-  if (kind !== 'calendar') return null
-  const allowed = groupByEntity(values).every((group) => {
-    const needs = needsOf(group)
-    if (needs === 'create') {
-      return holds(principal, 'event:create')
-    }
-    return holds(principal, needs.any) || (holds(principal, needs.own) && ownsAll(principal, group))
-  })
-  return allowed ? null : 'not_permitted'
-}
+const calendarRule: DocumentRule = ({ kind, principal, values }) =>
+  kind === 'calendar' && !groupByEntity(values).every((group) => holds(principal, needsOf(group)))
+    ? 'not_permitted'
+    : null
 
 const listRule: DocumentRule = ({ kind, principal, values }) =>
   kind === 'list' && values.length > 0 && !holds(principal, 'list:edit') ? 'not_permitted' : null

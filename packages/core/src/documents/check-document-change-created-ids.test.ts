@@ -1,7 +1,7 @@
 import * as Y from 'yjs'
 import { describe, expect, it } from 'vitest'
 import { buildCalendarEvent } from '../testing/build-calendar-event'
-import { adult, child, create, eventId, indexOf, noExisting } from '../testing/check-fixtures'
+import { admin, member, create, eventId, indexOf, noExisting } from '../testing/check-fixtures'
 import { MEMBER_A, MEMBER_B, openCopy } from '../testing/document-copies'
 import {
   checkDocumentChange,
@@ -51,19 +51,19 @@ function twoEventsUpdate(): Uint8Array {
 
 describe('F6 document change check: created ids', () => {
   it('accepts a create with a fresh id', async () => {
-    const result = await checkWith(child, createUpdate(MEMBER_B), noExisting)
+    const result = await checkWith(member, createUpdate(MEMBER_B), noExisting)
 
     expect(result.ok).toBe(true)
   })
 
   it('refuses a create over an existing id from a principal that may edit any event', async () => {
-    const result = await checkWith(adult, createUpdate(MEMBER_A), allExist)
+    const result = await checkWith(admin, createUpdate(MEMBER_A), allExist)
 
     expect(result).toEqual(REFUSED_NOT_PERMITTED)
   })
 
   it('refuses a create over an existing id that the principal owns', async () => {
-    const result = await checkWith(child, createUpdate(MEMBER_B), allExist)
+    const result = await checkWith(member, createUpdate(MEMBER_B), allExist)
 
     expect(result).toEqual(REFUSED_NOT_PERMITTED)
   })
@@ -71,7 +71,7 @@ describe('F6 document change check: created ids', () => {
   it('refuses a create over an own event that rewrites createdBy', async () => {
     const update = createUpdate(MEMBER_B, { createdBy: MEMBER_A })
 
-    const result = await checkWith(child, update, allExist)
+    const result = await checkWith(member, update, allExist)
 
     expect(result).toEqual(REFUSED_NOT_PERMITTED)
   })
@@ -79,14 +79,14 @@ describe('F6 document change check: created ids', () => {
   it('refuses a create over a deleted event that writes deleted false', async () => {
     const update = createUpdate(MEMBER_B, { deleted: false })
 
-    const result = await checkWith(child, update, allExist)
+    const result = await checkWith(member, update, allExist)
 
     expect(result).toEqual(REFUSED_NOT_PERMITTED)
   })
 
   it('refuses a create over an existing id from a device without an owner', async () => {
     const deviceWriter: DocumentPrincipal = {
-      permissions: ['event:create', 'event:edit:own'],
+      permissions: ['event:create', 'event:edit'],
       memberId: null,
       kind: 'device',
     }
@@ -99,10 +99,10 @@ describe('F6 document change check: created ids', () => {
   it('looks up only the ids the update creates', async () => {
     const asked: unknown[][] = []
     const doc = openCopy('cal', 'cli_a', MEMBER_A)
-    const ranges = await create(doc, adult, { kind: 'event.create', event: buildCalendarEvent() })
+    const ranges = await create(doc, admin, { kind: 'event.create', event: buildCalendarEvent() })
 
     await checkDocumentChange({
-      principal: adult,
+      principal: admin,
       update: doc.applyLocalChange({ kind: 'event.edit', eventId, fields: { title: 'x' } }),
       lookupOrigins: indexOf(ranges),
       lookupExisting: (ids) => {
@@ -119,7 +119,7 @@ describe('F6 document change check: existing lookup alignment', () => {
   it('asks for every created id in creation order', async () => {
     const asked: unknown[][] = []
 
-    await checkWith(adult, twoEventsUpdate(), (ids) => {
+    await checkWith(admin, twoEventsUpdate(), (ids) => {
       asked.push(ids)
       return noExisting(ids)
     })
@@ -128,31 +128,31 @@ describe('F6 document change check: existing lookup alignment', () => {
   })
 
   it('refuses when only the second of two created ids exists', async () => {
-    const result = await checkWith(adult, twoEventsUpdate(), () => Promise.resolve([false, true]))
+    const result = await checkWith(admin, twoEventsUpdate(), () => Promise.resolve([false, true]))
 
     expect(result).toEqual(REFUSED_NOT_PERMITTED)
   })
 
   it('refuses when only the first of two created ids exists', async () => {
-    const result = await checkWith(adult, twoEventsUpdate(), () => Promise.resolve([true, false]))
+    const result = await checkWith(admin, twoEventsUpdate(), () => Promise.resolve([true, false]))
 
     expect(result).toEqual(REFUSED_NOT_PERMITTED)
   })
 
   it('refuses when the lookup returns an empty array', async () => {
-    const result = await checkWith(child, createUpdate(MEMBER_B), () => Promise.resolve([]))
+    const result = await checkWith(member, createUpdate(MEMBER_B), () => Promise.resolve([]))
 
     expect(result).toEqual({ ok: false, reason: 'invalid_document' })
   })
 
   it('refuses when the lookup returns fewer entries than ids', async () => {
-    const result = await checkWith(adult, twoEventsUpdate(), () => Promise.resolve([false]))
+    const result = await checkWith(admin, twoEventsUpdate(), () => Promise.resolve([false]))
 
     expect(result).toEqual({ ok: false, reason: 'invalid_document' })
   })
 
   it('refuses when the lookup returns more entries than ids', async () => {
-    const result = await checkWith(adult, createUpdate(MEMBER_A), () =>
+    const result = await checkWith(admin, createUpdate(MEMBER_A), () =>
       Promise.resolve([false, false]),
     )
 

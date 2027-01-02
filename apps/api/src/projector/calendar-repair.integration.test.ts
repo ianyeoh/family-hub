@@ -9,7 +9,7 @@ import { createProjectorTestbed } from '../testing/projector-testbed'
 const { db, seed, project, append, currentDocument } = await createProjectorTestbed()
 
 function memberOf(household: HouseholdWorld): string {
-  return household.memberIds.adult ?? ''
+  return household.memberIds.admin ?? ''
 }
 
 describe('F185 calendar repair', () => {

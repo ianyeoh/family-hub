@@ -59,7 +59,7 @@ export async function createProjectorTestbed(): Promise<ProjectorTestbed> {
     docId: string,
     update: Uint8Array,
   ): Promise<number> {
-    const response = await postDoc(app, docId, household.tokens.adult, {
+    const response = await postDoc(app, docId, household.tokens.admin, {
       update: toBase64(update),
     })
     expect(response.status).toBe(200)

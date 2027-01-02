@@ -12,12 +12,12 @@ const RACERS = 10
 const db = await createTestDb()
 const world = await seedTwoHouseholds(db)
 const { app } = createTestApp(db)
-const adultMember = world.a.memberIds.adult ?? ''
+const adminMember = world.a.memberIds.admin ?? ''
 
 async function postCreate(id: string): Promise<number> {
   const event = buildCalendarEvent({ id: toEventId(id) })
-  const { update } = changeUpdate('cal', adultMember, { kind: 'event.create', event })
-  const response = await postDoc(app, 'cal', world.a.tokens.adult, { update: toBase64(update) })
+  const { update } = changeUpdate('cal', adminMember, { kind: 'event.create', event })
+  const response = await postDoc(app, 'cal', world.a.tokens.admin, { update: toBase64(update) })
   return response.status
 }
 

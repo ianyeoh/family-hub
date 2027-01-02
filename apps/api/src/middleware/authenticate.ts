@@ -1,5 +1,5 @@
 import { AppError, isPublicRoute, permissionsForRole, type Session } from '@family-hub/core'
-import { findMembershipByUserId, type DbContext } from '@family-hub/db'
+import { UnknownRoleError, findMembershipByUserId, type DbContext } from '@family-hub/db'
 import type { MiddlewareHandler } from 'hono'
 import type { AppEnv } from '../app-env'
 import { readBearerToken } from '../auth/bearer-token'
@@ -19,7 +19,13 @@ export function authenticate(dependencies: AuthenticateDependencies): Middleware
     const token = readBearerToken(c.req.header('Authorization'))
     if (token === null) throw new AppError('UNAUTHENTICATED')
     const { sub, username } = await dependencies.tokenVerifier.verify(token)
-    const membership = await findMembershipByUserId(dependencies.dbContext, sub)
+    const membership = await findMembershipByUserId(dependencies.dbContext, sub).catch(
+      (error: unknown) => {
+        if (error instanceof UnknownRoleError)
+          c.set('errorCause', `unknown role, member ${error.memberId}`)
+        throw error
+      },
+    )
     const session: Session =
       membership === null
         ? { userId: sub, householdId: null, memberId: null, role: null, permissions: [] }

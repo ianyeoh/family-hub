@@ -15,11 +15,11 @@ const db = await createTestDb()
 const world = await seedTwoHouseholds(db)
 const identity = createFakeIdentityProvider()
 const { app, logs } = createTestApp(db, { identity })
-const adultId = world.a.memberIds.adult ?? ''
+const adminId = world.a.memberIds.admin ?? ''
 const PROFILE = { profile: { displayName: 'Sam', colour: '#a83412' } }
 
 function seed(overrides = {}): ReturnType<typeof seedOpenInvite> {
-  return seedOpenInvite(db, world.a.householdId, adultId, overrides)
+  return seedOpenInvite(db, world.a.householdId, adminId, overrides)
 }
 
 function accept(
@@ -46,7 +46,7 @@ describe('POST /api/invites/{token}/accept', () => {
     expect(SessionResponseSchema.parse(await readJson(response))).toMatchObject({
       userId: 'sub-claimant1',
       householdId: world.a.householdId,
-      role: 'adult',
+      role: 'member',
     })
   })
 
@@ -97,7 +97,7 @@ describe('POST /api/invites/{token}/accept', () => {
   it('answers 409 HOUSEHOLD_EXISTS for a login that has a household', async () => {
     const { token } = await seed()
 
-    const response = await accept(token, world.b.tokens.adult ?? '')
+    const response = await accept(token, world.b.tokens.admin ?? '')
 
     expect((await errorOf(response)).code).toBe('HOUSEHOLD_EXISTS')
   })
@@ -156,7 +156,7 @@ describe('POST /api/invites/{token}/accept', () => {
   })
 
   it('answers INVITE_CONFLICT when the earlier invite of the login is live', async () => {
-    const other = await seedOpenInvite(db, world.b.householdId, world.b.memberIds.adult ?? '')
+    const other = await seedOpenInvite(db, world.b.householdId, world.b.memberIds.admin ?? '')
     const { token } = await seed()
     identity.users.set('live.one', {
       sub: 'live-1',

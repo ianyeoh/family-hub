@@ -25,13 +25,7 @@ export interface DocsDependencies {
   enqueueJob: EnqueueJob
 }
 
-const CALENDAR_WRITE_PERMISSIONS: Permission[] = [
-  'event:create',
-  'event:edit:own',
-  'event:edit:any',
-  'event:delete:own',
-  'event:delete:any',
-]
+const CALENDAR_WRITE_PERMISSIONS: Permission[] = ['event:create', 'event:edit', 'event:delete']
 
 const PUBLISH_TIMEOUT_MS = 1500
 const MAX_BODY_BYTES = Math.ceil(MAX_UPDATE_BYTES / 3) * 4 + 1024

@@ -14,10 +14,10 @@ const db = await createTestDb()
 const world = await seedTwoHouseholds(db)
 const identity = createFakeIdentityProvider()
 const { app, logs } = createTestApp(db, { identity })
-const adultId = world.a.memberIds.adult ?? ''
+const adminId = world.a.memberIds.admin ?? ''
 
 async function seed(overrides = {}): ReturnType<typeof seedOpenInvite> {
-  return seedOpenInvite(db, world.a.householdId, adultId, overrides)
+  return seedOpenInvite(db, world.a.householdId, adminId, overrides)
 }
 
 async function join(token: string, username: string): Promise<Response> {

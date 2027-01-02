@@ -15,11 +15,11 @@ const db = await createTestDb()
 const world = await seedTwoHouseholds(db)
 const identity = createFakeIdentityProvider()
 const { app } = createTestApp(db, { identity })
-const adult = world.a.tokens.adult
+const admin = world.a.tokens.admin
 
 async function create(body?: unknown): Promise<{ token: string; inviteId: string; url: string }> {
   const response = await send(app, 'POST', '/api/invites', {
-    token: adult,
+    token: admin,
     ...(body === undefined ? {} : { body }),
   })
   expect(response.status).toBe(200)
@@ -38,7 +38,7 @@ describe('DELETE /api/invites/{inviteId}', () => {
   it('cancels an open invite', async () => {
     const { token, inviteId } = await create()
 
-    const response = await send(app, 'DELETE', `/api/invites/${inviteId}`, { token: adult })
+    const response = await send(app, 'DELETE', `/api/invites/${inviteId}`, { token: admin })
 
     expect(response.status).toBe(204)
     expect((await previewOf(token))['status']).toBe('revoked')
@@ -48,7 +48,7 @@ describe('DELETE /api/invites/{inviteId}', () => {
     const { token, inviteId } = await create()
     await send(app, 'POST', `/api/invites/${token}/join`, { body: { username: 'claim.three' } })
 
-    const response = await send(app, 'DELETE', `/api/invites/${inviteId}`, { token: adult })
+    const response = await send(app, 'DELETE', `/api/invites/${inviteId}`, { token: admin })
 
     expect(response.status).toBe(204)
     expect(identity.users.has('claim.three')).toBe(false)
@@ -61,7 +61,7 @@ describe('DELETE /api/invites/{inviteId}', () => {
     await send(app, 'POST', `/api/invites/${token}/join`, { body: { username: 'claim.four' } })
     identity.users.delete('claim.four')
 
-    const response = await send(app, 'DELETE', `/api/invites/${inviteId}`, { token: adult })
+    const response = await send(app, 'DELETE', `/api/invites/${inviteId}`, { token: admin })
 
     expect(response.status).toBe(204)
   })
@@ -71,7 +71,7 @@ describe('DELETE /api/invites/{inviteId}', () => {
     await send(app, 'POST', `/api/invites/${token}/join`, { body: { username: 'claim.five' } })
     identity.failNext.delete = true
 
-    const response = await send(app, 'DELETE', `/api/invites/${inviteId}`, { token: adult })
+    const response = await send(app, 'DELETE', `/api/invites/${inviteId}`, { token: admin })
     identity.failNext = {}
 
     expect(response.status).toBe(204)
@@ -81,9 +81,9 @@ describe('DELETE /api/invites/{inviteId}', () => {
 
   it('is idempotent for a revoked invite and answers 204', async () => {
     const { inviteId } = await create()
-    await send(app, 'DELETE', `/api/invites/${inviteId}`, { token: adult })
+    await send(app, 'DELETE', `/api/invites/${inviteId}`, { token: admin })
 
-    const again = await send(app, 'DELETE', `/api/invites/${inviteId}`, { token: adult })
+    const again = await send(app, 'DELETE', `/api/invites/${inviteId}`, { token: admin })
 
     expect(again.status).toBe(204)
   })
@@ -96,7 +96,7 @@ describe('DELETE /api/invites/{inviteId}', () => {
       body: { profile: { displayName: 'Sam', colour: '#a83412' } },
     })
 
-    const response = await send(app, 'DELETE', `/api/invites/${inviteId}`, { token: adult })
+    const response = await send(app, 'DELETE', `/api/invites/${inviteId}`, { token: admin })
 
     expect((await errorOf(response)).code).toBe('INVITE_USED')
     expect((await findInviteByToken(db, hashInviteToken(token)))?.status).toBe('used')
@@ -106,9 +106,9 @@ describe('DELETE /api/invites/{inviteId}', () => {
     const { inviteId } = await create()
 
     const foreign = await send(app, 'DELETE', `/api/invites/${inviteId}`, {
-      token: world.b.tokens.adult,
+      token: world.b.tokens.admin,
     })
-    const malformed = await send(app, 'DELETE', '/api/invites/nope', { token: adult })
+    const malformed = await send(app, 'DELETE', '/api/invites/nope', { token: admin })
 
     expect((await errorOf(foreign)).code).toBe('INVITE_NOT_FOUND')
     expect((await errorOf(malformed)).code).toBe('INVITE_NOT_FOUND')
@@ -118,7 +118,7 @@ describe('DELETE /api/invites/{inviteId}', () => {
     const { inviteId } = await create()
 
     const response = await send(app, 'DELETE', `/api/invites/${inviteId}`, {
-      token: world.a.tokens.child,
+      token: world.a.tokens.member,
     })
 
     expect(response.status).toBe(403)
@@ -132,7 +132,7 @@ describe('DELETE /api/invites/{inviteId}', () => {
       const user = identity.users.get(username)
       if (user !== undefined) identity.users.set(username, { ...user, ...change })
 
-      const response = await send(app, 'DELETE', `/api/invites/${inviteId}`, { token: adult })
+      const response = await send(app, 'DELETE', `/api/invites/${inviteId}`, { token: admin })
 
       expect(response.status).toBe(204)
       expect(identity.users.has(username)).toBe(true)

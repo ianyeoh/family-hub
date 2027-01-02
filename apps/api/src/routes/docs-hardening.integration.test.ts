@@ -8,21 +8,21 @@ import type { PublishDocUpdate } from '../realtime/doc-update-message'
 
 const db = await createTestDb()
 const world = await seedTwoHouseholds(db)
-const adult = world.a.memberIds.adult ?? ''
-const adultToken = world.a.tokens.adult ?? ''
+const admin = world.a.memberIds.admin ?? ''
+const adminToken = world.a.tokens.admin ?? ''
 
 async function postWith(publishDocUpdate: PublishDocUpdate): Promise<{
   response: Response
   codes: unknown[]
 }> {
   const { app, logs } = createTestApp(db, { publishDocUpdate })
-  const { update } = changeUpdate('cal', adult, eventCreate(newId('evt')))
+  const { update } = changeUpdate('cal', admin, eventCreate(newId('evt')))
   const response = await app.request('/api/docs/cal/updates', {
     method: 'POST',
     headers: {
       'X-Client-Id': CLIENT_ID,
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${adultToken}`,
+      Authorization: `Bearer ${adminToken}`,
     },
     body: JSON.stringify({ update: toBase64(update) }),
   })
@@ -57,7 +57,7 @@ describe('C1 declared body size', () => {
         'X-Client-Id': CLIENT_ID,
         'Content-Type': 'application/json',
         'Content-Length': '5000000',
-        Authorization: `Bearer ${adultToken}`,
+        Authorization: `Bearer ${adminToken}`,
       },
       body: JSON.stringify({ update: 'AAAA' }),
     })

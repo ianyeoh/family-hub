@@ -44,8 +44,8 @@ describe('F5 invite accept protects existing logins', () => {
   })
 
   it('keeps the login and answers 500 when the earlier invite cannot be read', async () => {
-    const earlier = await seedOpenInvite(db, world.b.householdId, world.b.memberIds.adult ?? '')
-    const { token } = await seedOpenInvite(db, world.a.householdId, world.a.memberIds.adult ?? '')
+    const earlier = await seedOpenInvite(db, world.b.householdId, world.b.memberIds.admin ?? '')
+    const { token } = await seedOpenInvite(db, world.a.householdId, world.a.memberIds.admin ?? '')
     identity.users.set('transient.one', {
       sub: 'transient-1',
       inviteRef: `${world.b.householdId}/${earlier.invite.id}`,
@@ -62,11 +62,11 @@ describe('F5 invite accept protects existing logins', () => {
   })
 
   it('keeps the login of a member who opens a second invite link', async () => {
-    const used = await seedOpenInvite(db, world.b.householdId, world.b.memberIds.adult ?? '', {
+    const used = await seedOpenInvite(db, world.b.householdId, world.b.memberIds.admin ?? '', {
       status: 'used',
     })
-    const { token } = await seedOpenInvite(db, world.a.householdId, world.a.memberIds.adult ?? '')
-    const memberToken = world.b.tokens.adult ?? ''
+    const { token } = await seedOpenInvite(db, world.a.householdId, world.a.memberIds.admin ?? '')
+    const memberToken = world.b.tokens.admin ?? ''
     const username = memberToken.replace('test-token-', '')
     identity.users.set(username, {
       sub: username,
@@ -85,7 +85,7 @@ describe('F5 invite accept protects existing logins', () => {
   })
 
   it('deletes the login and answers 410 when the earlier invite reference is malformed', async () => {
-    const { token } = await seedOpenInvite(db, world.a.householdId, world.a.memberIds.adult ?? '')
+    const { token } = await seedOpenInvite(db, world.a.householdId, world.a.memberIds.admin ?? '')
     identity.users.set('garbled.one', {
       sub: 'garbled-1',
       inviteRef: 'not-a-reference',

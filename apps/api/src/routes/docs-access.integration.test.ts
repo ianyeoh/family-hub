@@ -9,7 +9,7 @@ import { createTestApp } from '../testing/test-app'
 const db = await createTestDb()
 const world = await seedTwoHouseholds(db)
 const { app } = createTestApp(db)
-const childMember = world.a.memberIds.child ?? ''
+const otherMember = world.a.memberIds.member ?? ''
 
 async function post(
   docId: string,
@@ -24,15 +24,15 @@ const seqOf = (householdId: string, docId: string): Promise<number> =>
   seqOfDoc(db, householdId, docId)
 
 describe('C1 document append API access and input', () => {
-  it('returns 403 FORBIDDEN for a principal with no calendar permission before reading the body', async () => {
-    const response = await post('cal', world.a.tokens.guest, 'not json')
+  it('returns 403 FORBIDDEN for a stored role the server does not know before reading the body', async () => {
+    const response = await post('cal', world.retiredToken, 'not json')
 
     expect(response.status).toBe(403)
     expect((await errorOf(response)).code).toBe('FORBIDDEN')
   })
 
-  it('returns 403 FORBIDDEN on a list for a principal without list:edit', async () => {
-    const response = await post(newId('lst'), world.a.tokens.guest, { update: '' })
+  it('returns 403 FORBIDDEN on a list for a stored role the server does not know', async () => {
+    const response = await post(newId('lst'), world.retiredToken, { update: '' })
 
     expect(response.status).toBe(403)
   })
@@ -52,7 +52,7 @@ describe('C1 document append API access and input', () => {
   it.each(['not json', '{}', '{"update": 5}', '{"update": "%%%"}'])(
     'returns 400 VALIDATION_FAILED for the body %s',
     async (body) => {
-      const response = await post('cal', world.a.tokens.adult, body)
+      const response = await post('cal', world.a.tokens.admin, body)
 
       expect(response.status).toBe(400)
       expect((await errorOf(response)).code).toBe('VALIDATION_FAILED')
@@ -60,10 +60,10 @@ describe('C1 document append API access and input', () => {
   )
 
   it('ignores a household id in the body', async () => {
-    const household = await seedHousehold(db, 'body-adult')
-    const { update } = changeUpdate('cal', household.memberIds.adult ?? '', eventCreate())
+    const household = await seedHousehold(db, 'body-admin')
+    const { update } = changeUpdate('cal', household.memberIds.admin ?? '', eventCreate())
 
-    const response = await post('cal', household.tokens.adult, {
+    const response = await post('cal', household.tokens.admin, {
       update: toBase64(update),
       householdId: world.b.householdId,
     })
@@ -73,10 +73,10 @@ describe('C1 document append API access and input', () => {
     expect(await seqOf(household.householdId, 'cal')).toBe(1)
   })
 
-  it('lets a child add an item to a list', async () => {
-    const { update } = changeUpdate(world.a.listId, childMember, itemCreate())
+  it('lets a member add an item to a list', async () => {
+    const { update } = changeUpdate(world.a.listId, otherMember, itemCreate())
 
-    const response = await post(world.a.listId, world.a.tokens.child, { update: toBase64(update) })
+    const response = await post(world.a.listId, world.a.tokens.member, { update: toBase64(update) })
 
     expect(response.status).toBe(200)
   })

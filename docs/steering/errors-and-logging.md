@@ -24,7 +24,7 @@ description: Typed errors, structured logging, no secrets or personal data in lo
 - A log line has: level, message key, request id, household id, and fields. No string concatenation into the message.
 - Levels: `error` needs a human to act; `warn` is recovered but unusual; `info` is a business event; `debug` is off in production.
 - Never log: tokens, refresh tokens, passwords, VAPID keys, cookies, `Authorization` headers, full request bodies.
-- Never log personal data: names, emails, event titles, list items, locations, child profile details. Log ids.
+- Never log personal data: names, emails, event titles, list items, locations, profile details. Log ids.
 - Redact by allowlist: a logger field not on the allowlist is dropped.
 - Every log group has 30-day retention.
 - A test asserts that the logger drops a field with a secret-like name.

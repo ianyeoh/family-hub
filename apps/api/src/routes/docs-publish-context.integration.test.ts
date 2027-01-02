@@ -16,10 +16,10 @@ describe('publish context', () => {
         return Promise.resolve()
       },
     })
-    const household = await seedHousehold(db, 'context-adult')
-    const { update } = changeUpdate('cal', household.memberIds.adult ?? '', eventCreate())
+    const household = await seedHousehold(db, 'context-admin')
+    const { update } = changeUpdate('cal', household.memberIds.admin ?? '', eventCreate())
 
-    const response = await postDoc(app, 'cal', household.tokens.adult, {
+    const response = await postDoc(app, 'cal', household.tokens.admin, {
       update: toBase64(update),
     })
 

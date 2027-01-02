@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { buildCalendarEvent } from '../testing/build-calendar-event'
-import { adult, check, child, create, eventId, principal } from '../testing/check-fixtures'
+import { admin, check, create, eventId, member, principal } from '../testing/check-fixtures'
 import { MEMBER_A, MEMBER_B, deliver, openCopy } from '../testing/document-copies'
 
 describe('checkDocumentChange edit and delete', () => {
-  it('lets an adult edit another member’s event', async () => {
+  it('lets an admin edit another member’s event', async () => {
     const doc = openCopy('cal', 'cli_a', MEMBER_B)
-    const ranges = await create(doc, child, { kind: 'event.create', event: buildCalendarEvent() })
+    const ranges = await create(doc, member, { kind: 'event.create', event: buildCalendarEvent() })
 
     const result = await check(
-      adult,
+      admin,
       doc.applyLocalChange({ kind: 'event.edit', eventId, fields: { title: 'Moved' } }),
       ranges,
     )
@@ -17,12 +17,12 @@ describe('checkDocumentChange edit and delete', () => {
     expect(result.ok).toBe(true)
   })
 
-  it('lets a child edit their own event', async () => {
+  it('lets a member edit their own event', async () => {
     const doc = openCopy('cal', 'cli_b', MEMBER_B)
-    const ranges = await create(doc, child, { kind: 'event.create', event: buildCalendarEvent() })
+    const ranges = await create(doc, member, { kind: 'event.create', event: buildCalendarEvent() })
 
     const result = await check(
-      child,
+      member,
       doc.applyLocalChange({ kind: 'event.edit', eventId, fields: { title: 'Mine' } }),
       ranges,
     )
@@ -30,39 +30,40 @@ describe('checkDocumentChange edit and delete', () => {
     expect(result.ok).toBe(true)
   })
 
-  it('refuses a child editing another member’s event', async () => {
+  it('lets a member edit another member’s event', async () => {
     const doc = openCopy('cal', 'cli_a', MEMBER_A)
-    const ranges = await create(doc, adult, { kind: 'event.create', event: buildCalendarEvent() })
+    const ranges = await create(doc, admin, { kind: 'event.create', event: buildCalendarEvent() })
     const copy = openCopy('cal', 'cli_b', MEMBER_B)
     deliver(copy, [doc.encodeState()])
 
     const result = await check(
-      child,
+      member,
       copy.applyLocalChange({ kind: 'event.edit', eventId, fields: { title: 'Mine' } }),
       ranges,
     )
 
-    expect(result).toEqual({ ok: false, reason: 'not_permitted' })
+    expect(result.ok).toBe(true)
   })
 
-  it('lets a child delete their own event and refuses another member’s', async () => {
+  it('lets a member delete another member’s event', async () => {
     const doc = openCopy('cal', 'cli_a', MEMBER_A)
-    const ranges = await create(doc, adult, { kind: 'event.create', event: buildCalendarEvent() })
-    const own = openCopy('cal', 'cli_b', MEMBER_B)
-    deliver(own, [doc.encodeState()])
-    const update = own.applyLocalChange({ kind: 'event.delete', eventId })
+    const ranges = await create(doc, admin, { kind: 'event.create', event: buildCalendarEvent() })
+    const copy = openCopy('cal', 'cli_b', MEMBER_B)
+    deliver(copy, [doc.encodeState()])
 
-    const refused = await check(child, update, ranges)
-    const allowed = await check(adult, update, ranges)
+    const result = await check(
+      member,
+      copy.applyLocalChange({ kind: 'event.delete', eventId }),
+      ranges,
+    )
 
-    expect(refused).toEqual({ ok: false, reason: 'not_permitted' })
-    expect(allowed.ok).toBe(true)
+    expect(result.ok).toBe(true)
   })
 
   it('lets a principal with only delete permission delete an event', async () => {
     const doc = openCopy('cal', 'cli_a', MEMBER_A)
-    const ranges = await create(doc, adult, { kind: 'event.create', event: buildCalendarEvent() })
-    const deleter = principal(['event:delete:any'], MEMBER_B)
+    const ranges = await create(doc, admin, { kind: 'event.create', event: buildCalendarEvent() })
+    const deleter = principal(['event:delete'], MEMBER_B)
 
     const result = await check(
       deleter,

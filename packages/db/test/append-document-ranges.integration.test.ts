@@ -13,16 +13,16 @@ import { createTestTable } from './create-test-table'
 import { newHouseholdId, newListId } from './test-ids'
 
 const ctx = await createTestTable()
-const ADULT = toMemberId('mem_01HZX3K9M2Q7R8S5T6V0W1XY2A')
-const CHILD = toMemberId('mem_01HZX3K9M2Q7R8S5T6V0W1XY2B')
-const CHILD_EVENT = toEventId('evt_01HZX3K9M2Q7R8S5T6V0W1XY2B')
+const OWNER_A = toMemberId('mem_01HZX3K9M2Q7R8S5T6V0W1XY2A')
+const OWNER_B = toMemberId('mem_01HZX3K9M2Q7R8S5T6V0W1XY2B')
+const EVENT_B = toEventId('evt_01HZX3K9M2Q7R8S5T6V0W1XY2B')
 
 function owned(client: number, clock: number, length: number): OriginRange {
-  return { ...range(client, clock, length), owner: ADULT }
+  return { ...range(client, clock, length), owner: OWNER_A }
 }
 
 function taken(client: number, clock: number, length: number): OriginRange {
-  return { ...range(client, clock, length), eventId: CHILD_EVENT, owner: CHILD }
+  return { ...range(client, clock, length), eventId: EVENT_B, owner: OWNER_B }
 }
 
 async function storedRange(householdId: string, client: number, clock: number): Promise<unknown> {

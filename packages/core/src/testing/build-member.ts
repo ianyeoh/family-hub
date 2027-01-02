@@ -7,7 +7,7 @@ export function buildMember(overrides: Partial<Member> = {}): Member {
     id: toMemberId('mem_01HZX3K9M2Q7R8S5T6V0W1XY2A'),
     householdId: buildHousehold().id,
     userId: 'user-sub-1',
-    role: 'adult',
+    role: 'admin',
     createdAt: '2026-01-01T00:00:00.000Z',
     removedAt: null,
     ...overrides,

@@ -29,7 +29,7 @@ await db.client.send(
 )
 const identity = createFakeIdentityProvider()
 const { app } = createTestApp(db, { identity })
-const adultId = world.a.memberIds.adult ?? ''
+const adminId = world.a.memberIds.admin ?? ''
 const PROFILE = { profile: { displayName: 'Sam', colour: '#a83412' } }
 const LATER = '2026-01-01T01:00:00.000Z'
 const AFTER_EXPIRY = '2026-01-05T00:00:00.000Z'
@@ -42,7 +42,7 @@ function runAt(now: string): ReturnType<typeof deleteUnfinishedInviteUsers> {
 }
 
 async function joined(username: string): Promise<{ token: string; id: string }> {
-  const { token, invite } = await seedOpenInvite(db, world.a.householdId, adultId)
+  const { token, invite } = await seedOpenInvite(db, world.a.householdId, adminId)
   await send(app, 'POST', `/api/invites/${token}/join`, { body: { username } })
   return { token, id: invite.id }
 }
@@ -71,7 +71,7 @@ describe('deleteUnfinishedInviteUsers with DynamoDB Local', () => {
     expect(summary.deleted).toBe(1)
     expect(identity.users.has('revoked.one')).toBe(false)
     expect(await listCleanupMemberInvites(db, world.a.householdId)).toEqual([])
-    const next = await seedOpenInvite(db, world.a.householdId, adultId)
+    const next = await seedOpenInvite(db, world.a.householdId, adminId)
     const again = await send(app, 'POST', `/api/invites/${next.token}/join`, {
       body: { username: 'revoked.one' },
     })

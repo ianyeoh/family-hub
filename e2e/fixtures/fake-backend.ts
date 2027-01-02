@@ -6,7 +6,7 @@ export type FakeSession = {
   userId: string
   householdId: string | null
   memberId: string | null
-  role: 'adult' | null
+  role: 'admin' | null
   permissions: string[]
 }
 
@@ -30,7 +30,7 @@ export const HOUSEHOLD_SESSION: FakeSession = {
   userId: 'sub-mia',
   householdId: 'hh_01JA0000000000000000000000',
   memberId: null,
-  role: 'adult',
+  role: 'admin',
   permissions: [],
 }
 

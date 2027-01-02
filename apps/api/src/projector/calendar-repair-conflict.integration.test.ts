@@ -13,7 +13,7 @@ describe('F185 calendar repair when the append keeps losing', () => {
   it('logs a conflict and leaves the record handled when the repair cannot be stored', async () => {
     const household = await seed('proj-conflict')
     const event = buildCalendarEvent()
-    const doc = openDocument('cal', household.memberIds.adult ?? '')
+    const doc = openDocument('cal', household.memberIds.admin ?? '')
     await append(household, 'cal', doc.applyLocalChange({ kind: 'event.create', event }))
     const bad = await append(
       household,
