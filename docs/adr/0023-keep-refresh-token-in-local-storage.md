@@ -6,7 +6,7 @@ Decided by: the repository owner
 
 ## Context
 
-Sign-in (#41) returns Cognito tokens to the page. The adult stays signed in for 30 days, so the refresh token must survive a reload and a closed browser. `security.md` allows a token in `localStorage` only with an ADR.
+Sign-in (#41) returns Cognito tokens to the page. The member stays signed in for 30 days, so the refresh token must survive a reload and a closed browser. `security.md` allows a token in `localStorage` only with an ADR.
 
 ## Options
 
@@ -28,7 +28,7 @@ Keep the refresh token in `localStorage` under the Cognito client keys. Keep the
 
 ## Password change
 
-A password change in the app calls `ChangePassword` only. It does not call `GlobalSignOut`. Other sessions keep their refresh tokens until they expire or are revoked. `GlobalSignOut` would also end the session on the wall tablet, which the adult would have to sign in to again by hand, and the current model has no second factor that makes that exchange safer. The remaining exposure is a stolen refresh token surviving a password change for up to 30 days. Revisit with rotation, which limits what a stolen token is worth.
+A password change in the app calls `ChangePassword` only. It does not call `GlobalSignOut`. Other sessions keep their refresh tokens until they expire or are revoked. `GlobalSignOut` would also end the session on the wall tablet, which the member would have to sign in to again by hand, and the current model has no second factor that makes that exchange safer. The remaining exposure is a stolen refresh token surviving a password change for up to 30 days. Revisit with rotation, which limits what a stolen token is worth.
 
 ## Refresh-token rotation
 

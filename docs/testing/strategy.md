@@ -24,16 +24,16 @@ Evidence of a manual or device run goes to `docs/testing/runs/<YYYY-MM-DD>-<comm
 | Story | Behaviour | Layers |
 |---|---|---|
 | F1 | Household and member profiles | unit, integration, e2e |
-| F2 | Invite a second adult by link | unit, integration, isolation, e2e |
+| F2 | Invite another member by link | unit, integration, isolation, e2e |
 | F3 | Same sign-in on phone and tablet | integration, e2e, manual |
 | F4 | One-time tablet setup | unit, integration, isolation, e2e, manual, device |
 | F6 | Offline and last-updated indicators | unit, e2e, manual, device |
 | F9 | Create, edit, move and delete events | unit, property, integration, e2e, manual |
 | F10 | Tablet view of today and the week | e2e, manual, device |
 | F11 | Shared lists, writable offline | unit, property, integration, e2e, manual |
-| S1 | Merged view of two adults' calendars | unit, integration, e2e |
+| S1 | Merged view of two members' calendars | unit, integration, e2e |
 | S2 | Two-way outside calendar sync, Apple Calendar first | unit, integration, manual |
-| S4 | A second adult edits own events | integration, isolation, e2e |
+| S4 | A second member edits events | integration, isolation, e2e |
 | S5 | Quick add to a grocery list | unit, e2e, manual |
 | S12 | Choose which calendars show on the tablet | unit, integration, e2e |
 | S13 | Reminders for events that matter | unit, integration, manual, device |
