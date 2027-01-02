@@ -123,6 +123,7 @@ export function docsRoutes(dependencies: DocsDependencies): Hono<AppEnv> {
         by: session.memberId,
         clientId,
         at: now,
+        existence: 'marker',
       }),
     )
     if (!appended.ok) {

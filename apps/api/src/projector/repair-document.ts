@@ -41,6 +41,7 @@ async function appendRepair(
     by: null,
     clientId: REPAIR_CLIENT_ID,
     at,
+    existence: 'marker',
   }).catch((error: unknown) => {
     if (!(error instanceof AppError && error.code === 'CONFLICT')) throw error
     return { ok: false, reason: 'CONFLICT' } as const

@@ -15,7 +15,10 @@ const adminMember = world.a.memberIds.admin ?? ''
 
 async function markerSorts(docId: string): Promise<string[]> {
   const items = await itemsWithPrefix(db, world.a.householdId, `ENT#${docId}#`)
-  return items.map((item) => String((item as { sk: string }).sk))
+  return items.flatMap((item) => {
+    const sort = item && typeof item === 'object' && 'sk' in item ? item.sk : null
+    return typeof sort === 'string' ? [sort] : []
+  })
 }
 
 describe('F11 create existence check by marker', () => {
