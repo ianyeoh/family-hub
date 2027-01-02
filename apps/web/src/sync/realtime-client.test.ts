@@ -1,73 +1,15 @@
 import type { RealtimeMessage } from '@family-hub/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { FakeWebSocket, resetFakeWebSockets } from '../testing/fake-websocket'
+import { resetFakeWebSockets } from '../testing/fake-websocket'
 import {
-  createRealtimeClient,
-  type RealtimeClient,
-  type RealtimeClientOptions,
-} from './realtime-client'
-
-const HOUSEHOLD = 'hh_01JA0000000000000000000000'
-const OTHER = 'hh_01JB0000000000000000000000'
-const CHANNEL = '/household/hh-01JA0000000000000000000000/*'
-
-function envelope(hhId: string): RealtimeMessage {
-  return {
-    v: 1,
-    id: 'm1',
-    type: 'entity.changed',
-    at: '2027-01-02T00:00:00.000Z',
-    hhId,
-    payload: { entity: 'list', id: 'lst_1', change: 'updated' },
-  }
-}
-
-function build(overrides: Partial<RealtimeClientOptions> = {}): {
-  client: RealtimeClient
-  messages: unknown[]
-  statuses: string[]
-} {
-  const messages: unknown[] = []
-  const statuses: string[] = []
-  const client = createRealtimeClient({
-    config: { realtimeHttpHost: 'http.example.com', realtimeRealtimeHost: 'rt.example.com' },
-    householdId: HOUSEHOLD,
-    getAuthHeader: () => Promise.resolve('Bearer jwt'),
-    onMessage: (message): void => {
-      messages.push(message)
-    },
-    onStatus: (status): void => {
-      statuses.push(status)
-    },
-    createSocket: (url, protocols) => new FakeWebSocket(url, protocols),
-    random: () => 0,
-    fetch: () => Promise.resolve(new Response('{}', { status: 200 })),
-    ...overrides,
-  })
-  return { client, messages, statuses }
-}
-
-function socketAt(index: number): FakeWebSocket {
-  const socket = FakeWebSocket.instances[index]
-  if (socket === undefined) throw new Error('no socket')
-  return socket
-}
-
-async function connect(socket: FakeWebSocket): Promise<FakeWebSocket> {
-  socket.open()
-  socket.receive({ type: 'connection_ack' })
-  await vi.waitFor(() => {
-    expect(socket.sent.length).toBe(2)
-  })
-  return socket
-}
-
-async function firstSocket(): Promise<FakeWebSocket> {
-  await vi.waitFor(() => {
-    expect(FakeWebSocket.instances.length).toBeGreaterThan(0)
-  })
-  return socketAt(0)
-}
+  build,
+  connect,
+  envelope,
+  firstSocket,
+  CHANNEL,
+  HOUSEHOLD,
+  OTHER,
+} from '../testing/realtime-client-harness'
 
 beforeEach(() => {
   resetFakeWebSockets()
@@ -77,7 +19,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('realtime client', () => {
+describe('realtime client messages', () => {
   it('subscribes to the household channel after connection_ack', async () => {
     const { client } = build()
     client.start()
@@ -127,78 +69,27 @@ describe('realtime client', () => {
     expect(messages).toEqual([])
   })
 
-  it('reports connecting, connected and disconnected', async () => {
-    const { client, statuses } = build()
+  it('drops a message with the right household and a broken envelope', async () => {
+    const { client, messages } = build()
     client.start()
     const socket = await connect(await firstSocket())
-    socket.receive({ type: 'subscribe_success', id: 'x' })
-    socket.drop()
+    const broken = { ...envelope(HOUSEHOLD), v: 2 }
+    const withoutId: Record<string, unknown> = { ...envelope(HOUSEHOLD) }
+    delete withoutId.id
 
-    expect(statuses).toEqual(['connecting', 'connected', 'disconnected'])
+    socket.receive({ type: 'data', id: 's', event: JSON.stringify(broken) })
+    socket.receive({ type: 'data', id: 's', event: JSON.stringify(withoutId) })
+
+    expect(messages).toEqual([])
   })
 
-  it('reconnects with the next delay after a close', async () => {
-    vi.useFakeTimers()
-    const { client } = build({ random: () => 0.5 })
-    client.start()
-    await vi.advanceTimersByTimeAsync(0)
-    const delays = [1, 2, 4, 8, 16, 30, 30]
-    for (const [index, seconds] of delays.entries()) {
-      socketAt(index).drop()
-      const wait = seconds * 1000 * 1.125
-      await vi.advanceTimersByTimeAsync(wait - 1)
-      expect(FakeWebSocket.instances).toHaveLength(index + 1)
-      await vi.advanceTimersByTimeAsync(1)
-      expect(FakeWebSocket.instances).toHaveLength(index + 2)
-    }
-  })
-
-  it('resets the delay after a connected status', async () => {
-    vi.useFakeTimers()
+  it('closes the socket when the subscription is refused', async () => {
     const { client } = build()
     client.start()
-    await vi.advanceTimersByTimeAsync(0)
-    socketAt(0).drop()
-    await vi.advanceTimersByTimeAsync(1000)
-    socketAt(1).drop()
-    await vi.advanceTimersByTimeAsync(2000)
-    const third = socketAt(2)
-    third.open()
-    third.receive({ type: 'connection_ack' })
-    await vi.advanceTimersByTimeAsync(0)
-    third.receive({ type: 'subscribe_success', id: 'x' })
-    third.drop()
-    await vi.advanceTimersByTimeAsync(1000)
+    const socket = await connect(await firstSocket())
+    socket.receive({ type: 'subscribe_error', id: 'x' })
 
-    expect(FakeWebSocket.instances).toHaveLength(4)
-  })
-
-  it('does not reconnect after stop', async () => {
-    vi.useFakeTimers()
-    const { client, statuses } = build()
-    client.start()
-    await vi.advanceTimersByTimeAsync(0)
-    client.stop()
-    await vi.advanceTimersByTimeAsync(60_000)
-
-    expect(statuses).toEqual(['connecting'])
-
-    expect(FakeWebSocket.instances).toHaveLength(1)
-    expect(socketAt(0).closed).toBe(true)
-  })
-
-  it('retries when the auth header cannot be read', async () => {
-    vi.useFakeTimers()
-    const getAuthHeader = vi
-      .fn<() => Promise<string>>()
-      .mockRejectedValueOnce(new Error('no token'))
-      .mockResolvedValue('Device fhd_abc')
-    const { client, statuses } = build({ getAuthHeader })
-    client.start()
-    await vi.advanceTimersByTimeAsync(1000)
-
-    expect(FakeWebSocket.instances).toHaveLength(1)
-    expect(statuses).toContain('disconnected')
+    expect(socket.closed).toBe(true)
   })
 
   it('publish accepts only the presence stream', async () => {

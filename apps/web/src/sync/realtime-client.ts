@@ -45,6 +45,7 @@ export function createRealtimeClient(options: RealtimeClientOptions): RealtimeCl
   let timer: ReturnType<typeof setTimeout> | null = null
   let attempt = 0
   let running = false
+  let generation = 0
 
   function scheduleReconnect(): void {
     onStatus('disconnected')
@@ -85,16 +86,18 @@ export function createRealtimeClient(options: RealtimeClientOptions): RealtimeCl
 
   function connect(): void {
     timer = null
+    generation += 1
+    const mine = generation
     onStatus('connecting')
     getAuthHeader().then(
       (authorization): void => {
-        if (!running) return
+        if (mine !== generation) return
         const next = createSocket(socketUrl(config), socketProtocols(config, authorization))
         socket = next
         attach(next, authorization)
       },
       (): void => {
-        if (running) scheduleReconnect()
+        if (mine === generation) scheduleReconnect()
       },
     )
   }
@@ -107,6 +110,7 @@ export function createRealtimeClient(options: RealtimeClientOptions): RealtimeCl
     },
     stop(): void {
       running = false
+      generation += 1
       if (timer !== null) clearTimeout(timer)
       timer = null
       const current = socket

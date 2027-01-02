@@ -48,9 +48,8 @@ export function parseFrame(raw: string): { type?: unknown; event?: unknown } {
 }
 
 export function parseEvent(event: unknown, householdId: string): RealtimeMessage | null {
-  if (typeof event !== 'string') return null
   try {
-    const parsed = RealtimeMessageSchema.safeParse(JSON.parse(event))
+    const parsed = RealtimeMessageSchema.safeParse(JSON.parse(String(event)))
     return parsed.success && parsed.data.hhId === householdId ? parsed.data : null
   } catch {
     return null
