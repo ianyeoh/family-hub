@@ -2,7 +2,7 @@
 
 Spike #33. Run 31 Dec 2026, us-east-1, Lambda `nodejs26.x` `arm64`, Yjs 13.6.33. Fixture: 2,000 events, 995,187 B of state, 226,282 B gzipped. Stacks `FamilyHub-Dev-Spike33-Append` (whole-document append) and `FamilyHub-Dev-Spike33b-AppendLog` (append log). The decision is in `docs/adr/0017-document-append-log.md`.
 
-Issue: #33. Code branch: `spike/fh-33` (pushed to `origin`, folder `spikes/fh-33`, no pull request, not merged to `main`). The issue text names `spike/fh-111-lambda-append` and the stack `FamilyHub-Dev-SpikeAppend`; the run used the branch and stack ids above.
+Issue: #33. Code branch: `spike/fh-33` (pushed to `origin`, folder `spikes/fh-33`, no pull request, not merged to `main`). The issue text names `spike/fh-111-lambda-append` and the stack `FamilyHub-Dev-SpikeAppend`; the run used the branch and stack ids above, and that difference is accepted.
 
 ## Setup
 
@@ -60,7 +60,7 @@ One partition per household holds `DOC#`, `UPD#`, `SNAP#` chunks and the `YR#` I
 - Compaction memory: 207 MB at 512 MB, 285 MB at 1,769 MB.
 - Five parallel appends gave contiguous seqs with 3 retries in total.
 - The seed index for 2,000 events is 10,379 range items (5.2 per event). A rename adds 3.
-- Client load of one snapshot chunk and 201 tail updates: about 110 ms on a laptop, about 1,050 ms on a CPU as slow as a 512 MB Lambda. No real phone was measured.
+- Client load of one snapshot chunk and 200 tail updates: about 110 ms on a laptop, about 1,050 ms on a CPU as slow as a 512 MB Lambda. No real phone was measured.
 - Not implemented: the index rebuild and `ttl` on replaced ranges at compaction. The compaction times do not include them.
 - Not built: a 4,000-event document. The limit is an estimate.
 - Cost: about 30,000 DynamoDB write units and 450 invocations.
@@ -79,7 +79,7 @@ Per phase of the append log at 512 MB (ms, p50 / p95 / max):
 - Bundle size of the append-log function: not recorded.
 - Sizes: the snapshot is 226,282 B gzipped (55% of the 409,600 B item limit) and 995,187 B raw. Snapshot chunks are at most 300,000 B. The largest item written in the compaction runs was 229,441 B. State after compaction 997,323 B raw. A rename update is 58 B. The largest allowed update is 256 KB.
 - Compaction phases (p50 / p95 / max): at 512 MB load 1006.7 / 1359.8 / 1359.8, encode 214.1 / 457.1 / 457.1, write 780.2 / 1501.7 / 1501.7; at 1,769 MB load 231.6 / 387.5 / 387.5, encode 59.5 / 136.3 / 136.3, write 352.6 / 500.5 / 500.5.
-- Client load of 2,000 events and 201 tail updates: read snapshot 23.65 / 62.94 ms and read tail 20.52 / 56.42 ms in a warm Lambda. Apply on the laptop 68.3 / 96.4 ms, in a 512 MB Lambda 966.49 / 1162.16 ms, in a 1,769 MB Lambda 189.0 / 279.4 ms.
+- Client load of 2,000 events and 200 tail updates: read snapshot 23.65 / 62.94 ms and read tail 20.52 / 56.42 ms in a warm Lambda. Apply on the laptop 68.3 / 96.4 ms, in a 512 MB Lambda 966.49 / 1162.16 ms, in a 1,769 MB Lambda 189.0 / 279.4 ms.
 - The first compaction version (redundant re-encode, 200 serial `ttl` updates) gave p95 4,683 ms and 233 MB at 512 MB. It was removed and measured again.
 - Cost: about 30,000 DynamoDB write units and 450 invocations. The whole-document run costs about 155 GB-s (above). The cost in USD is not recorded beyond "well under 0.1 USD" for the append-log run.
 
@@ -93,5 +93,5 @@ Per phase of the append log at 512 MB (ms, p50 / p95 / max):
 ## Teardown
 
 - `FamilyHub-Dev-Spike33-Append` and `FamilyHub-Dev-Spike33b-AppendLog` are `DELETE_COMPLETE` in `aws cloudformation list-stacks`. `describe-stacks` for each answers that the stack does not exist.
-- Checked again on 2 Jan 2027 with read-only calls: no Lambda, log group, DynamoDB table or IAM role with spike names remains, and no resource carries the tag spike=33.
-- Two objects of the whole-document run and eight of the append-log run stay in the shared CDK bootstrap bucket. They are listed in the build records, not deleted.
+- Checked again on 2 Jan 2027 with read-only calls: no Lambda, log group, DynamoDB table or IAM role with spike names remains, and no resource carries the tag spike=33 or spike=33b.
+- Two objects of the whole-document run and eight of the append-log run were left in the shared CDK bootstrap bucket. They are listed in the build records. The bucket was not listed again on 2 Jan 2027.
