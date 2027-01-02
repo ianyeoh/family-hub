@@ -7,7 +7,7 @@ A document create loads the caller's household document to refuse a create over 
 | Measurement | State |
 |---|---|
 | DynamoDB Local, 500 and 2,000 events | Done, below |
-| 512 MB Lambda, warm, 500 and 2,000 events | Measured through the deployed API in the dev account (below); the harness Lambda is not run |
+| 512 MB Lambda, warm, 500 and 2,000 events | Measured through the deployed API in the dev account on 2 January 2027 (below; source: the #256 measurement run, CloudWatch `REPORT` lines of `family-hub-dev-api`, posted as a comment on #256); the harness Lambda is not run |
 | 512 MB Lambda, cold, 500 and 2,000 events | Not run |
 
 The production path still loads the document. It switches to markers only if the warm p95 on Lambda is over 300 ms at 2,000 events (the rule in #256). Until the Lambda figures exist, that decision is open.
@@ -44,7 +44,7 @@ The load grows with document size. The marker cost does not. A laptop has no net
 
 ## Dev account run (2 January 2027)
 
-Measured through `POST /api/docs/cal/updates` on the deployed `api` Lambda (512 MB), warm, from CloudWatch `REPORT` lines. The calendar was a snapshot plus a tail of up to 200 updates, not a fully compacted document.
+Measured through `POST /api/docs/cal/updates` on the deployed `api` Lambda (512 MB), warm, from CloudWatch `REPORT` lines, on 2 January 2027 between 14:55 and 15:40 UTC in the dev account. Source: the #256 measurement run (the comment posted on #256 carries the same figures). The calendar was a snapshot plus a tail of up to 200 updates, not a fully compacted document.
 
 | Events | Warm p95 | Target |
 |---|---|---|
