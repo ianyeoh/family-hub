@@ -2,9 +2,8 @@ import { App, Validations } from 'aws-cdk-lib'
 import { Match } from 'aws-cdk-lib/assertions'
 import { AwsSolutionsChecks } from 'cdk-nag'
 import { describe, expect, it } from 'vitest'
+import { addAuthStack } from './support/add-auth-stack'
 import { buildAuthTemplate } from './support/build-auth-template'
-import { AuthStack } from '../lib/auth-stack'
-import { buildStackName } from '../lib/stack-name'
 
 describe('F36 auth stack', () => {
   it('creates the user pool family-hub-dev on the Essentials plan', () => {
@@ -97,14 +96,13 @@ describe('F36 auth stack', () => {
     })
   })
 
-  it('holds no identity provider, trigger, domain or literal secret', () => {
+  it('holds no identity provider, domain or literal secret and one trigger function', () => {
     const template = buildAuthTemplate()
 
     template.resourceCountIs('AWS::Cognito::UserPoolIdentityProvider', 0)
     template.resourceCountIs('AWS::Cognito::UserPoolDomain', 0)
-    template.resourceCountIs('AWS::Lambda::Function', 0)
+    template.resourceCountIs('AWS::Lambda::Function', 1)
     template.resourceCountIs('AWS::SecretsManager::Secret', 0)
-    template.hasResourceProperties('AWS::Cognito::UserPool', { LambdaConfig: Match.absent() })
     expect(JSON.stringify(template.toJSON())).not.toMatch(/ClientSecret|secret-/i)
   })
 
@@ -177,7 +175,7 @@ describe('F36 auth stack', () => {
   it('has no unacknowledged cdk-nag errors', () => {
     const app = new App()
     Validations.of(app).addPlugins(new AwsSolutionsChecks(app))
-    new AuthStack(app, buildStackName('dev', 'Auth'), { stage: 'dev' })
+    addAuthStack(app)
 
     expect(() => app.synth()).not.toThrow()
   })

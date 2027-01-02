@@ -2,14 +2,14 @@ import { App } from 'aws-cdk-lib'
 import { Template } from 'aws-cdk-lib/assertions'
 import { getStageConfig } from '../../config/stages'
 import { applyAppTags } from '../../lib/app-tags'
-import { AuthStack } from '../../lib/auth-stack'
 import { buildStackName } from '../../lib/stack-name'
 import { WebStack } from '../../lib/web-stack'
+import { addAuthStack } from './add-auth-stack'
 
 export const API_ENDPOINT = 'https://abc123.execute-api.us-east-1.amazonaws.com'
 
 export function addWebStack(app: App): WebStack {
-  const auth = new AuthStack(app, buildStackName('dev', 'Auth'), { stage: 'dev' })
+  const { auth } = addAuthStack(app)
   return new WebStack(app, buildStackName('dev', 'Web'), {
     stage: 'dev',
     config: getStageConfig('dev'),
