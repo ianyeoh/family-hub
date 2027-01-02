@@ -177,6 +177,8 @@ export async function installFakeBackend(
         cognitoUserPoolId: USER_POOL_ID,
         cognitoClientId: CLIENT_ID,
         signInProviders: options.providers,
+        realtimeHttpHost: 'http.example.com',
+        realtimeRealtimeHost: 'rt.example.com',
       }),
     }),
   )
