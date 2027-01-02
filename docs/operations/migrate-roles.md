@@ -18,7 +18,16 @@ Member items store a role. The roles `adult` and `child` are now `admin` and `me
 FH_TABLE_NAME=<table> FH_REGION=<region> node tools/migrate-roles.mjs
 ```
 
-4. Check the counts, then apply:
+4. Check the counts. Confirm point-in-time recovery is on for the table and note the restore time, which is the moment before the run:
+
+```sh
+aws dynamodb describe-continuous-backups --table-name <table> --region <region> \
+  --query 'ContinuousBackupsDescription.PointInTimeRecoveryDescription'
+```
+
+   `PointInTimeRecoveryStatus` must read `ENABLED`. Do not apply when it does not. Record `LatestRestorableDateTime` and the time you start the run.
+
+5. Apply:
 
 ```sh
 FH_TABLE_NAME=<table> FH_REGION=<region> node tools/migrate-roles.mjs --apply

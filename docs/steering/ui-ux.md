@@ -28,6 +28,7 @@ Any new or changed UI is drafted as screenshots and approved by the repository o
 - Reuse a shared component from `packages/ui` before making a new one.
 - Never use colour alone to carry meaning. Add an icon or text.
 - A UI bug on a screen you touch is fixed in the same change, test first.
+- Calendar screens follow Apple Calendar behaviour. ADR 0028 lists each deviation. A new deviation gets a row there in the same change.
 - Judge layout in a real rendered browser, not from code.
 - UI text is plain, friendly and professional: "Sign-in failed", "could not". No slang, no emoji. Text rules: `ui-copy.md`.
 
