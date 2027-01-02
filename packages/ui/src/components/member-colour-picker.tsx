@@ -47,7 +47,7 @@ function MemberColourPicker({
 
   function commit(): void {
     const text = state.text.trim()
-    if (!MEMBER_COLOUR_PATTERN.test(text.toLowerCase()) || !/^#/.test(text)) {
+    if (!MEMBER_COLOUR_PATTERN.test(text.toLowerCase())) {
       setState({ ...state, text: value, invalid: true })
       return
     }
