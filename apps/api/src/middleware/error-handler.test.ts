@@ -89,6 +89,16 @@ describe('error handler', () => {
     expect(JSON.stringify(logs)).not.toContain('secret-value-123')
   })
 
+  it('logs the stack frames of an unexpected error without its message', async () => {
+    const logs: LogEntry[] = []
+    const app = build(logs)
+
+    await app.request('/unknown')
+
+    expect(logs[0]?.stack).toMatch(/^at /)
+    expect(logs[0]?.stack).not.toContain('hunter2')
+  })
+
   it('skips log lines below the threshold', async () => {
     const logs: LogEntry[] = []
     const app = new Hono<AppEnv>()
