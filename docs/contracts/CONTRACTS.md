@@ -866,6 +866,7 @@ Response shape for every non-2xx (`ErrorResponseSchema` in `core`):
 - `code` is stable and in `ErrorCode` (a string union in `core`). `message` is English developer text. The UI shows `messages.errors.<code>` (section 16), never `message`.
 - `details` is optional: `{ path: string; issue: string }[]` for validation, otherwise an object with named fields. Issue names in use: `before_start`, `limit_reached` (path `members`), `adult_removal_not_supported`, `not_supported` (path `pin`), `account_already_connected`, `username_taken` (path `username`), `unrecognized_keys`.
 - A 429 from the API Gateway stage throttle passes through unchanged (no `ErrorResponse` body).
+- The documents client maps a 429 without an `ErrorResponse` body to `RATE_LIMITED`, a rejected or throwing `getAuthHeader` to `UNAUTHENTICATED` (an `AppError` it throws keeps its code), and a throwing `fetch` to `NETWORK`. It strips trailing slashes from `baseUrl`.
 - A request that the Lambda request authorizer refuses returns API Gateway's own 401 or 403 body, not `ErrorResponse`, and has no `X-Request-Id`. The web client maps it to `UNAUTHENTICATED`.
 
 | Code | HTTP | Meaning |
