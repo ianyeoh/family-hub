@@ -4,7 +4,7 @@ const tableName = process.env['FH_TABLE_NAME']
 const region = process.env['FH_REGION'] ?? process.env['AWS_REGION']
 const endpoint = process.env['FH_DYNAMODB_ENDPOINT']
 if (!tableName || !region) {
-  throw new Error('Set FH_TABLE_NAME and FH_REGION')
+  throw new Error('Set FH_TABLE_NAME and FH_REGION (or AWS_REGION)')
 }
 const apply = process.argv.slice(2).includes('--apply')
 const ctx = createDbContext({ tableName, region, ...(endpoint ? { endpoint } : {}) })

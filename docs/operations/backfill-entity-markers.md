@@ -14,7 +14,9 @@ A stage with no documents needs no run. Until the deploy, the old path keeps loa
 
 - Scans the table for every household document (`DOC#` items), reads each one through its latest update and collects every event id (calendar document) or list item id (list documents), deleted entries included.
 - Writes one marker per id that has none. The write is conditional on the marker not existing, so a marker that exists is never replaced and a race with a create loses nothing.
-- Does not write unless `--apply` is given. The default is a dry run that lists the ids it would write.
+- Does not write unless `--apply` is given. The default is a dry run that lists the ids it would write. A dry run still reads the real table (scan, query and batch get), so it touches the account: check the account first.
+- Reads the existing markers in batches of 100 and retries keys the table returns unprocessed, at most 6 attempts with a growing pause. It then stops with a store error. A failed write other than an existing marker also stops the run; run it again.
+- Writes one marker at a time and loads each document whole. Not measured: expect a run to slow down past about 10,000 entities in one household, and check the progress of a long run by running the dry run again.
 
 ## Run
 
@@ -26,7 +28,7 @@ A stage with no documents needs no run. Until the deploy, the old path keeps loa
 FH_TABLE_NAME=<table> FH_REGION=<region> pnpm backfill:markers
 ```
 
-   The output lists `would write <household> <document>: <ids>` per document, then the totals `documents`, `entities`, `existing`, `missing` and `written`, and ends with `mode: dry run`. `written` is 0.
+   `AWS_REGION` is used when `FH_REGION` is not set. The output lists `would write <household> <document>: <ids>` per document, then the totals `documents`, `entities`, `existing`, `missing` and `written`, and ends with `mode: dry run`. `written` is 0.
 
 4. Confirm point-in-time recovery is on for the table, as in `docs/operations/migrate-roles.md`.
 5. Apply:
