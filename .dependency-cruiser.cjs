@@ -45,7 +45,7 @@ const PUBLIC_ENTRY_ONLY = {
 const CRDT_ONLY_IN_CORE_DOCUMENTS = {
   name: 'crdt-only-in-core-documents',
   severity: 'error',
-  from: { pathNot: '^packages/core/src/documents/' },
+  from: { pathNot: '^packages/core/src/(documents/|testing/raw-document-edit\\.ts$)' },
   to: { path: 'node_modules/(yjs|loro-crdt)/' },
 }
 

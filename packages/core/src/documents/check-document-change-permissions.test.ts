@@ -3,17 +3,16 @@ import { buildCalendarEvent } from '../testing/build-calendar-event'
 import { buildListItem } from '../testing/build-list-item'
 import {
   adult,
+  check,
   create,
   device,
   deviceWithoutList,
   eventId,
-  indexOf,
   itemId,
   nobody,
-  noExisting,
 } from '../testing/check-fixtures'
 import { LIST_DOC_ID, MEMBER_A, deliver, openCopy } from '../testing/document-copies'
-import { checkDocumentChange } from './check-document-change'
+import type { OriginRange } from './check-document-change'
 import type { SharedDocument } from './shared-document'
 
 describe('checkDocumentChange permissions', () => {
@@ -23,42 +22,29 @@ describe('checkDocumentChange permissions', () => {
     return copy
   }
 
-  it('refuses a principal with no list or event permission on every change', async () => {
+  async function everyChange(): Promise<{ updates: Uint8Array[]; ranges: OriginRange[] }> {
     const calendar = openCopy('cal', 'cli_a', MEMBER_A)
     const list = openCopy(LIST_DOC_ID, 'cli_a', MEMBER_A)
-    const calendarRanges = await create(calendar, adult, {
-      kind: 'event.create',
-      event: buildCalendarEvent(),
-    })
-    const listRanges = await create(list, adult, { kind: 'item.create', item: buildListItem() })
+    const ranges = [
+      ...(await create(calendar, adult, { kind: 'event.create', event: buildCalendarEvent() })),
+      ...(await create(list, adult, { kind: 'item.create', item: buildListItem() })),
+    ]
+    const newEvent = { kind: 'event.create', event: buildCalendarEvent() } as const
+    const newItem = { kind: 'item.create', item: buildListItem() } as const
     const updates = [
-      openCopy('cal', 'cli_x', MEMBER_A).applyLocalChange({
-        kind: 'event.create',
-        event: buildCalendarEvent(),
-      }),
-      copyOf(calendar).applyLocalChange({
-        kind: 'event.edit',
-        eventId,
-        fields: { title: 'x' },
-      }),
+      openCopy('cal', 'cli_x', MEMBER_A).applyLocalChange(newEvent),
+      copyOf(calendar).applyLocalChange({ kind: 'event.edit', eventId, fields: { title: 'x' } }),
       copyOf(calendar).applyLocalChange({ kind: 'event.delete', eventId }),
-      openCopy(LIST_DOC_ID, 'cli_x', MEMBER_A).applyLocalChange({
-        kind: 'item.create',
-        item: buildListItem(),
-      }),
+      openCopy(LIST_DOC_ID, 'cli_x', MEMBER_A).applyLocalChange(newItem),
       list.applyLocalChange({ kind: 'item.edit', itemId, fields: { done: true } }),
     ]
+    return { updates, ranges }
+  }
 
-    const results = await Promise.all(
-      updates.map((update) =>
-        checkDocumentChange({
-          principal: nobody,
-          update,
-          lookupOrigins: indexOf([...calendarRanges, ...listRanges]),
-          lookupExisting: noExisting,
-        }),
-      ),
-    )
+  it('refuses a principal with no list or event permission on every change', async () => {
+    const { updates, ranges } = await everyChange()
+
+    const results = await Promise.all(updates.map((update) => check(nobody, update, ranges)))
 
     expect(results).toEqual(updates.map(() => ({ ok: false, reason: 'not_permitted' })))
   })
@@ -67,12 +53,11 @@ describe('checkDocumentChange permissions', () => {
     const doc = openCopy('cal', 'cli_a', MEMBER_A)
     const ranges = await create(doc, adult, { kind: 'event.create', event: buildCalendarEvent() })
 
-    const result = await checkDocumentChange({
-      principal: device,
-      update: doc.applyLocalChange({ kind: 'event.edit', eventId, fields: { title: 'x' } }),
-      lookupOrigins: indexOf(ranges),
-      lookupExisting: noExisting,
-    })
+    const result = await check(
+      device,
+      doc.applyLocalChange({ kind: 'event.edit', eventId, fields: { title: 'x' } }),
+      ranges,
+    )
 
     expect(result).toEqual({ ok: false, reason: 'not_permitted' })
   })
@@ -81,12 +66,11 @@ describe('checkDocumentChange permissions', () => {
     const doc = openCopy(LIST_DOC_ID, 'cli_a', MEMBER_A)
     const ranges = await create(doc, adult, { kind: 'item.create', item: buildListItem() })
 
-    const result = await checkDocumentChange({
-      principal: device,
-      update: doc.applyLocalChange({ kind: 'item.edit', itemId, fields: { done: true } }),
-      lookupOrigins: indexOf(ranges),
-      lookupExisting: noExisting,
-    })
+    const result = await check(
+      device,
+      doc.applyLocalChange({ kind: 'item.edit', itemId, fields: { done: true } }),
+      ranges,
+    )
 
     expect(result.ok).toBe(true)
   })
@@ -95,12 +79,11 @@ describe('checkDocumentChange permissions', () => {
     const doc = openCopy(LIST_DOC_ID, 'cli_a', MEMBER_A)
     const ranges = await create(doc, adult, { kind: 'item.create', item: buildListItem() })
 
-    const result = await checkDocumentChange({
-      principal: deviceWithoutList,
-      update: doc.applyLocalChange({ kind: 'item.edit', itemId, fields: { done: true } }),
-      lookupOrigins: indexOf(ranges),
-      lookupExisting: noExisting,
-    })
+    const result = await check(
+      deviceWithoutList,
+      doc.applyLocalChange({ kind: 'item.edit', itemId, fields: { done: true } }),
+      ranges,
+    )
 
     expect(result).toEqual({ ok: false, reason: 'not_permitted' })
   })

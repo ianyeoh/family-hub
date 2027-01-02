@@ -18,7 +18,7 @@ import {
   type DocumentPrincipal,
   type OriginRange,
 } from './check-document-change'
-import { eventEntry, rawChange } from './raw-document-edit'
+import { eventEntry, rawChange } from '../testing/raw-document-edit'
 import type { SharedDocument } from './shared-document'
 
 const REFUSED_NOT_PERMITTED = { ok: false, reason: 'not_permitted' }

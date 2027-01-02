@@ -1,9 +1,9 @@
 import * as Y from 'yjs'
 import { describe, expect, it } from 'vitest'
 import { buildCalendarEvent } from '../testing/build-calendar-event'
-import { adult, child, create, eventId, indexOf, noExisting } from '../testing/check-fixtures'
+import { adult, check, child, create, eventId, noExisting } from '../testing/check-fixtures'
 import { MEMBER_A, MEMBER_B, openCopy } from '../testing/document-copies'
-import { eventEntry, rawChange } from './raw-document-edit'
+import { eventEntry, rawChange } from '../testing/raw-document-edit'
 import { checkDocumentChange } from './check-document-change'
 
 describe('checkDocumentChange returned ranges', () => {
@@ -23,12 +23,11 @@ describe('checkDocumentChange returned ranges', () => {
     const doc = openCopy('cal', 'cli_a', MEMBER_A)
     const ranges = await create(doc, child, { kind: 'event.create', event: buildCalendarEvent() })
 
-    const result = await checkDocumentChange({
-      principal: adult,
-      update: doc.applyLocalChange({ kind: 'event.edit', eventId, fields: { title: 'x' } }),
-      lookupOrigins: indexOf(ranges),
-      lookupExisting: noExisting,
-    })
+    const result = await check(
+      adult,
+      doc.applyLocalChange({ kind: 'event.edit', eventId, fields: { title: 'x' } }),
+      ranges,
+    )
 
     expect(result.ok && result.newRanges.every((range) => range.owner === MEMBER_B)).toBe(true)
   })
@@ -47,18 +46,8 @@ describe('checkDocumentChange returned ranges', () => {
       })
     })
 
-    const allowed = await checkDocumentChange({
-      principal: adult,
-      update,
-      lookupOrigins: indexOf(ranges),
-      lookupExisting: noExisting,
-    })
-    const refused = await checkDocumentChange({
-      principal: child,
-      update,
-      lookupOrigins: indexOf(ranges),
-      lookupExisting: noExisting,
-    })
+    const allowed = await check(adult, update, ranges)
+    const refused = await check(child, update, ranges)
 
     expect(allowed.ok).toBe(true)
     expect(refused).toEqual({ ok: false, reason: 'not_permitted' })
@@ -75,12 +64,7 @@ describe('checkDocumentChange returned ranges', () => {
       })
     })
 
-    const result = await checkDocumentChange({
-      principal: adult,
-      update,
-      lookupOrigins: indexOf(ranges),
-      lookupExisting: noExisting,
-    })
+    const result = await check(adult, update, ranges)
 
     expect(result.ok).toBe(true)
   })

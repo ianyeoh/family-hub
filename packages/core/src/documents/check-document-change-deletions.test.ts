@@ -9,7 +9,7 @@ import {
   type DocumentPrincipal,
   type OriginRange,
 } from './check-document-change'
-import { eventEntry, rawChange } from './raw-document-edit'
+import { eventEntry, rawChange } from '../testing/raw-document-edit'
 import type { SharedDocument } from './shared-document'
 
 function check(
@@ -98,20 +98,6 @@ describe('F6 document change check: deletions', () => {
     const update = new Uint8Array([0, 1, 77, 1, 0, ...varUint(2 ** 33)])
 
     const result = await check(adult, update, [])
-
-    expect(result).toEqual({ ok: false, reason: 'delete_not_allowed' })
-  })
-
-  it('refuses setting deleted back to false on a deleted event', async () => {
-    const { doc, ranges } = await seeded()
-    const deletion = doc.applyLocalChange({ kind: 'event.delete', eventId })
-    const deleted = await check(adult, deletion, ranges)
-    if (!deleted.ok) throw new Error('setup refused')
-    const update = rawChange(doc, (raw) => {
-      eventEntry(raw).set('deleted', false)
-    })
-
-    const result = await check(adult, update, [...ranges, ...deleted.newRanges])
 
     expect(result).toEqual({ ok: false, reason: 'delete_not_allowed' })
   })

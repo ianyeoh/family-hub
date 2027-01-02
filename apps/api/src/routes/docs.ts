@@ -128,7 +128,7 @@ export function docsRoutes(dependencies: DocsDependencies): Hono<AppEnv> {
       update,
       lookupOrigins: (ids) =>
         lookupOriginRanges(dependencies.dbContext, householdId, { docId }, ids),
-      lookupExisting: (ids) => Promise.resolve(ids.map(() => null)),
+      lookupExisting: (ids) => Promise.resolve(ids.map(() => false)),
     })
     if (!checked.ok) {
       throw new AppError('DOCUMENT_UPDATE_REJECTED', { reason: checked.reason })
