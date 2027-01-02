@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildCalendarEvent } from '../testing/build-calendar-event'
 import { buildListItem } from '../testing/build-list-item'
 import { LIST_DOC_ID, openCopy } from '../testing/document-copies'
-import { removeFieldUpdate } from './removal-update'
+import { removeEntityUpdate, removeFieldUpdate } from './removal-update'
 import { describeDocumentChanges } from './describe-document-changes'
 
 const event = buildCalendarEvent({ title: 'Swimming', location: 'Pool' })
@@ -84,5 +84,28 @@ describe('F78 describeDocumentChanges removals', () => {
     const update = removeFieldUpdate(before, 'events', event.id, 'createdAt')
 
     expect(describeDocumentChanges({ before, update })).toEqual([])
+  })
+
+  it('reports an event removed from the document with its last values', () => {
+    const { before } = shared()
+    const update = removeEntityUpdate(before, 'events', event.id)
+
+    const [change, ...rest] = describeDocumentChanges({ before, update })
+
+    expect(rest).toEqual([])
+    expect(change).toMatchObject({ entityId: event.id, field: 'removed', newValue: null })
+    expect(change?.oldValue).toContain('Swimming')
+    expect(change?.oldValue).toContain('Pool')
+  })
+
+  it('reports a list item removed from the document with its last values', () => {
+    const { before } = sharedList()
+    const update = removeEntityUpdate(before, 'items', item.id)
+
+    const [change, ...rest] = describeDocumentChanges({ before, update })
+
+    expect(rest).toEqual([])
+    expect(change).toMatchObject({ entityId: item.id, field: 'removed', newValue: null })
+    expect(change?.oldValue).toContain('Wholemeal')
   })
 })

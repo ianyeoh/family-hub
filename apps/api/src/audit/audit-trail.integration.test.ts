@@ -1,4 +1,4 @@
-import { buildCalendarEvent, buildListItem, removeFieldUpdate } from '@family-hub/core/testing'
+import { buildCalendarEvent, buildListItem, removeEntityUpdate, removeFieldUpdate } from '@family-hub/core/testing'
 import { appendDocumentUpdate } from '@family-hub/db'
 import { describe, expect, it } from 'vitest'
 import { auditEventFor, auditItems, runAudit } from '../testing/audit-testbed'
@@ -67,5 +67,32 @@ describe('F78 audit trail for deletes and removed fields', () => {
     await runAudit(db, await auditEventFor(db, household, household.listId, seq))
 
     expect(summary(await auditItems(db, household))).toEqual([['notes', 'Wholemeal', '']])
+  })
+
+  it('records an item removed from the document with its last values', async () => {
+    const household = await seed('audit-removed-entity')
+    const doc = openDocument(household.listId, household.memberIds.adult ?? '')
+    const item = buildListItem({ notes: 'Wholemeal' })
+    await append(household, household.listId, doc.applyLocalChange({ kind: 'item.create', item }))
+    const current = await currentDocument(household, household.listId)
+    const seq = await appendDocumentUpdate(db, household.householdId, {
+      docId: household.listId,
+      update: removeEntityUpdate(current, 'items', item.id),
+      by: household.memberIds.adult ?? null,
+      clientId: 'cli_a',
+      at: '2026-02-01T00:00:00.000Z',
+      newRanges: [],
+    })
+
+    await runAudit(db, await auditEventFor(db, household, household.listId, seq))
+
+    const [audited, ...rest] = await auditItems(db, household)
+    expect(rest).toEqual([])
+    expect([audited?.['entityId'], audited?.['field'], audited?.['newValue']]).toEqual([
+      item.id,
+      'removed',
+      null,
+    ])
+    expect(String(audited?.['oldValue'])).toContain('Wholemeal')
   })
 })
