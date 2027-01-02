@@ -54,14 +54,22 @@ async function readAuthHeader(getAuthHeader: () => Promise<string>): Promise<str
   }
 }
 
+const SLASH_CHAR_CODE = 47
+
 function parseInput<T>(schema: Schema<T>, value: unknown): T {
   const parsed = schema.safeParse(value)
   if (!parsed.success) throw new AppError('VALIDATION_FAILED')
   return parsed.data
 }
 
+function trimTrailingSlashes(value: string): string {
+  let end = value.length
+  while (end > 0 && value.charCodeAt(end - 1) === SLASH_CHAR_CODE) end -= 1
+  return value.slice(0, end)
+}
+
 export function createDocumentsClient(options: DocumentsClientOptions): DocumentsClient {
-  const baseUrl = options.baseUrl.replace(/\/+$/, '')
+  const baseUrl = trimTrailingSlashes(options.baseUrl)
 
   async function send<T>(
     path: string,

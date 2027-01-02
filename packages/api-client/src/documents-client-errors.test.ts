@@ -65,4 +65,28 @@ describe('FH-241 documents client error paths', () => {
 
     expect(calls[0]?.url).toBe('https://app.test/api/docs/cal')
   })
+
+  it('strips a very long run of trailing slashes from baseUrl quickly', async () => {
+    const { fetch, calls } = fakeFetch(() => json(200, STATE))
+    const baseUrl = `https://app.test/x${'/'.repeat(100_000)}`
+    const client = clientFor(fetch, undefined, baseUrl)
+    const startedAt = Date.now()
+
+    await client.getDocumentState('cal')
+
+    expect(calls[0]?.url).toBe('https://app.test/x/api/docs/cal')
+    expect(Date.now() - startedAt).toBeLessThan(500)
+  })
+
+  it('keeps slashes inside baseUrl when none trail', async () => {
+    const { fetch, calls } = fakeFetch(() => json(200, STATE))
+    const baseUrl = `https://app.test${'/'.repeat(100_000)}x`
+    const client = clientFor(fetch, undefined, baseUrl)
+    const startedAt = Date.now()
+
+    await client.getDocumentState('cal')
+
+    expect(calls[0]?.url).toBe(`${baseUrl}/api/docs/cal`)
+    expect(Date.now() - startedAt).toBeLessThan(500)
+  })
 })
