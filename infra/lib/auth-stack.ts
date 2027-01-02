@@ -1,3 +1,4 @@
+import path from 'node:path'
 import {
   CfnOutput,
   Duration,
@@ -12,14 +13,20 @@ import {
   FeaturePlan,
   StringAttribute,
   UserPool,
+  UserPoolOperation,
   type UserPoolClient,
   UserPoolEmail,
 } from 'aws-cdk-lib/aws-cognito'
+import type { ITable } from 'aws-cdk-lib/aws-dynamodb'
 import type { Construct } from 'constructs'
 import type { StageName } from '../config/stages'
+import { DEFAULT_LAMBDA_DIST_PATH } from './realtime-stack'
+import { createPreSignUpFunction } from './pre-sign-up-function'
 
 export interface AuthStackProps extends StackProps {
   stage: StageName
+  table: ITable
+  lambdaDistPath?: string
 }
 
 const MIN_PASSWORD_LENGTH = 12
@@ -30,7 +37,7 @@ export class AuthStack extends Stack {
   readonly webClient: UserPoolClient
 
   constructor(scope: Construct, id: string, props: AuthStackProps) {
-    const { stage, ...stackProps } = props
+    const { stage, table, lambdaDistPath = DEFAULT_LAMBDA_DIST_PATH, ...stackProps } = props
     super(scope, id, stackProps)
 
     this.userPool = new UserPool(this, 'UserPool', {
@@ -57,6 +64,14 @@ export class AuthStack extends Stack {
       removalPolicy: RemovalPolicy.RETAIN,
       deletionProtection: true,
     })
+
+    const preSignUp = createPreSignUpFunction(this, {
+      stage,
+      table,
+      codePath: path.join(lambdaDistPath, 'pre-sign-up'),
+    })
+    this.userPool.addTrigger(UserPoolOperation.PRE_SIGN_UP, preSignUp.function)
+    preSignUp.grantPoolAccess(this.userPool.userPoolArn)
 
     this.webClient = this.userPool.addClient('WebClient', {
       userPoolClientName: 'web',
