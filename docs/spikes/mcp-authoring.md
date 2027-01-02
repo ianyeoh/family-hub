@@ -1,6 +1,6 @@
 # MCP authoring: server-side edits and transport
 
-Spike #302. Run 2 Jan 2027 on a laptop (16 vCPU Xeon 8259CL, Node 26.15, Yjs 13.6.33, SDK `@modelcontextprotocol/sdk` 1.32.3). Nothing was deployed. Every figure below is a local measurement unless a row says `needs deploy`. The decision is in `docs/adr/0030-mcp-transport-and-edit-path.md`.
+Spike #302. Run 2 Jan 2027 on a laptop (16 vCPU Xeon 8259CL, Node 26.15, Yjs 13.6.33, SDK `@modelcontextprotocol/sdk` 1.32.3). Nothing was deployed. Every figure below is a local measurement unless a row says `needs deploy`. The decision is in `docs/adr/0031-mcp-transport-and-edit-path.md`.
 
 Issue: #302. Code branch: `spike/mcp-authoring` (folder `spikes/mcp-authoring`, not merged). `authorEditUpdate` is on `feat/fh-302` and is the only production code.
 

@@ -1,4 +1,4 @@
-# 0030. MCP transport and server-side edit path
+# 0031. MCP transport and server-side edit path
 
 Status: proposed
 Date: 2027-01-02
