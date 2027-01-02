@@ -37,6 +37,7 @@ export interface RealtimeClient {
 
 export function createRealtimeClient(options: RealtimeClientOptions): RealtimeClient {
   const { config, householdId, getAuthHeader, onMessage, onStatus } = options
+  channelFor(householdId, '*')
   const createSocket = options.createSocket ?? createBrowserSocket
   const random = options.random ?? Math.random
   const send: typeof fetch =
@@ -69,6 +70,7 @@ export function createRealtimeClient(options: RealtimeClientOptions): RealtimeCl
       next.close()
     }
     next.onmessage = (event): void => {
+      if (socket !== next) return
       const frame = parseFrame(event.data)
       if (frame.type === 'connection_ack') {
         next.send(subscribeFrame(config, householdId, authorization))

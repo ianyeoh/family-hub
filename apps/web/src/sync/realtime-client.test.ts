@@ -123,3 +123,20 @@ describe('realtime client messages', () => {
     ).rejects.toThrow('SERVICE_UNAVAILABLE')
   })
 })
+
+describe('realtime client guards', () => {
+  it('rejects a malformed household id when the client is created', () => {
+    expect(() => build({ householdId: 'x' })).toThrow()
+  })
+
+  it('ignores a message from a socket that was replaced', async () => {
+    const { client, messages } = build()
+    client.start()
+    const socket = await connect(await firstSocket())
+    client.stop()
+
+    socket.receive({ type: 'data', id: 's', event: JSON.stringify(envelope(HOUSEHOLD)) })
+
+    expect(messages).toEqual([])
+  })
+})

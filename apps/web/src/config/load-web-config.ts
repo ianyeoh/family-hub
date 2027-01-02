@@ -3,6 +3,11 @@ import { z } from 'zod'
 
 const HOST_PATTERN = /^[A-Za-z0-9.-]+$/
 
+const optionalHost = z.preprocess(
+  (value) => (value === '' ? undefined : value),
+  z.string().regex(HOST_PATTERN).optional(),
+)
+
 const WebConfigSchema = z.object({
   apiBaseUrl: z.string(),
   cognitoUserPoolId: z.string().min(1),
@@ -10,8 +15,8 @@ const WebConfigSchema = z.object({
   signInProviders: z
     .array(z.enum(SIGN_IN_PROVIDERS))
     .refine((list) => new Set(list).size === list.length),
-  realtimeHttpHost: z.string().regex(HOST_PATTERN),
-  realtimeRealtimeHost: z.string().regex(HOST_PATTERN),
+  realtimeHttpHost: optionalHost,
+  realtimeRealtimeHost: optionalHost,
 })
 
 export type WebConfig = z.infer<typeof WebConfigSchema>

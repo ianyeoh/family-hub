@@ -33,9 +33,28 @@ describe('web config', () => {
     expect(config).toEqual(VALID)
   })
 
-  it('throws VALIDATION_FAILED naming a missing key', async () => {
+  it('returns the sign-in fields when the realtime hosts are missing', async () => {
+    const { realtimeHttpHost, realtimeRealtimeHost, ...signInOnly } = VALID
+
+    const config = await loadWebConfig(configFetch(200, signInOnly))
+
+    expect(config).toEqual(signInOnly)
+    expect([realtimeHttpHost, realtimeRealtimeHost]).toHaveLength(2)
+  })
+
+  it('returns the sign-in fields when the realtime hosts are empty', async () => {
+    const config = await loadWebConfig(
+      configFetch(200, { ...VALID, realtimeHttpHost: '', realtimeRealtimeHost: '' }),
+    )
+
+    expect(config.cognitoClientId).toBe('client')
+    expect(config.realtimeHttpHost).toBeUndefined()
+    expect(config.realtimeRealtimeHost).toBeUndefined()
+  })
+
+  it('throws VALIDATION_FAILED naming a malformed host', async () => {
     const error = await failure(
-      loadWebConfig(configFetch(200, { ...VALID, realtimeHttpHost: undefined })),
+      loadWebConfig(configFetch(200, { ...VALID, realtimeHttpHost: 'bad host' })),
     )
 
     expect(error.code).toBe('VALIDATION_FAILED')
@@ -51,8 +70,6 @@ describe('web config', () => {
         'cognitoUserPoolId',
         'cognitoClientId',
         'signInProviders',
-        'realtimeHttpHost',
-        'realtimeRealtimeHost',
       ]),
     )
   })
