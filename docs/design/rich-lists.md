@@ -76,9 +76,9 @@ Settings belong to the list, not to the document. They live on the `LIST#` item 
 
 ## Behaviours
 
-- Quick add (hand entry only). `parseQuickAdd(text)` in `packages/core` reads a leading number (`3`, `1.5`, `1/2`), then an optional unit from the unit list, then an optional `of`. A trailing `x2` also sets the quantity. The rest is the title. The parser runs only when the list shows Quantity. The preview shows the parsed fields as chips and a tap on a chip removes it and puts the text back into the title. An agent never goes through the parser.
+- Quick add (hand entry only). `parseQuickAdd(text)` in `packages/core` reads a leading number (`3`, `1.5`, `1/2`), then an optional unit from the unit list, then an optional `of`. A trailing `x2` also sets the quantity. The rest is the title. The parser recognises any unit in the list's learned set plus its `unitSuggestions` and the built-in unit list, longest match first, singular and plural alike (`punnet` and `punnets`). After `punnet` has been used once on a list, `2 punnets strawberries` gives quantity 2, unit `punnets` and title Strawberries. The unit keeps the spelling the person typed. The parser runs only when the list shows Quantity. The preview shows the parsed fields as chips and a tap on a chip removes it and puts the text back into the title. An agent never goes through the parser.
 - Merging duplicates. On a list with `mergeDuplicates`, adding an item whose normalised title (trimmed, lower case, single spaces) equals an open item's, with the same unit or no unit on either, adds the quantities on the open item. A missing quantity counts as 1 when the other item has one. If neither has a quantity, nothing is added and the existing item is returned. Different units stay two rows. Shortcut: two devices adding the same item at once leave two rows, and a quantity added on both ends as the later value. A periodic merge is not built. Revisit if households report it.
-- Units. Free text. The suggestion chips come from `unitSuggestions` and the item sheet also accepts any text. No conversion between units.
+- Units. Free text, no conversion between units. Each list keeps a learned set of units: every unit on its items that are open, checked or cleared within the last 90 days, most used first. Units that differ only in case count as one and keep the most used spelling. `learnedUnits(items)` in `packages/core` derives the set from the document like Recent, with no table. The item sheet shows up to 5 chips: learned units first, then `unitSuggestions`, with no duplicates (case-insensitive). The field also accepts any text.
 - Category. The category of a new item is, in order: the value given, the category of the most recent item with the same normalised title in this list (open, checked or cleared), else empty. A built-in word list is not part of this design. An agent sets the category itself.
 - Suggestions. With the add field focused, Recent lists up to 8 titles from items checked or cleared in the last 90 days, most often first, not already open. A tap adds the item with its last quantity, unit and category. Typing filters by prefix.
 - Checked items. A checked item moves to the Checked group at the bottom, collapsed, with a count. Unchecking returns it to its place. Clear checked marks every checked item deleted and shows an undo for 10 seconds. Cleared items stay 90 days so Recent works, then the compaction job removes them.
@@ -122,11 +122,12 @@ Drafts are in `docs/design/screens/U12/` and use the prefix `rich-`. Each has `-
 | `rich-menu` | List options menu with List settings |
 | `rich-add` | Add row with `3 apples` parsed into Quantity and Category chips |
 | `rich-suggest` | Add row focused with Recent items |
-| `rich-item` | Item sheet for a Groceries item: Title, Quantity, Unit, Category, Note |
-| `rich-item-chores` | Item sheet for a Chores item: Title, Assignee, Due date, Note |
+| `rich-item` | Item sheet for a Groceries item: Title, Quantity, Unit (learned chips), Category, Note, then Delete item as its own row |
+| `rich-item-delete` | Delete item confirm: Delete Oat milk?, Cancel and Delete |
+| `rich-item-chores` | Item sheet for a Chores item: Title, Assignee, Due date, Note, then Delete item |
 | `rich-chores` | Chores list grouped by due date, assignee chip and due line |
 | `rich-settings` | List settings: fields on and off, group by, sort, checked items |
 | `rich-empty`, `rich-error` | Empty and error states of a list |
 | `rich-widget-groceries` | Groceries widget at S, M and L with the same data |
 
-Layout follows `layout.md`: one column, full-width fields with the label above, no two fields side by side. The item sheet is a bottom sheet on a phone with Save full width, and a centred dialog on a tablet with Delete item on the left and Cancel and Save on the right.
+Layout follows `layout.md`: one column, full-width fields with the label above, no two fields side by side. The item sheet is a bottom sheet on a phone with Save full width, and a centred dialog on a tablet with Cancel and Save at the right. Delete item is its own row at the bottom of the sheet, below a gap and a hairline, in the destructive text style with a small trash icon, left-aligned. Tapping it replaces the sheet content with `Delete <title>?`, Cancel and Delete. A confirm never opens over the sheet; it takes its place.
