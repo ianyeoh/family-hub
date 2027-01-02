@@ -54,3 +54,4 @@ ADRs are English, short, and link the issue that raised them.
 | [0027](0027-calendar-credentials-in-ssm.md) | Calendar credentials live in SSM Parameter Store | proposed | 2027-01-01 |
 | [0028](0028-calendar-follows-apple-calendar.md) | Calendar follows Apple Calendar | accepted | 2027-01-02 |
 | [0029](0029-two-roles.md) | Two roles: admin and member | accepted | 2027-01-02 |
+| [0031](0031-mcp-transport-and-edit-path.md) | MCP transport and server-side edit path | proposed | 2027-01-02 |

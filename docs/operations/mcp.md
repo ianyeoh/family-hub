@@ -8,6 +8,10 @@ Every request to these routes passes the Lambda authorizer, which adds one invoc
 
 A path is allowed without a Cognito token only when `PUBLIC_ROUTES` in `packages/core` lists it. Until a route handler adds its entry, the authorizer refuses the path. With `FH_MCP_ORIGIN` empty, the Lambda answers 404.
 
+## CORS preflight
+
+A browser preflight is an `OPTIONS` request. The routes use the `ANY` method, so `OPTIONS` matches them and passes the Lambda authorizer like any other call. A preflight carries no `Authorization` header, so the authorizer refuses it unless the path is in `PUBLIC_ROUTES` for `OPTIONS`. The API has no CORS configuration of its own. Agent clients are not browsers and send no preflight.
+
 ## Latency options
 
 If the authorizer makes the MCP latency target fail, there are two options. Each needs the owner's decision.

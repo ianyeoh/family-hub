@@ -60,9 +60,11 @@ describe('FH-327 MCP and OAuth routes', () => {
       expect(source).toContain('HttpApi')
       expect(source).not.toContain('"/*/*/*"')
     }
-    for (const key of MCP_ROUTE_KEYS) {
+    for (const key of [API_ROUTE_KEY, ...MCP_ROUTE_KEYS]) {
       const path = key.replace('ANY ', '')
-      expect(sources.some((source) => source.includes(`/*/*${path}`))).toBe(true)
+      const matching = sources.filter((source) => source.includes(`"/*/*${path}"`))
+
+      expect(matching, path).toHaveLength(1)
     }
   })
 
