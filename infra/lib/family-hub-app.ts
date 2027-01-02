@@ -61,6 +61,7 @@ export function composeFamilyHubApp(
     config,
     env,
     apiEndpoint: apiStack.httpApi.apiEndpoint,
+    userPool: authStack.userPool,
     userPoolClient: authStack.webClient,
     realtimeHttpHost: realtimeStack.eventApi.httpDns,
     realtimeRealtimeHost: realtimeStack.eventApi.realtimeDns,
