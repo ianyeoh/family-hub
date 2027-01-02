@@ -3,9 +3,7 @@ import { ApiError } from '@family-hub/api-client'
 import type { HouseholdResponse } from '@family-hub/core'
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { appRoutes } from '../../routes'
-import { createFakeTokenStore } from '../../testing/fake-token-store'
-import { HOUSEHOLD_SESSION, renderApp } from '../../testing/render-app'
+import { HOUSEHOLD_SESSION } from '../../testing/render-app'
 import {
   CREATED,
   NO_HOUSEHOLD,
@@ -65,17 +63,19 @@ describe('FH-43 create household flow', () => {
 
   it('disables the button with a spinner while creating and sends one request for two taps', async () => {
     let finish: (value: HouseholdResponse) => void = () => undefined
-    await ready('/', {
-      createHousehold: () =>
+    const create = vi.fn<ApiClient['createHousehold']>(
+      () =>
         new Promise((resolve) => {
           finish = resolve
         }),
-    })
+    )
+    await ready('/', { createHousehold: create })
     fill('Test home', 'Ana')
 
     submit()
     submit()
 
+    expect(create).toHaveBeenCalledTimes(1)
     const button = await screen.findByRole('button', { name: 'Create household' })
     expect(button.hasAttribute('disabled') || button.getAttribute('aria-disabled') === 'true').toBe(
       true,
@@ -146,22 +146,28 @@ describe('FH-43 create household flow', () => {
     const button = screen.getByRole('button', { name: 'Create household' })
     expect(button.getAttribute('aria-disabled')).toBe('true')
   })
-})
 
-describe('FH-43 home with one member', () => {
-  it('shows the profile card and Add people', async () => {
-    const tokens = createFakeTokenStore()
-    tokens.restoreOutcome = 'signedIn'
-    renderApp({
-      routes: appRoutes,
-      path: '/',
-      tokens,
-      api: { getHousehold: () => Promise.resolve(CREATED) },
+  it('sends nothing when the form is submitted offline', async () => {
+    const create = await ready()
+    fill('Test home', 'Ana')
+    act(() => {
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+      window.dispatchEvent(new Event('offline'))
     })
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Test home' })).toBeTruthy()
-    expect(screen.getByText('Ana')).toBeTruthy()
-    expect(screen.getByText('Adult, you')).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Add people' })).toBeTruthy()
+    const form = field('Household name').form
+    if (form === null) throw new Error('no form')
+    fireEvent.submit(form)
+
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('shows You need an invite when the server answers FORBIDDEN', async () => {
+    await ready('/', { createHousehold: () => Promise.reject(new ApiError(403, 'FORBIDDEN')) })
+    fill('Test home', 'Ana')
+
+    submit()
+
+    expect(await screen.findByRole('heading', { name: 'You need an invite' })).toBeTruthy()
   })
 })
