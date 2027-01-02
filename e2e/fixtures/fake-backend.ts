@@ -1,7 +1,19 @@
 import { createFakeHousehold, type CreateOutcome } from './fake-household'
-import type { Page, Request, Route } from '@playwright/test'
-
-export type FakeUser = 'ok' | 'wrong' | 'locked' | 'newPassword'
+import type { Page } from '@playwright/test'
+import {
+  answerChallenge,
+  CLIENT_ID,
+  cognitoError,
+  cognitoJson,
+  type FakeUser,
+  USER_POOL_ID,
+  KEY_PREFIX,
+  parseBody,
+  readParameter,
+  REFRESH_TOKEN,
+  startSignIn,
+  tokenResult,
+} from './fake-cognito'
 
 export type FakeSession = {
   userId: string
@@ -27,8 +39,6 @@ export type FakeBackend = {
   seedSignedIn: () => Promise<void>
 }
 
-export const CLIENT_ID = 'devclientid'
-export const USER_POOL_ID = 'us-east-1_devpool'
 export const HOUSEHOLD_SESSION: FakeSession = {
   userId: 'sub-mia',
   householdId: 'hh_01JA0000000000000000000000',
@@ -38,107 +48,6 @@ export const HOUSEHOLD_SESSION: FakeSession = {
 }
 
 const COGNITO_URL = 'https://cognito-idp.us-east-1.amazonaws.com/'
-const KEY_PREFIX = `CognitoIdentityServiceProvider.${CLIENT_ID}`
-const TOKEN_LIFETIME_SECONDS = 3600
-const REFRESH_TOKEN = 'refresh-mia'
-
-function encode(value: unknown): string {
-  return Buffer.from(JSON.stringify(value)).toString('base64url')
-}
-
-function jwt(payload: Record<string, unknown>): string {
-  return `${encode({ alg: 'none' })}.${encode(payload)}.signature`
-}
-
-function cognitoJson(status: number, body: unknown): Parameters<Route['fulfill']>[0] {
-  return {
-    status,
-    contentType: 'application/x-amz-json-1.1',
-    body: JSON.stringify(body),
-  }
-}
-
-function cognitoError(type: string, message: string): Parameters<Route['fulfill']>[0] {
-  return cognitoJson(400, { __type: type, message })
-}
-
-function tokenResult(username: string, withRefresh: boolean): Parameters<Route['fulfill']>[0] {
-  const issuedAt = Math.floor(Date.now() / 1000)
-  const common = {
-    sub: `sub-${username}`,
-    iss: `https://cognito-idp.us-east-1.amazonaws.com/${USER_POOL_ID}`,
-    iat: issuedAt,
-    exp: issuedAt + TOKEN_LIFETIME_SECONDS,
-  }
-  return cognitoJson(200, {
-    AuthenticationResult: {
-      AccessToken: jwt({
-        ...common,
-        username,
-        client_id: CLIENT_ID,
-        token_use: 'access',
-        origin_jti: `o-${username}`,
-        jti: `a-${String(issuedAt)}-${String(Math.random())}`,
-      }),
-      IdToken: jwt({ ...common, 'cognito:username': username, aud: CLIENT_ID, token_use: 'id' }),
-      ...(withRefresh ? { RefreshToken: REFRESH_TOKEN } : {}),
-      ExpiresIn: TOKEN_LIFETIME_SECONDS,
-      TokenType: 'Bearer',
-    },
-  })
-}
-
-function readParameter(body: Record<string, unknown>, field: string): string {
-  const source = body['AuthParameters'] ?? body['ChallengeResponses']
-  if (typeof source !== 'object' || source === null) return ''
-  const value: unknown = Reflect.get(source, field)
-  return typeof value === 'string' ? value : ''
-}
-
-function parseBody(request: Request): Record<string, unknown> {
-  const parsed: unknown = JSON.parse(request.postData() ?? '{}')
-  return typeof parsed === 'object' && parsed !== null
-    ? Object.fromEntries(Object.entries(parsed))
-    : {}
-}
-
-function startSignIn(
-  users: Record<string, FakeUser>,
-  username: string,
-): Parameters<Route['fulfill']>[0] {
-  const outcome = users[username.toLowerCase()] ?? 'wrong'
-  if (outcome === 'wrong')
-    return cognitoError('NotAuthorizedException', 'Incorrect username or password.')
-  if (outcome === 'locked')
-    return cognitoError('NotAuthorizedException', 'Password attempts exceeded')
-  return cognitoJson(200, {
-    ChallengeName: 'PASSWORD_VERIFIER',
-    Session: 'session-1',
-    ChallengeParameters: {
-      SALT: 'abcdef',
-      SECRET_BLOCK: Buffer.from('block').toString('base64'),
-      SRP_B: '1234567890abcdef1234567890abcdef1234567890abcdef',
-      USERNAME: username,
-      USER_ID_FOR_SRP: username,
-    },
-  })
-}
-
-function answerChallenge(
-  users: Record<string, FakeUser>,
-  body: Record<string, unknown>,
-): Parameters<Route['fulfill']>[0] {
-  const username = readParameter(body, 'USERNAME')
-  const needsNewPassword =
-    users[username.toLowerCase()] === 'newPassword' &&
-    body['ChallengeName'] !== 'NEW_PASSWORD_REQUIRED'
-  if (!needsNewPassword) return tokenResult(username, true)
-  return cognitoJson(200, {
-    ChallengeName: 'NEW_PASSWORD_REQUIRED',
-    Session: 'session-2',
-    ChallengeParameters: { USERNAME: username, requiredAttributes: '[]', userAttributes: '{}' },
-  })
-}
 
 export async function installFakeBackend(
   page: Page,
@@ -222,3 +131,5 @@ export async function installFakeBackend(
 
   return backend
 }
+
+export { CLIENT_ID, USER_POOL_ID, type FakeUser }
