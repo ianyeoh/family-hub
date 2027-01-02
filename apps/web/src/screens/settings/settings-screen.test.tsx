@@ -10,7 +10,14 @@ import { SettingsScreen } from './settings-screen'
 
 const SESSION = { userId: 'u1', householdId: null, memberId: null, role: null, permissions: [] }
 
-function mount(tokens: FakeTokenStore, cleared: string[] = []): void {
+function mount(
+  tokens: FakeTokenStore,
+  cleared: string[] = [],
+  clear: () => Promise<void> = () => {
+    cleared.push('data')
+    return Promise.resolve()
+  },
+): void {
   const api: ApiClient = { getSession: () => Promise.resolve(SESSION) }
   const router = createMemoryRouter(
     [
@@ -20,14 +27,7 @@ function mount(tokens: FakeTokenStore, cleared: string[] = []): void {
     { initialEntries: ['/settings'] },
   )
   render(
-    <SessionProvider
-      tokens={tokens}
-      api={api}
-      clearLocalData={() => {
-        cleared.push('data')
-        return Promise.resolve()
-      }}
-    >
+    <SessionProvider tokens={tokens} api={api} clearLocalData={clear}>
       <RouterProvider router={router} />
     </SessionProvider>,
   )
@@ -119,5 +119,15 @@ describe('FH-41 settings', () => {
       expect(cleared).toEqual(['data'])
     })
     expect(tokens.calls).toContain('signOut')
+  })
+
+  it('still lands on the signed out page when clearing local data fails', async () => {
+    const tokens = signedInTokens()
+    mount(tokens, [], () => Promise.reject(new Error('blocked')))
+    await screen.findByRole('button', { name: 'Sign out' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+
+    expect(await screen.findByRole('heading', { name: 'You are signed out' })).toBeTruthy()
   })
 })
