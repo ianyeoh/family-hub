@@ -19,6 +19,7 @@ export {
   type InviteId,
 } from './domain/ids'
 export { ROLES, isRole, type Role } from './domain/role'
+export { hexToHsv, hsvToHex } from './domain/colour-math'
 export {
   DEFAULT_MEMBER_COLOUR,
   MEMBER_COLOUR_PATTERN,

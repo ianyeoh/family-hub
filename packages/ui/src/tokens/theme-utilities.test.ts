@@ -16,11 +16,11 @@ describe('FH-139 theme utilities', () => {
   })
 
   it('compiles utilities for design tokens', async () => {
-    const css = await buildUtilities(['bg-accent', 'text-ink-2', 'bg-member-teal-soft'])
+    const css = await buildUtilities(['bg-accent', 'text-ink-2', 'bg-surface-sunk'])
 
     expect(css).toContain('var(--accent)')
     expect(css).toContain('var(--ink-2)')
-    expect(css).toContain('var(--member-teal-soft)')
+    expect(css).toContain('var(--surface-sunk)')
   })
 
   it('keeps transparent and current colour utilities', async () => {

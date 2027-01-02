@@ -75,3 +75,23 @@ export function labDistance(first: string, second: string): number {
   const b = toLinearLab(second)
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 }
+
+export type Hsv = readonly [number, number, number]
+
+export function hexToHsv(hex: string): Hsv {
+  const [red, green, blue] = hexToRgb(hex).map((value) => value / BYTE)
+  const r = red ?? 0
+  const g = green ?? 0
+  const b = blue ?? 0
+  const max = Math.max(r, g, b)
+  const delta = max - Math.min(r, g, b)
+  const [hue] = rgbToHsl(hexToRgb(hex))
+  return [hue, max === 0 ? 0 : delta / max, max]
+}
+
+export function hsvToHex([hue, saturation, value]: Hsv): string {
+  const lightness = value * (1 - saturation / 2)
+  const denominator = Math.min(lightness, 1 - lightness)
+  const hslSaturation = denominator === 0 ? 0 : (value - lightness) / denominator
+  return rgbToHex(hslToRgb([hue, hslSaturation, lightness]))
+}

@@ -1,34 +1,39 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { MEMBER_COLOURS } from '../theme/member-colours'
 import { MemberBadge } from './member-badge'
 
 afterEach(cleanup)
 
-function colourOf(name: string): string {
-  return MEMBER_COLOURS.find((entry) => entry.name === name)?.hex ?? ''
-}
-
-describe('FH-21 member badge', () => {
+describe('member badge', () => {
   it('shows the display name as text and its first letter in the circle', () => {
-    render(<MemberBadge displayName="Robin" colour={colourOf('teal')} />)
+    render(<MemberBadge displayName="Robin" colour="#227b62" />)
 
     expect(screen.getByText('Robin')).toBeTruthy()
     expect(screen.getByTestId('member-badge-initial').textContent).toBe('R')
   })
 
-  it('colours the circle, letter and bar from the member tokens', () => {
-    render(<MemberBadge displayName="Robin" colour={colourOf('teal')} />)
+  it('fills the circle with the member colour', () => {
+    render(<MemberBadge displayName="Robin" colour="#227b62" />)
 
-    const initial = screen.getByTestId('member-badge-initial')
-    const bar = screen.getByTestId('member-badge-bar')
-    expect(initial.style.backgroundColor).toBe('var(--member-teal-soft)')
-    expect(initial.style.color).toBe('var(--member-teal-ink)')
-    expect(bar.style.backgroundColor).toBe('var(--member-teal)')
+    expect(screen.getByTestId('member-badge-initial').style.backgroundColor).toBe(
+      'rgb(34, 123, 98)',
+    )
   })
 
-  it('renders with the neutral tokens when the colour is unknown', () => {
-    render(<MemberBadge displayName="Robin" colour="#123456" />)
+  it('writes the initial in white on a dark colour', () => {
+    render(<MemberBadge displayName="Robin" colour="#2967bd" />)
+
+    expect(screen.getByTestId('member-badge-initial').style.color).toBe('rgb(255, 255, 255)')
+  })
+
+  it('writes the initial in black on a light colour', () => {
+    render(<MemberBadge displayName="Ana" colour="#a18a0c" />)
+
+    expect(screen.getByTestId('member-badge-initial').style.color).toBe('rgb(0, 0, 0)')
+  })
+
+  it('renders with the neutral tokens when the colour is not a hex', () => {
+    render(<MemberBadge displayName="Robin" colour="teal" />)
 
     const initial = screen.getByTestId('member-badge-initial')
     expect(initial.style.backgroundColor).toBe('var(--neutral-chip)')
@@ -36,37 +41,24 @@ describe('FH-21 member badge', () => {
   })
 
   it('shows the first letter of a name that starts with an emoji', () => {
-    render(<MemberBadge displayName="🦊 Fox" colour="#123456" />)
+    render(<MemberBadge displayName="🦊 Fox" colour="#2967bd" />)
 
     expect(screen.getByTestId('member-badge-initial').textContent).toBe('🦊')
   })
 
-  it('draws no shape for a member', () => {
-    const { container } = render(<MemberBadge displayName="Robin" colour={colourOf('teal')} />)
+  it('draws no shape and no bar for a member', () => {
+    const { container } = render(<MemberBadge displayName="Robin" colour="#2967bd" />)
 
     expect(screen.queryByTestId('member-badge-shape')).toBeNull()
+    expect(screen.queryByTestId('member-badge-bar')).toBeNull()
     expect(container.querySelector('[style*="clip-path"]')).toBeNull()
   })
 
-  it('tells two members with the same initial apart by colour and name', () => {
-    render(
-      <>
-        <MemberBadge displayName="Poppy" colour={colourOf('poppy')} />
-        <MemberBadge displayName="Plum" colour={colourOf('plum')} />
-      </>,
-    )
-
-    const [poppy, plum] = screen.getAllByTestId('member-badge-initial')
-    expect(poppy?.textContent).toBe(plum?.textContent)
-    expect(poppy?.style.color).not.toBe(plum?.style.color)
-  })
-
-  it('rounds the initial and the bar with the pill token', () => {
-    render(<MemberBadge displayName="Robin" colour={colourOf('teal')} />)
+  it('rounds the initial with the pill token', () => {
+    render(<MemberBadge displayName="Robin" colour="#2967bd" />)
 
     expect(screen.getByTestId('member-badge-initial').className).toContain(
       'rounded-(--radius-pill)',
     )
-    expect(screen.getByTestId('member-badge-bar').className).toContain('rounded-(--radius-pill)')
   })
 })
