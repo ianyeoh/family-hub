@@ -81,7 +81,7 @@ describe('POST /api/invites', () => {
     expect(identity.users.has('claim.one')).toBe(false)
     const stale = await send(app, 'POST', `/api/invites/${first.token}/accept`, {
       token: 'test-token-sub-claim_one~claim.one',
-      body: { profile: { displayName: 'Sam', colour: '#a83412' } },
+      body: { profile: { displayName: 'Sam', colour: '#b4560a' } },
     })
     expect((await errorOf(stale)).code).toBe('INVITE_USED')
   })

@@ -7,6 +7,26 @@ describe('FH-21 member colours', () => {
     expect(new Set(MEMBER_COLOURS.map(({ hex }) => hex)).size).toBe(8)
   })
 
+  it('lists the approved presets in order', () => {
+    expect(MEMBER_COLOURS).toEqual([
+      { name: 'orange', hex: '#b4560a' },
+      { name: 'ochre', hex: '#b27a00' },
+      { name: 'cobalt', hex: '#2d5d9a' },
+      { name: 'sky', hex: '#2f86c4' },
+      { name: 'purple', hex: '#7b3fb0' },
+      { name: 'slate', hex: '#677a99' },
+      { name: 'violet', hex: '#5838b4' },
+      { name: 'teal', hex: '#227b62' },
+    ])
+  })
+
+  it('no longer offers the pink and the red', () => {
+    const names: string[] = MEMBER_COLOURS.map(({ name }) => name)
+
+    expect(names).not.toContain('plum')
+    expect(names).not.toContain('poppy')
+  })
+
   it('resolves the teal hex to teal', () => {
     const teal = MEMBER_COLOURS.find(({ name }) => name === 'teal')
 

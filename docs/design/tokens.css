@@ -118,10 +118,10 @@
   --grid-line: #e4dbca;
   --now-line: var(--accent);
 
-  --member-poppy: #a83412;
-  --member-poppy-soft: #f1dcd2;
-  --member-poppy-ink: #7c260d;
-  --member-ochre: #a47500;
+  --member-orange: #b4560a;
+  --member-orange-soft: #f4dfcb;
+  --member-orange-ink: #7a3a05;
+  --member-ochre: #b27a00;
   --member-ochre-soft: #f0e6cf;
   --member-ochre-ink: #5d4300;
   --member-cobalt: #2d5d9a;
@@ -130,13 +130,13 @@
   --member-sky: #2f86c4;
   --member-sky-soft: #c6e8f8;
   --member-sky-ink: #164565;
-  --member-plum: #9b3875;
-  --member-plum-soft: #efdde2;
-  --member-plum-ink: #712955;
+  --member-purple: #7b3fb0;
+  --member-purple-soft: #e8dcf3;
+  --member-purple-ink: #55287a;
   --member-slate: #677a99;
   --member-slate-soft: #e0e2e8;
   --member-slate-ink: #333f50;
-  --member-violet: #5b40a9;
+  --member-violet: #5838b4;
   --member-violet-soft: #e0d7f2;
   --member-violet-ink: #4a3489;
   --member-teal: #227b62;
@@ -185,9 +185,9 @@
   --skeleton: #342e27;
   --grid-line: #2d2822;
 
-  --member-poppy: #f27f57;
-  --member-poppy-soft: #59372a;
-  --member-poppy-ink: #fad0c1;
+  --member-orange: #f09048;
+  --member-orange-soft: #59391f;
+  --member-orange-ink: #fbd9bd;
   --member-ochre: #d9a21e;
   --member-ochre-soft: #53411a;
   --member-ochre-ink: #f2deb0;
@@ -197,9 +197,9 @@
   --member-sky: #9bd4f7;
   --member-sky-soft: #294d60;
   --member-sky-ink: #f0f9ff;
-  --member-plum: #d471a9;
-  --member-plum-soft: #513440;
-  --member-plum-ink: #efcadf;
+  --member-purple: #c084f8;
+  --member-purple-soft: #45325a;
+  --member-purple-ink: #ebd9fc;
   --member-slate: #acbecf;
   --member-slate-soft: #4a4b4d;
   --member-slate-ink: #e1e8ee;
@@ -253,9 +253,9 @@
   --skeleton: #342e27;
   --grid-line: #2d2822;
 
-    --member-poppy: #f27f57;
-    --member-poppy-soft: #59372a;
-    --member-poppy-ink: #fad0c1;
+    --member-orange: #f09048;
+    --member-orange-soft: #59391f;
+    --member-orange-ink: #fbd9bd;
     --member-ochre: #d9a21e;
     --member-ochre-soft: #53411a;
     --member-ochre-ink: #f2deb0;
@@ -265,9 +265,9 @@
     --member-sky: #9bd4f7;
     --member-sky-soft: #294d60;
     --member-sky-ink: #f0f9ff;
-    --member-plum: #d471a9;
-    --member-plum-soft: #513440;
-    --member-plum-ink: #efcadf;
+    --member-purple: #c084f8;
+    --member-purple-soft: #45325a;
+    --member-purple-ink: #ebd9fc;
     --member-slate: #acbecf;
     --member-slate-soft: #4a4b4d;
     --member-slate-ink: #e1e8ee;

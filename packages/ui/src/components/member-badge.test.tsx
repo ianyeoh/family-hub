@@ -51,14 +51,14 @@ describe('FH-21 member badge', () => {
   it('tells two members with the same initial apart by colour and name', () => {
     render(
       <>
-        <MemberBadge displayName="Poppy" colour={colourOf('poppy')} />
-        <MemberBadge displayName="Plum" colour={colourOf('plum')} />
+        <MemberBadge displayName="Pat" colour={colourOf('orange')} />
+        <MemberBadge displayName="Paz" colour={colourOf('purple')} />
       </>,
     )
 
-    const [poppy, plum] = screen.getAllByTestId('member-badge-initial')
-    expect(poppy?.textContent).toBe(plum?.textContent)
-    expect(poppy?.style.color).not.toBe(plum?.style.color)
+    const [orange, purple] = screen.getAllByTestId('member-badge-initial')
+    expect(orange?.textContent).toBe(purple?.textContent)
+    expect(orange?.style.color).not.toBe(purple?.style.color)
   })
 
   it('rounds the initial and the bar with the pill token', () => {
