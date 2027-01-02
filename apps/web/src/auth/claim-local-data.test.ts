@@ -1,8 +1,10 @@
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
+import { openDB } from 'idb'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createIndexedDbDocumentStorage } from '../documents/create-indexed-db-document-storage'
 import { fixedClock } from '../testing/document-fixtures'
+import { openFamilyHubDatabase } from '../documents/family-hub-database'
 import { claimLocalData } from './claim-local-data'
 
 const owner = { householdId: 'hh_a', memberId: 'mem_a' }
@@ -50,5 +52,25 @@ describe('FH-48 claim local data', () => {
     await claimLocalData(owner)
 
     expect(await storage.loadDocument('cal')).toBeNull()
+  })
+
+  it('clears a version 1 database once it is upgraded to version 2', async () => {
+    const legacy = await openDB('family-hub', 1, {
+      upgrade: (db) => {
+        db.createObjectStore('documents', { keyPath: 'docId' })
+        db.createObjectStore('pending', { autoIncrement: true }).createIndex('docId', 'docId')
+      },
+    })
+    await legacy.put('documents', { docId: 'cal', snapshot: bytes(1), seq: 1 })
+    await legacy.add('pending', { docId: 'cal', update: bytes(2), createdAt: 'now' })
+    legacy.close()
+
+    await claimLocalData(owner)
+
+    const db = await openFamilyHubDatabase(() => undefined)
+    expect(await db.count('documents')).toBe(0)
+    expect(await db.count('pending')).toBe(0)
+    expect((await db.get('meta', 'owner'))?.owner).toEqual(owner)
+    db.close()
   })
 })
