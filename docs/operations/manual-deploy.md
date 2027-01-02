@@ -18,11 +18,12 @@ Run it after a change to `main` that touches `infra/` or `apps/web/`. Only the r
 AWS_PROFILE=<admin-profile> pnpm cdk:diff
 ```
 
-3. Deploy `FamilyHub-Dev-Budget`, then `FamilyHub-Dev-Web`.
+3. Deploy the stacks in dependency order: Budget, Data, Auth, Realtime, Api, Web. Web reads the Realtime hosts and the user pool id, and Api and Realtime bundle the Lambda code, so `pnpm cdk:diff` and `pnpm cdk:synth` build it first. A direct `cdk deploy` needs `pnpm --filter @family-hub/api build:lambdas` beforehand.
 
 ```
+AWS_PROFILE=<admin-profile> pnpm --filter @family-hub/api build:lambdas
 AWS_PROFILE=<admin-profile> pnpm --filter @family-hub/infra exec cdk deploy FamilyHub-Dev-Budget -c stage=dev
-AWS_PROFILE=<admin-profile> pnpm --filter @family-hub/infra exec cdk deploy FamilyHub-Dev-Web -c stage=dev
+AWS_PROFILE=<admin-profile> pnpm --filter @family-hub/infra exec cdk deploy FamilyHub-Dev-Data FamilyHub-Dev-Auth FamilyHub-Dev-Realtime FamilyHub-Dev-Api FamilyHub-Dev-Web -c stage=dev
 ```
 
 4. Publish the web app.
@@ -55,4 +56,4 @@ aws cloudfront list-distributions --query "DistributionList.Items[].Origins.Item
 curl -sI <WebOrigin>
 ```
 
-Quote the output in the change that triggered the deploy. Add the commands for Cognito, API Gateway, Lambda, SNS and SQS when those stacks exist.
+Quote the output in the change that triggered the deploy. Also fetch `/config.json` and check that `realtimeHttpHost`, `realtimeRealtimeHost` and `cognitoUserPoolId` are not empty, and call `/api/health` (it must return 200). Add the commands for Cognito, API Gateway, Lambda, SNS and SQS when those stacks exist.
