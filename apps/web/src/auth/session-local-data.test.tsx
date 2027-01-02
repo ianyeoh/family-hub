@@ -13,7 +13,11 @@ const SESSION: SessionResponse = {
   permissions: [],
 }
 
-const api: ApiClient = { getSession: () => Promise.resolve(SESSION) }
+const api: ApiClient = {
+  getSession: () => Promise.resolve(SESSION),
+  createHousehold: () => Promise.reject(new Error('createHousehold not faked')),
+  getHousehold: () => Promise.reject(new Error('getHousehold not faked')),
+}
 
 let latest: SessionContextValue | null = null
 
