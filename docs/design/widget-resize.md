@@ -1,0 +1,40 @@
+# Today widgets: drag to size
+
+Drafts: `screens/U6/widget-<type>-resize.png` for schedule, next-up, people, due-today, list, member-day, countdowns, notes, clock and month-calendar. Each strip shows the drag from small to large and marks where the layout changes.
+
+## Resize
+
+- In edit mode every widget has a handle on its bottom right corner. The handle is 44 px square to touch, with the visible dot inside it. Edges that help (right, bottom) also resize.
+- Dragging resizes in whole grid cells (12, 8 or 4 columns, rows of the row unit). A live outline shows the size the widget will take and snaps to the grid. The widget content follows the outline during the drag.
+- There is no size picker.
+- Keyboard: the handle is focusable and named `Resize <widget>`. Arrow keys change the size by one cell (Right and Left columns, Down and Up rows), Escape cancels, Enter confirms. A live region announces `5 columns by 4 rows, medium`.
+
+## Size classes
+
+- Each widget declares a minimum and a maximum in cells and the breakpoints of its layouts, by cells and not by the viewport.
+- One shared size-class helper reads the widget's own container size in cells and returns `S`, `M`, `L` or `XL`. It is a container query on the widget box, so one mechanism serves every widget. A widget supplies only its layouts.
+- Default breakpoints on tablet and desktop: `S` below 5 columns, `M` from 5 columns and below 7 rows, `L` from 5 columns and 7 rows. `XL` is declared only by Schedule (12 columns, 10 rows) and Month calendar declares its own (`L` from 10 columns and 14 rows).
+- The layouts keep one content order. A size change adds or removes parts and never reorders the parts that stay.
+
+## Conflicts and limits
+
+- A resize that would overlap another widget pushes the widgets below it down. Nothing overlaps. Widgets move back up when the space frees, unless moved by hand.
+- The minimum is 2 columns and 3 rows at 4 columns, else 3 columns and 4 rows. The maximum is the grid width and 16 rows. Schedule and Month calendar declare larger minimums.
+- A drag past the minimum or maximum stops at the limit.
+- Phone: one column, the width is fixed. The handle is on the bottom edge and only the height steps `S`, `M` and `L` (4, 6 and 8 rows, 16 for Month calendar). A size menu with the same steps is in the widget menu. S widgets pair in rows of two.
+
+## Acceptance criteria
+
+1. Dragging the handle resizes the widget in whole cells with a live outline that snaps to the grid.
+2. The handle is at least 44 px square and shows a focus ring.
+3. With the handle focused, each arrow key changes the size by one cell and the new size is announced.
+4. The layout switches when the widget crosses a breakpoint, during the drag, with no jump in content order.
+5. The size class depends on the widget's cell size and not on the viewport width.
+6. All widgets use one size-class helper and supply only their layouts.
+7. A resize that would overlap pushes the widgets below down, and no two widgets overlap at any moment.
+8. Dragging below the minimum or above the maximum stops at the limit.
+9. On a phone the width stays full and the height steps `S`, `M`, `L` by drag or by the size menu.
+10. The size is saved and restored per device and per household layout.
+11. Month titles show the month name only and the year only when it is not the current year.
+12. The month name appears once per widget: in the inline label where months scroll, in the header where one month shows.
+13. The selected day reads `Wed 30 Dec`, with no year in the current year.
