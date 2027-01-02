@@ -7,5 +7,8 @@ export interface AppEnv {
     username?: string
     errorCode?: string
     errorCause?: string
+    errorOperation?: string
+    errorDocId?: string
+    errorStack?: string
   }
 }

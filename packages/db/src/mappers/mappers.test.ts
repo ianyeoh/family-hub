@@ -95,10 +95,19 @@ describe('profile mapper', () => {
     expect(JSON.stringify(profile)).not.toContain('secret-hash')
   })
 
-  it('throws when the colour is not in the palette', () => {
+  it('keeps a colour outside the palette so the member still reads', () => {
     const item = {
       ...toProfileItem(buildMember().householdId, buildProfile(), '2026-01-01T00:00:00.000Z'),
       colour: '#000000',
+    }
+
+    expect(mapProfile(item).colour).toBe('#000000')
+  })
+
+  it('still throws when the colour is not text', () => {
+    const item = {
+      ...toProfileItem(buildMember().householdId, buildProfile(), '2026-01-01T00:00:00.000Z'),
+      colour: 5,
     }
 
     expect(() => mapProfile(item)).toThrow(Error)
