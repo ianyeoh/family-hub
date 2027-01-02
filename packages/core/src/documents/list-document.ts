@@ -14,6 +14,7 @@ import {
   type Stamper,
 } from './entry-writer'
 import { readItem } from './item-reader'
+import { readEntries } from './read-entries'
 import { initListLayout } from './list-document-layout'
 
 type Items = Y.Map<Y.Map<unknown>>
@@ -66,18 +67,10 @@ function applyItemChange(items: Items, stamp: Stamper, change: DocumentChange): 
   }
 }
 
-function readable(id: string, entry: Y.Map<unknown>): ListItem[] {
-  try {
-    return [readItem(id, entry)]
-  } catch {
-    return []
-  }
-}
-
 function readItems(items: Items): ListItem[] {
-  return [...items.entries()]
-    .flatMap(([id, entry]) => readable(id, entry))
-    .sort((left, right) => compareText(left.order, right.order) || compareText(left.id, right.id))
+  return readEntries(items, readItem).sort(
+    (left, right) => compareText(left.order, right.order) || compareText(left.id, right.id),
+  )
 }
 
 export function createListOps(doc: Y.Doc, stamp: Stamper): DocumentOps {
