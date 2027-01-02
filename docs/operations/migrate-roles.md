@@ -1,0 +1,32 @@
+# Migrate stored roles
+
+Member items store a role. The roles `adult` and `child` are now `admin` and `member`, and `guest` no longer exists. `tools/migrate-roles.mjs` rewrites the stored values.
+
+## Order
+
+1. Deploy the release that reads both the old and the new values. It treats a stored `adult` as `admin` and a stored `child` as `member`, and writes only the new values.
+2. Run the migration, dry run first.
+3. Deploy the release that reads only the new values. Any other stored value answers 403 `FORBIDDEN` with no permissions.
+
+## Run
+
+1. Sign in to the dev account with the operator profile.
+2. Read the table name and region from the stack outputs of `FamilyHub-Dev-Data` and the stage config.
+3. Dry run from the repository root:
+
+```sh
+FH_TABLE_NAME=<table> FH_REGION=<region> node tools/migrate-roles.mjs
+```
+
+4. Check the counts, then apply:
+
+```sh
+FH_TABLE_NAME=<table> FH_REGION=<region> node tools/migrate-roles.mjs --apply
+```
+
+## Rules
+
+- The dry run prints the number of `adult -> admin` and `child -> member` rewrites and writes nothing.
+- The run stops with exit code 1 and writes nothing when a `guest` row or another unknown role exists, or when a household would have no active admin. The output names the household and member ids.
+- Each write is conditional on the stored value, so a second run finds nothing to change.
+- Set `FH_DYNAMODB_ENDPOINT` to run against DynamoDB Local.
