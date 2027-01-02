@@ -1,16 +1,24 @@
-const DATABASE_NAME = 'family-hub'
+import { AppError } from '@family-hub/core'
+import { DATABASE_NAME } from '../documents/family-hub-database'
+
+const BLOCKED_DELETE_TIMEOUT_MS = 5000
 
 function deleteDatabase(name: string): Promise<void> {
   return new Promise((resolve, reject) => {
+    let timer: ReturnType<typeof setTimeout> | undefined
     const request = indexedDB.deleteDatabase(name)
     request.onsuccess = (): void => {
+      clearTimeout(timer)
       resolve()
     }
     request.onerror = (): void => {
-      reject(request.error ?? new Error('Could not delete the local database'))
+      clearTimeout(timer)
+      reject(request.error ?? new AppError('INTERNAL'))
     }
     request.onblocked = (): void => {
-      resolve()
+      timer ??= setTimeout(() => {
+        reject(new AppError('INTERNAL'))
+      }, BLOCKED_DELETE_TIMEOUT_MS)
     }
   })
 }

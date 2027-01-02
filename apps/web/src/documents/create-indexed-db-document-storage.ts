@@ -1,37 +1,13 @@
 import type { Clock } from '@family-hub/core'
-import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { DocumentStorage, PendingUpdate, StoredDocument } from './document-storage'
-
-interface PendingRecord {
-  docId: string
-  update: Uint8Array
-  createdAt: string
-}
-
-interface FamilyHubSchema extends DBSchema {
-  documents: { key: string; value: { docId: string; snapshot: Uint8Array; seq: number } }
-  pending: {
-    key: number
-    value: PendingRecord
-    indexes: { docId: string }
-  }
-}
-
-const DATABASE_NAME = 'family-hub'
-const DATABASE_VERSION = 1
-
-function openDatabase(): Promise<IDBPDatabase<FamilyHubSchema>> {
-  return openDB<FamilyHubSchema>(DATABASE_NAME, DATABASE_VERSION, {
-    upgrade: (db) => {
-      db.createObjectStore('documents', { keyPath: 'docId' })
-      db.createObjectStore('pending', { autoIncrement: true }).createIndex('docId', 'docId')
-    },
-  })
-}
+import { openFamilyHubDatabase, type FamilyHubDatabase } from './family-hub-database'
 
 export function createIndexedDbDocumentStorage(options: { clock: Clock }): DocumentStorage {
-  let opened: Promise<IDBPDatabase<FamilyHubSchema>> | null = null
-  const database = (): Promise<IDBPDatabase<FamilyHubSchema>> => (opened ??= openDatabase())
+  let opened: Promise<FamilyHubDatabase> | null = null
+  const database = (): Promise<FamilyHubDatabase> =>
+    (opened ??= openFamilyHubDatabase(() => {
+      opened = null
+    }))
 
   return {
     loadDocument: async (docId): Promise<StoredDocument | null> => {

@@ -3,6 +3,7 @@ import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { fixedClock } from '../testing/document-fixtures'
 import type { DocumentStorage } from './document-storage'
+import { clearLocalData } from '../auth/clear-local-data'
 import { createIndexedDbDocumentStorage } from './create-indexed-db-document-storage'
 
 const bytes = (...values: number[]): Uint8Array => new Uint8Array(values)
@@ -118,7 +119,7 @@ describe('createIndexedDbDocumentStorage', () => {
     expect(await db.listPending('lst_a')).toHaveLength(1)
   })
 
-  it('creates only the documents and pending stores', async () => {
+  it('creates only the documents, meta and pending stores', async () => {
     const db = storage()
     await db.loadDocument('cal')
 
@@ -129,7 +130,16 @@ describe('createIndexedDbDocumentStorage', () => {
       }
     })
 
-    expect([...opened.objectStoreNames].sort()).toEqual(['documents', 'pending'])
+    expect([...opened.objectStoreNames].sort()).toEqual(['documents', 'meta', 'pending'])
     opened.close()
+  })
+
+  it('loads nothing after the local data is cleared while the store is open', async () => {
+    const db = storage()
+    await db.commitRemote({ docId: 'cal', state: bytes(1), seq: 1 })
+
+    await clearLocalData()
+
+    expect(await db.loadDocument('cal')).toBeNull()
   })
 })

@@ -66,26 +66,30 @@ export function createDocumentStore(options: CreateDocumentStoreOptions): Docume
     for (const listener of listeners) listener()
   }
 
+  const reload = async (): Promise<void> => {
+    const stored = await storage.loadDocument(docId)
+    const opened = openDocument(stored?.state)
+    const pending = await storage.listPending(docId)
+    for (const entry of pending) opened.applyRemoteUpdate(entry.update)
+    doc = opened
+    lastSeq = stored?.seq ?? 0
+    pendingCount = pending.length
+    publish(opened)
+  }
+
+  const reloadThenThrow = async (error: unknown): Promise<never> => {
+    await reload().catch(() => undefined)
+    throw error
+  }
+
   return {
-    open: async (): Promise<void> => {
-      const stored = await storage.loadDocument(docId)
-      const opened = openDocument(stored?.state)
-      const pending = await storage.listPending(docId)
-      for (const entry of pending) opened.applyRemoteUpdate(entry.update)
-      doc = opened
-      lastSeq = stored?.seq ?? 0
-      pendingCount = pending.length
-      publish(opened)
-    },
+    open: reload,
     edit: async (change): Promise<EditResult> => {
       const current = requireDocument()
       const update = current.applyLocalChange(change)
-      const key = await storage.commitLocalChange({
-        docId,
-        state: current.encodeState(),
-        seq: lastSeq,
-        update,
-      })
+      const key = await storage
+        .commitLocalChange({ docId, state: current.encodeState(), seq: lastSeq, update })
+        .catch(reloadThenThrow)
       pendingCount += 1
       publish(current)
       return { update, key }
@@ -94,7 +98,9 @@ export function createDocumentStore(options: CreateDocumentStoreOptions): Docume
       const current = requireDocument()
       current.applyRemoteUpdate(update)
       const nextSeq = Math.max(lastSeq, seq)
-      await storage.commitRemote({ docId, state: current.encodeState(), seq: nextSeq })
+      await storage
+        .commitRemote({ docId, state: current.encodeState(), seq: nextSeq })
+        .catch(reloadThenThrow)
       lastSeq = nextSeq
       publish(current)
     },

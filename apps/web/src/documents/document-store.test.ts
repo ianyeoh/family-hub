@@ -118,6 +118,25 @@ describe('createDocumentStore', () => {
     expect((await open()).getSnapshot().lastSeq).toBe(5)
   })
 
+  it('counts one pending update after one edit', async () => {
+    const store = await setup().open()
+
+    await store.edit({ kind: 'event.create', event: buildCalendarEvent() })
+
+    expect(store.getSnapshot().pendingCount).toBe(1)
+  })
+
+  it('stores the last remote seq with a local edit', async () => {
+    const { open, storage } = setup()
+    const store = await open()
+    const empty = openCopy('cal', 'cli_empty').encodeState()
+
+    await store.applyRemote({ update: empty, seq: 6 })
+    await store.edit({ kind: 'event.create', event: buildCalendarEvent() })
+
+    expect((await storage.loadDocument('cal'))?.seq).toBe(6)
+  })
+
   it('notifies subscribers until they unsubscribe', async () => {
     const store = await setup().open()
     let calls = 0
