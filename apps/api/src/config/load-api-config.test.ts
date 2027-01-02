@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { loadApiConfig, loadAuthorizerConfig, loadWorkerConfig } from './load-api-config'
+import {
+  loadApiConfig,
+  loadAuthorizerConfig,
+  loadProjectorConfig,
+  loadWorkerConfig,
+} from './load-api-config'
 
 const VALID_ENV = {
   FH_STAGE: 'dev',
@@ -12,6 +17,7 @@ const VALID_ENV = {
   FH_LOG_LEVEL: 'info',
   FH_JOBS_QUEUE_URL: 'https://sqs.us-east-1.amazonaws.com/123456789012/family-hub-dev-jobs',
   FH_REALTIME_HTTP_ENDPOINT: 'abc123.appsync-api.us-east-1.amazonaws.com',
+  FH_CONNECTION_PARAM_PREFIX: '/family-hub/dev/connections',
 }
 
 describe('loadApiConfig', () => {
@@ -27,17 +33,26 @@ describe('loadApiConfig', () => {
       logLevel: 'info',
       jobsQueueUrl: 'https://sqs.us-east-1.amazonaws.com/123456789012/family-hub-dev-jobs',
       realtimeHttpEndpoint: 'abc123.appsync-api.us-east-1.amazonaws.com',
+      connectionParamPrefix: '/family-hub/dev/connections',
     })
   })
 
   it('names every missing variable in one error', () => {
     expect(() => loadApiConfig({ FH_STAGE: 'dev', FH_REGION: '' })).toThrow(
-      /FH_REGION, FH_TABLE_NAME, FH_DOCUMENTS_BUCKET, FH_USER_POOL_ID, FH_USER_POOL_CLIENT_ID, FH_WEB_ORIGIN, FH_LOG_LEVEL, FH_JOBS_QUEUE_URL, FH_REALTIME_HTTP_ENDPOINT/,
+      /FH_REGION, FH_TABLE_NAME, FH_DOCUMENTS_BUCKET, FH_USER_POOL_ID, FH_USER_POOL_CLIENT_ID, FH_WEB_ORIGIN, FH_LOG_LEVEL, FH_JOBS_QUEUE_URL, FH_REALTIME_HTTP_ENDPOINT, FH_CONNECTION_PARAM_PREFIX/,
     )
   })
 
   it('accepts an empty FH_WEB_ORIGIN', () => {
     expect(loadApiConfig({ ...VALID_ENV, FH_WEB_ORIGIN: '' }).webOrigin).toBe('')
+  })
+
+  it('rejects a connection parameter prefix that is not an absolute path', () => {
+    for (const value of ['', 'connections', '/family-hub/dev/connections/']) {
+      expect(() => loadApiConfig({ ...VALID_ENV, FH_CONNECTION_PARAM_PREFIX: value })).toThrow(
+        'FH_CONNECTION_PARAM_PREFIX',
+      )
+    }
   })
 
   it('rejects an empty required variable', () => {
@@ -64,6 +79,7 @@ describe('loadWorkerConfig', () => {
         FH_TABLE_NAME: 'family-hub-dev-main',
         FH_JOBS_QUEUE_URL: 'https://queue',
         FH_REALTIME_HTTP_ENDPOINT: 'events.example.com',
+        FH_DOCUMENTS_BUCKET: 'documents',
         AWS_REGION: 'us-east-1',
       }),
     ).toEqual({
@@ -71,12 +87,35 @@ describe('loadWorkerConfig', () => {
       region: 'us-east-1',
       jobsQueueUrl: 'https://queue',
       realtimeHttpEndpoint: 'events.example.com',
+      documentsBucket: 'documents',
     })
   })
 
   it('names every missing variable in one error', () => {
     expect(() => loadWorkerConfig({})).toThrow(
-      /FH_TABLE_NAME, FH_JOBS_QUEUE_URL, FH_REALTIME_HTTP_ENDPOINT, AWS_REGION/,
+      /FH_TABLE_NAME, FH_JOBS_QUEUE_URL, FH_REALTIME_HTTP_ENDPOINT, FH_DOCUMENTS_BUCKET, AWS_REGION/,
+    )
+  })
+})
+
+describe('loadProjectorConfig', () => {
+  it('reads the table, region and realtime endpoint', () => {
+    expect(
+      loadProjectorConfig({
+        FH_TABLE_NAME: 'family-hub-dev-main',
+        FH_REALTIME_HTTP_ENDPOINT: 'events.example.com',
+        AWS_REGION: 'us-east-1',
+      }),
+    ).toEqual({
+      tableName: 'family-hub-dev-main',
+      region: 'us-east-1',
+      realtimeHttpEndpoint: 'events.example.com',
+    })
+  })
+
+  it('names every missing variable', () => {
+    expect(() => loadProjectorConfig({})).toThrow(
+      /FH_TABLE_NAME, FH_REALTIME_HTTP_ENDPOINT, AWS_REGION/,
     )
   })
 })

@@ -1,7 +1,7 @@
 import { Template } from 'aws-cdk-lib/assertions'
 import { describe, expect, it } from 'vitest'
 import { buildApiStack } from './support/build-api-stack'
-import { resourcesOf, statementsOf } from './support/template-resources'
+import { resourcesOf, roleStatementsOf, statementsOf } from './support/template-resources'
 
 const build = buildApiStack
 
@@ -23,7 +23,7 @@ describe('FH-37 api stack permissions', () => {
   it('grants no managed policy and no principal other than lambda', () => {
     const roles = resourcesOf(build().template, 'AWS::IAM::Role')
 
-    expect(roles).toHaveLength(3)
+    expect(roles).toHaveLength(7)
     for (const role of roles) {
       expect(role.properties.ManagedPolicyArns).toBeUndefined()
       expect(JSON.stringify(role.properties.AssumeRolePolicyDocument)).not.toContain('"AWS"')
@@ -31,7 +31,9 @@ describe('FH-37 api stack permissions', () => {
   })
 
   it('limits the api role to table, index and documents bucket access', () => {
-    const actions = actionsOf(build().template)
+    const actions = roleStatementsOf(build().template, 'ApiRole').flatMap((statement) =>
+      [statement.Action].flat().map(String),
+    )
 
     expect(actions).toContain('dynamodb:Query')
     expect(actions).not.toContain('dynamodb:Scan')
@@ -50,8 +52,11 @@ describe('FH-37 api stack permissions', () => {
       JSON.stringify(statement.Action).includes('cognito-idp'),
     )
 
-    expect(statements).toHaveLength(1)
-    const [statement] = statements
+    const api = statements.filter((item) => JSON.stringify(item.Action).includes('AdminCreateUser'))
+
+    expect(statements).toHaveLength(2)
+    expect(api).toHaveLength(1)
+    const [statement] = api
     expect(statement?.Effect).toBe('Allow')
     expect([statement?.Action].flat().sort()).toEqual([
       'cognito-idp:AdminCreateUser',

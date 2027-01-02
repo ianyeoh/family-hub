@@ -22,6 +22,7 @@ export interface ApiAlarmsProps {
   httpApiId: string
   queues: IQueue[]
   logGroup: ILogGroup
+  cleanupLogGroup: ILogGroup
 }
 
 const PERIOD = Duration.minutes(5)
@@ -29,6 +30,8 @@ const API_5XX_THRESHOLD = 5
 const COUNT_THRESHOLD = 1
 const ERROR_LOG_PATTERN = '{ $.level = "error" }'
 const ERROR_LOG_METRIC = 'ApiErrorLogs'
+const CLEANUP_FAILED_PATTERN = '{ $.code = "INVITE_CLEANUP" && $.result = "failed" }'
+const CLEANUP_FAILED_METRIC = 'InviteCleanupFailed'
 
 function combine(aggregate: 'SUM' | 'MAX', metrics: IMetric[]): MathExpression {
   const usingMetrics = Object.fromEntries(
@@ -44,7 +47,7 @@ function combine(aggregate: 'SUM' | 'MAX', metrics: IMetric[]): MathExpression {
 export class ApiAlarms extends Construct {
   constructor(scope: Construct, id: string, props: ApiAlarmsProps) {
     super(scope, id)
-    const { stage, topic, functions, httpApiId, queues, logGroup } = props
+    const { stage, topic, functions, httpApiId, queues, logGroup, cleanupLogGroup } = props
     const prefix = `family-hub-${stage}`
     const action = new SnsAction(topic)
 
@@ -104,6 +107,19 @@ export class ApiAlarms extends Construct {
     this.createAlarm('ApiErrorLogs', {
       alarmName: `${prefix}-api-error-logs`,
       metric: errorLogs.metric({ statistic: 'Sum', period: PERIOD }),
+      threshold: COUNT_THRESHOLD,
+      action,
+    })
+    const cleanupFailed = new MetricFilter(this, 'InviteCleanupFailedFilter', {
+      logGroup: cleanupLogGroup,
+      filterPattern: FilterPattern.literal(CLEANUP_FAILED_PATTERN),
+      metricNamespace: `FamilyHub/${stage}`,
+      metricName: CLEANUP_FAILED_METRIC,
+      metricValue: '1',
+    })
+    this.createAlarm('InviteCleanupFailed', {
+      alarmName: `${prefix}-invite-cleanup-failed`,
+      metric: cleanupFailed.metric({ statistic: 'Sum', period: PERIOD }),
       threshold: COUNT_THRESHOLD,
       action,
     })

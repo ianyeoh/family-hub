@@ -54,7 +54,7 @@ describe('FH-37 api stack', () => {
   it('keeps logs 30 days', () => {
     const { template } = build()
 
-    template.resourceCountIs('AWS::Logs::LogGroup', 4)
+    template.resourceCountIs('AWS::Logs::LogGroup', 8)
     for (const group of resourcesOf(template, 'AWS::Logs::LogGroup')) {
       expect(group.properties.RetentionInDays).toBe(30)
     }
@@ -140,14 +140,17 @@ describe('FH-37 api stack', () => {
     })
   })
 
-  it('lets only API Gateway invoke the functions, with a source ARN', () => {
+  it('lets only API Gateway and the cleanup schedule invoke the functions, with a source ARN', () => {
     const permissions = resourcesOf(build().template, 'AWS::Lambda::Permission')
+    const principals = permissions.map((permission) => permission.properties.Principal).sort()
 
-    expect(permissions).toHaveLength(2)
-    for (const permission of permissions) {
-      expect(permission.properties.Principal).toBe('apigateway.amazonaws.com')
-      expect(permission.properties.SourceArn).toBeDefined()
-    }
+    expect(principals).toEqual([
+      'apigateway.amazonaws.com',
+      'apigateway.amazonaws.com',
+      'events.amazonaws.com',
+      'events.amazonaws.com',
+    ])
+    for (const permission of permissions) expect(permission.properties.SourceArn).toBeDefined()
   })
 
   it('creates no function URL and only the jobs queue and its dead-letter queue', () => {

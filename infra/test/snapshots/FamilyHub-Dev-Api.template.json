@@ -213,7 +213,7 @@
           "rules_to_suppress": [
             {
               "id": "AwsSolutions-IAM5",
-              "reason": "Object actions on the documents bucket need the object wildcard. See docs/adr/0021-cdk-nag-suppressions-api.md."
+              "reason": "Object actions on the documents bucket need the object wildcard. Credential parameters sit under the connections prefix. See docs/adr/0021-cdk-nag-suppressions-api.md and docs/adr/0027-calendar-credentials-in-ssm.md."
             }
           ]
         }
@@ -339,6 +339,26 @@
               "Resource": {
                 "Fn::ImportValue": "FamilyHub-Dev-Auth:ExportsOutputFnGetAttUserPool6BA7E5F2Arn686ACC00"
               }
+            },
+            {
+              "Action": [
+                "ssm:GetParameter",
+                "ssm:PutParameter",
+                "ssm:DeleteParameter"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":ssm:us-east-1:072583796945:parameter/family-hub/dev/connections/*"
+                  ]
+                ]
+              }
             }
           ],
           "Version": "2012-10-17"
@@ -355,7 +375,7 @@
           "rules_to_suppress": [
             {
               "id": "AwsSolutions-IAM5",
-              "reason": "Object actions on the documents bucket need the object wildcard. See docs/adr/0021-cdk-nag-suppressions-api.md."
+              "reason": "Object actions on the documents bucket need the object wildcard. Credential parameters sit under the connections prefix. See docs/adr/0021-cdk-nag-suppressions-api.md and docs/adr/0027-calendar-credentials-in-ssm.md."
             }
           ]
         }
@@ -394,7 +414,8 @@
             },
             "FH_REALTIME_HTTP_ENDPOINT": {
               "Fn::ImportValue": "FamilyHub-Dev-Realtime:ExportsOutputFnGetAttEventApiE141E6C0DnsHttp69EA43D9"
-            }
+            },
+            "FH_CONNECTION_PARAM_PREFIX": "/family-hub/dev/connections"
           }
         },
         "FunctionName": "family-hub-dev-api",
@@ -509,6 +530,16 @@
             "Value": "dev"
           }
         ]
+      },
+      "Metadata": {
+        "cdk_nag": {
+          "rules_to_suppress": [
+            {
+              "id": "AwsSolutions-IAM5",
+              "reason": "Daily copies sit under <household>/docs/<document>/daily/, so the object ARN holds wildcards. See docs/adr/0021-cdk-nag-suppressions-api.md."
+            }
+          ]
+        }
       }
     },
     "WorkerRoleDefaultPolicy1750E153": {
@@ -534,7 +565,8 @@
                 "dynamodb:GetItem",
                 "dynamodb:Query",
                 "dynamodb:PutItem",
-                "dynamodb:UpdateItem"
+                "dynamodb:UpdateItem",
+                "dynamodb:BatchWriteItem"
               ],
               "Effect": "Allow",
               "Resource": {
@@ -552,6 +584,24 @@
                       "Fn::ImportValue": "FamilyHub-Dev-Realtime:ExportsOutputFnGetAttEventApiE141E6C0ApiArnC248C47E"
                     },
                     "/channelNamespace/household"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "s3:PutObject",
+                "s3:PutObjectTagging"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputFnGetAttDocumentsBucket9EC9DEB9ArnEA5095A7"
+                    },
+                    "/*/docs/*/daily/*"
                   ]
                 ]
               }
@@ -581,6 +631,16 @@
             "Ref": "WorkerRole8DD27D41"
           }
         ]
+      },
+      "Metadata": {
+        "cdk_nag": {
+          "rules_to_suppress": [
+            {
+              "id": "AwsSolutions-IAM5",
+              "reason": "Daily copies sit under <household>/docs/<document>/daily/, so the object ARN holds wildcards. See docs/adr/0021-cdk-nag-suppressions-api.md."
+            }
+          ]
+        }
       }
     },
     "WorkerFunctionACE6A4B0": {
@@ -600,6 +660,9 @@
             },
             "FH_TABLE_NAME": {
               "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputRefMainTable74195DAB4503BD7E"
+            },
+            "FH_DOCUMENTS_BUCKET": {
+              "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputRefDocumentsBucket9EC9DEB9131399C0"
             },
             "FH_REALTIME_HTTP_ENDPOINT": {
               "Fn::ImportValue": "FamilyHub-Dev-Realtime:ExportsOutputFnGetAttEventApiE141E6C0DnsHttp69EA43D9"
@@ -666,6 +729,1049 @@
         "FunctionResponseTypes": [
           "ReportBatchItemFailures"
         ],
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      }
+    },
+    "DailySnapshotsLogGroup68C28298": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/family-hub-dev-daily-snapshots",
+        "RetentionInDays": 30,
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "DailySnapshotsRoleFB61CEA8": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      }
+    },
+    "DailySnapshotsRoleDefaultPolicy914A57E4": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "DailySnapshotsLogGroup68C28298",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": "dynamodb:Scan",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputFnGetAttMainTable74195DABArnE0EC388B"
+              }
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "JobsQueue86ED6666",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "DailySnapshotsRoleDefaultPolicy914A57E4",
+        "Roles": [
+          {
+            "Ref": "DailySnapshotsRoleFB61CEA8"
+          }
+        ]
+      }
+    },
+    "DailySnapshotsFunctionED4CBCCD": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-072583796945-us-east-1",
+          "S3Key": "f0d80b90e9b84c67e4c41d83216479bed3bee74fb44360885cb3755fc0d57be6.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "FH_TABLE_NAME": {
+              "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputRefMainTable74195DAB4503BD7E"
+            },
+            "FH_JOBS_QUEUE_URL": {
+              "Ref": "JobsQueue86ED6666"
+            }
+          }
+        },
+        "FunctionName": "family-hub-dev-daily-snapshots",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "DailySnapshotsLogGroup68C28298"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "DailySnapshotsRoleFB61CEA8",
+            "Arn"
+          ]
+        },
+        "Runtime": "nodejs26.x",
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ],
+        "Timeout": 60
+      },
+      "DependsOn": [
+        "DailySnapshotsRoleDefaultPolicy914A57E4",
+        "DailySnapshotsRoleFB61CEA8"
+      ]
+    },
+    "DailySnapshotsSchedule2C7AC3F1": {
+      "Type": "AWS::Events::Rule",
+      "Properties": {
+        "Name": "family-hub-dev-daily-snapshots",
+        "ScheduleExpression": "rate(1 day)",
+        "State": "ENABLED",
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ],
+        "Targets": [
+          {
+            "Arn": {
+              "Fn::GetAtt": [
+                "DailySnapshotsFunctionED4CBCCD",
+                "Arn"
+              ]
+            },
+            "Id": "Target0"
+          }
+        ]
+      }
+    },
+    "DailySnapshotsScheduleAllowEventRuleFamilyHubDevApiDailySnapshotsFunction46A7924BC68FC6C8": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "DailySnapshotsFunctionED4CBCCD",
+            "Arn"
+          ]
+        },
+        "Principal": "events.amazonaws.com",
+        "SourceArn": {
+          "Fn::GetAtt": [
+            "DailySnapshotsSchedule2C7AC3F1",
+            "Arn"
+          ]
+        }
+      }
+    },
+    "CleanupLogGroupC64EFC81": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/family-hub-dev-cleanup-invite-users",
+        "RetentionInDays": 30,
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "CleanupRole9B76E1E6": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      }
+    },
+    "CleanupRoleDefaultPolicyF2E6A473": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "CleanupLogGroupC64EFC81",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:UpdateItem"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputFnGetAttMainTable74195DABArnE0EC388B"
+              }
+            },
+            {
+              "Action": "dynamodb:Query",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputFnGetAttMainTable74195DABArnE0EC388B"
+                    },
+                    "/index/gsi2"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "cognito-idp:AdminGetUser",
+                "cognito-idp:AdminDeleteUser"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "FamilyHub-Dev-Auth:ExportsOutputFnGetAttUserPool6BA7E5F2Arn686ACC00"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "CleanupRoleDefaultPolicyF2E6A473",
+        "Roles": [
+          {
+            "Ref": "CleanupRole9B76E1E6"
+          }
+        ]
+      }
+    },
+    "CleanupFunction1604930F": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-072583796945-us-east-1",
+          "S3Key": "f0d80b90e9b84c67e4c41d83216479bed3bee74fb44360885cb3755fc0d57be6.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "FH_TABLE_NAME": {
+              "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputRefMainTable74195DAB4503BD7E"
+            },
+            "FH_USER_POOL_ID": {
+              "Fn::ImportValue": "FamilyHub-Dev-Auth:ExportsOutputRefUserPool6BA7E5F296FD7236"
+            }
+          }
+        },
+        "FunctionName": "family-hub-dev-cleanup-invite-users",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "CleanupLogGroupC64EFC81"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "CleanupRole9B76E1E6",
+            "Arn"
+          ]
+        },
+        "Runtime": "nodejs26.x",
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ],
+        "Timeout": 120
+      },
+      "DependsOn": [
+        "CleanupRoleDefaultPolicyF2E6A473",
+        "CleanupRole9B76E1E6"
+      ]
+    },
+    "CleanupSchedule42CE35AB": {
+      "Type": "AWS::Events::Rule",
+      "Properties": {
+        "Name": "family-hub-dev-cleanup-invite-users-schedule",
+        "ScheduleExpression": "rate(15 minutes)",
+        "State": "ENABLED",
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ],
+        "Targets": [
+          {
+            "Arn": {
+              "Fn::GetAtt": [
+                "CleanupFunction1604930F",
+                "Arn"
+              ]
+            },
+            "Id": "Target0"
+          }
+        ]
+      }
+    },
+    "CleanupScheduleAllowEventRuleFamilyHubDevApiCleanupFunction54A1A7E1351B1519": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "CleanupFunction1604930F",
+            "Arn"
+          ]
+        },
+        "Principal": "events.amazonaws.com",
+        "SourceArn": {
+          "Fn::GetAtt": [
+            "CleanupSchedule42CE35AB",
+            "Arn"
+          ]
+        }
+      }
+    },
+    "ProjectorLogGroupCF847933": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/family-hub-dev-projector",
+        "RetentionInDays": 30,
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "ProjectorRole475228AB": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      },
+      "Metadata": {
+        "cdk_nag": {
+          "rules_to_suppress": [
+            {
+              "id": "AwsSolutions-IAM5[Resource::*]",
+              "reason": "dynamodb:ListStreams takes no resource. Lambda stream polling needs it. See docs/adr/0026-cdk-nag-suppression-projector-stream.md."
+            }
+          ]
+        }
+      }
+    },
+    "ProjectorRoleDefaultPolicy77E47145": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:Query",
+                "dynamodb:PutItem",
+                "dynamodb:UpdateItem"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputFnGetAttMainTable74195DABArnE0EC388B"
+              }
+            },
+            {
+              "Action": "appsync:EventPublish",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::ImportValue": "FamilyHub-Dev-Realtime:ExportsOutputFnGetAttEventApiE141E6C0ApiArnC248C47E"
+                    },
+                    "/channelNamespace/household"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "ProjectorLogGroupCF847933",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "sqs:SendMessage",
+                "sqs:GetQueueAttributes",
+                "sqs:GetQueueUrl"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "JobsDeadLetterQueueE6E1CCE2",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": "dynamodb:ListStreams",
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": [
+                "dynamodb:DescribeStream",
+                "dynamodb:GetRecords",
+                "dynamodb:GetShardIterator"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputFnGetAttMainTable74195DABStreamArn036B5B89"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "ProjectorRoleDefaultPolicy77E47145",
+        "Roles": [
+          {
+            "Ref": "ProjectorRole475228AB"
+          }
+        ]
+      },
+      "Metadata": {
+        "cdk_nag": {
+          "rules_to_suppress": [
+            {
+              "id": "AwsSolutions-IAM5[Resource::*]",
+              "reason": "dynamodb:ListStreams takes no resource. Lambda stream polling needs it. See docs/adr/0026-cdk-nag-suppression-projector-stream.md."
+            }
+          ]
+        }
+      }
+    },
+    "ProjectorFunction45192B80": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-072583796945-us-east-1",
+          "S3Key": "f0d80b90e9b84c67e4c41d83216479bed3bee74fb44360885cb3755fc0d57be6.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "FH_TABLE_NAME": {
+              "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputRefMainTable74195DAB4503BD7E"
+            },
+            "FH_REALTIME_HTTP_ENDPOINT": {
+              "Fn::ImportValue": "FamilyHub-Dev-Realtime:ExportsOutputFnGetAttEventApiE141E6C0DnsHttp69EA43D9"
+            }
+          }
+        },
+        "FunctionName": "family-hub-dev-projector",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "ProjectorLogGroupCF847933"
+          }
+        },
+        "MemorySize": 1769,
+        "Role": {
+          "Fn::GetAtt": [
+            "ProjectorRole475228AB",
+            "Arn"
+          ]
+        },
+        "Runtime": "nodejs26.x",
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ],
+        "Timeout": 60
+      },
+      "DependsOn": [
+        "ProjectorRoleDefaultPolicy77E47145",
+        "ProjectorRole475228AB"
+      ]
+    },
+    "ProjectorFunctionDynamoDBEventSourceFamilyHubDevDataMainTable4F99AA001C973ED3": {
+      "Type": "AWS::Lambda::EventSourceMapping",
+      "Properties": {
+        "BatchSize": 1,
+        "DestinationConfig": {
+          "OnFailure": {
+            "Destination": {
+              "Fn::GetAtt": [
+                "JobsDeadLetterQueueE6E1CCE2",
+                "Arn"
+              ]
+            }
+          }
+        },
+        "EventSourceArn": {
+          "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputFnGetAttMainTable74195DABStreamArn036B5B89"
+        },
+        "FilterCriteria": {
+          "Filters": [
+            {
+              "Pattern": "{\"eventName\":[\"INSERT\"],\"dynamodb\":{\"Keys\":{\"sk\":{\"S\":[{\"prefix\":\"UPD#\"}]}}}}"
+            }
+          ]
+        },
+        "FunctionName": {
+          "Ref": "ProjectorFunction45192B80"
+        },
+        "MaximumRecordAgeInSeconds": 3600,
+        "MaximumRetryAttempts": 3,
+        "StartingPosition": "LATEST",
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      }
+    },
+    "AuditLogGroup6D13791A": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/family-hub-dev-audit",
+        "RetentionInDays": 30,
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "AuditRole88E97C2A": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      },
+      "Metadata": {
+        "cdk_nag": {
+          "rules_to_suppress": [
+            {
+              "id": "AwsSolutions-IAM5[Resource::*]",
+              "reason": "dynamodb:ListStreams takes no resource. Lambda stream polling needs it. See docs/adr/0026-cdk-nag-suppression-projector-stream.md."
+            }
+          ]
+        }
+      }
+    },
+    "AuditRoleDefaultPolicyAFD8B297": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:Query",
+                "dynamodb:PutItem"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputFnGetAttMainTable74195DABArnE0EC388B"
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "AuditLogGroup6D13791A",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": "dynamodb:ListStreams",
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": [
+                "dynamodb:DescribeStream",
+                "dynamodb:GetRecords",
+                "dynamodb:GetShardIterator"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputFnGetAttMainTable74195DABStreamArn036B5B89"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "AuditRoleDefaultPolicyAFD8B297",
+        "Roles": [
+          {
+            "Ref": "AuditRole88E97C2A"
+          }
+        ]
+      },
+      "Metadata": {
+        "cdk_nag": {
+          "rules_to_suppress": [
+            {
+              "id": "AwsSolutions-IAM5[Resource::*]",
+              "reason": "dynamodb:ListStreams takes no resource. Lambda stream polling needs it. See docs/adr/0026-cdk-nag-suppression-projector-stream.md."
+            }
+          ]
+        }
+      }
+    },
+    "AuditFunctionE377F5C8": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-072583796945-us-east-1",
+          "S3Key": "f0d80b90e9b84c67e4c41d83216479bed3bee74fb44360885cb3755fc0d57be6.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "FH_TABLE_NAME": {
+              "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputRefMainTable74195DAB4503BD7E"
+            }
+          }
+        },
+        "FunctionName": "family-hub-dev-audit",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "AuditLogGroup6D13791A"
+          }
+        },
+        "MemorySize": 512,
+        "Role": {
+          "Fn::GetAtt": [
+            "AuditRole88E97C2A",
+            "Arn"
+          ]
+        },
+        "Runtime": "nodejs26.x",
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ],
+        "Timeout": 60
+      },
+      "DependsOn": [
+        "AuditRoleDefaultPolicyAFD8B297",
+        "AuditRole88E97C2A"
+      ]
+    },
+    "AuditFunctionDynamoDBEventSourceFamilyHubDevDataMainTable4F99AA00D634D051": {
+      "Type": "AWS::Lambda::EventSourceMapping",
+      "Properties": {
+        "BatchSize": 10,
+        "BisectBatchOnFunctionError": true,
+        "EventSourceArn": {
+          "Fn::ImportValue": "FamilyHub-Dev-Data:ExportsOutputFnGetAttMainTable74195DABStreamArn036B5B89"
+        },
+        "FilterCriteria": {
+          "Filters": [
+            {
+              "Pattern": "{\"eventName\":[\"INSERT\"],\"dynamodb\":{\"Keys\":{\"sk\":{\"S\":[{\"prefix\":\"UPD#\"}]}}}}"
+            }
+          ]
+        },
+        "FunctionName": {
+          "Ref": "AuditFunctionE377F5C8"
+        },
+        "MaximumRetryAttempts": 3,
+        "StartingPosition": "LATEST",
         "Tags": [
           {
             "Key": "managed-by",
@@ -1167,7 +2273,7 @@
         "EvaluationPeriods": 1,
         "Metrics": [
           {
-            "Expression": "SUM([m0,m1])",
+            "Expression": "SUM([m0,m1,m2])",
             "Id": "expr_1",
             "ReturnData": true
           },
@@ -1200,6 +2306,26 @@
                     "Name": "FunctionName",
                     "Value": {
                       "Ref": "AuthorizerFunctionB4DBAA43"
+                    }
+                  }
+                ],
+                "MetricName": "Errors",
+                "Namespace": "AWS/Lambda"
+              },
+              "Period": 300,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "m2",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "FunctionName",
+                    "Value": {
+                      "Ref": "CleanupFunction1604930F"
                     }
                   }
                 ],
@@ -1251,7 +2377,7 @@
         "EvaluationPeriods": 1,
         "Metrics": [
           {
-            "Expression": "SUM([m0,m1])",
+            "Expression": "SUM([m0,m1,m2])",
             "Id": "expr_1",
             "ReturnData": true
           },
@@ -1284,6 +2410,26 @@
                     "Name": "FunctionName",
                     "Value": {
                       "Ref": "AuthorizerFunctionB4DBAA43"
+                    }
+                  }
+                ],
+                "MetricName": "Throttles",
+                "Namespace": "AWS/Lambda"
+              },
+              "Period": 300,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "m2",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "FunctionName",
+                    "Value": {
+                      "Ref": "CleanupFunction1604930F"
                     }
                   }
                 ],
@@ -1466,6 +2612,63 @@
         "ComparisonOperator": "GreaterThanOrEqualToThreshold",
         "EvaluationPeriods": 1,
         "MetricName": "ApiErrorLogs",
+        "Namespace": "FamilyHub/dev",
+        "Period": 300,
+        "Statistic": "Sum",
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ],
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "AlarmsInviteCleanupFailedFilter3AD7BC45": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "FilterPattern": "{ $.code = \"INVITE_CLEANUP\" && $.result = \"failed\" }",
+        "LogGroupName": {
+          "Ref": "CleanupLogGroupC64EFC81"
+        },
+        "MetricTransformations": [
+          {
+            "MetricName": "InviteCleanupFailed",
+            "MetricNamespace": "FamilyHub/dev",
+            "MetricValue": "1"
+          }
+        ]
+      }
+    },
+    "AlarmsInviteCleanupFailed81DB168A": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9"
+          }
+        ],
+        "AlarmName": "family-hub-dev-invite-cleanup-failed",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "EvaluationPeriods": 1,
+        "MetricName": "InviteCleanupFailed",
         "Namespace": "FamilyHub/dev",
         "Period": 300,
         "Statistic": "Sum",

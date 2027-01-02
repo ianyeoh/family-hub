@@ -17,6 +17,7 @@ export const TEST_CONFIG = {
   logLevel: 'info',
   jobsQueueUrl: 'unused',
   realtimeHttpEndpoint: 'unused',
+  connectionParamPrefix: '/unused',
 } as const
 
 export const CLIENT_ID = 'cli_01HZX3K8M5N7P9Q2R4S6T8V0WA'

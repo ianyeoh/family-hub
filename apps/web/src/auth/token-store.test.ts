@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AuthFailure } from './auth-failure'
-import { created, harness, PASSWORD, persistedText } from '../testing/token-store-harness'
+import {
+  created,
+  harness,
+  PASSWORD,
+  persistedText,
+  restoreThroughRetries,
+} from '../testing/token-store-harness'
 
 describe('FH-41 token store', () => {
   beforeEach(() => {
@@ -130,7 +136,7 @@ describe('FH-41 token store', () => {
     const reloaded = harness({ mia: 'ok' })
     reloaded.fake.setRefresh('offline')
 
-    const outcome = await reloaded.store.restore()
+    const outcome = await restoreThroughRetries(reloaded.store)
 
     expect(outcome).toBe('unavailable')
     expect(persistedText()).toContain('refresh-mia')
@@ -142,7 +148,7 @@ describe('FH-41 token store', () => {
     const reloaded = harness({ mia: 'ok' })
     reloaded.fake.setRefresh('unavailable')
 
-    const outcome = await reloaded.store.restore()
+    const outcome = await restoreThroughRetries(reloaded.store)
 
     expect(outcome).toBe('unavailable')
     expect(persistedText()).toContain('refresh-mia')

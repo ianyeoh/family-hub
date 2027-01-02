@@ -1,5 +1,6 @@
-import { Duration } from 'aws-cdk-lib'
+import { Duration, Validations } from 'aws-cdk-lib'
 import type { ITable } from 'aws-cdk-lib/aws-dynamodb'
+import type { IBucket } from 'aws-cdk-lib/aws-s3'
 import { PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam'
 import { Architecture, Code, Function as LambdaFunction, Runtime } from 'aws-cdk-lib/aws-lambda'
 import { SqsEventSource } from 'aws-cdk-lib/aws-lambda-event-sources'
@@ -13,7 +14,9 @@ const WORKER_TABLE_ACTIONS = [
   'dynamodb:Query',
   'dynamodb:PutItem',
   'dynamodb:UpdateItem',
+  'dynamodb:BatchWriteItem',
 ]
+const DAILY_COPY_ACTIONS = ['s3:PutObject', 's3:PutObjectTagging']
 const WORKER_MEMORY_MB = 1769
 const WORKER_TIMEOUT_SECONDS = 60
 const JOBS_VISIBILITY_TIMEOUT_SECONDS = 360
@@ -29,6 +32,7 @@ export interface WorkerFunctionOptions {
   stage: StageName
   table: ITable
   jobsQueue: Queue
+  documentsBucket: IBucket
   realtimeHttpHost: string
   realtimeApiArn: string
   codePath: string
@@ -55,7 +59,8 @@ export function createWorkerFunction(
   scope: Construct,
   options: WorkerFunctionOptions,
 ): LambdaFunction {
-  const { stage, table, jobsQueue, realtimeHttpHost, realtimeApiArn, codePath } = options
+  const { stage, table, jobsQueue, documentsBucket, realtimeHttpHost, realtimeApiArn, codePath } =
+    options
   const name = `family-hub-${stage}-worker`
   const logGroup = new LogGroup(scope, 'WorkerLogGroup', {
     logGroupName: `/aws/lambda/${name}`,
@@ -74,6 +79,17 @@ export function createWorkerFunction(
       resources: [`${realtimeApiArn}/channelNamespace/household`],
     }),
   )
+  role.addToPolicy(
+    new PolicyStatement({
+      actions: DAILY_COPY_ACTIONS,
+      resources: [documentsBucket.arnForObjects('*/docs/*/daily/*')],
+    }),
+  )
+  Validations.of(role).acknowledge({
+    id: 'AwsSolutions-IAM5',
+    reason:
+      'Daily copies sit under <household>/docs/<document>/daily/, so the object ARN holds wildcards. See docs/adr/0021-cdk-nag-suppressions-api.md.',
+  })
   const worker = new LambdaFunction(scope, 'WorkerFunction', {
     functionName: name,
     runtime: Runtime.NODEJS_26_X,
@@ -87,6 +103,7 @@ export function createWorkerFunction(
     environment: {
       FH_JOBS_QUEUE_URL: jobsQueue.queueUrl,
       FH_TABLE_NAME: table.tableName,
+      FH_DOCUMENTS_BUCKET: documentsBucket.bucketName,
       FH_REALTIME_HTTP_ENDPOINT: realtimeHttpHost,
     },
   })

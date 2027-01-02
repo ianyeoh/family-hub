@@ -75,6 +75,7 @@ export { PUBLIC_ROUTES, isPublicRoute, type PublicRoute } from './api/public-rou
 export { isEventId, isListItemId, toEventId, toListItemId } from './domain/event-id'
 export type { EventId, ListItemId } from './domain/event-id'
 export { isConnectionId, toConnectionId, type ConnectionId } from './domain/connection-id'
+export type { ConnectionProvider } from './domain/connection-provider'
 export type { LocalDate } from './domain/local-date'
 export type {
   AllDayEvent,
@@ -137,6 +138,7 @@ export {
 } from './documents/document-rules'
 export {
   CATCH_UP_PAGE_MAX_BYTES,
+  STATE_RESPONSE_MAX_BYTES,
   DOCUMENT_UPDATES_PER_MINUTE,
   MAX_TRANSACTION_ITEMS,
   MAX_UPDATE_BYTES,
@@ -146,5 +148,17 @@ export {
   UPDATE_TTL_AFTER_COMPACTION_SECONDS,
 } from './config/compaction'
 export { JobMessageSchema, type JobMessage } from './jobs/job-message'
+export {
+  checkDocumentInvariants,
+  type CheckDocumentInvariantsResult,
+  type InvariantViolation,
+} from './documents/check-document-invariants'
+export {
+  describeDocumentChanges,
+  type AuditValue,
+  type FieldChange,
+} from './documents/describe-document-changes'
+export { planInvariantRepairs } from './documents/plan-invariant-repairs'
 export { SCHEMA_VERSION } from './documents/schema-version'
 export { CALENDAR_DOC_ID } from './documents/document-kind'
+export { buildLiveRanges, knownClocks } from './documents/live-ranges'

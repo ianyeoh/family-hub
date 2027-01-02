@@ -1,7 +1,9 @@
 import {
   createIdGenerator,
+  toConnectionId,
   toHouseholdId,
   toMemberId,
+  type ConnectionId,
   type HouseholdId,
   type MemberId,
 } from '@family-hub/core'
@@ -22,4 +24,8 @@ export function newUserId(): string {
 
 export function newListId(): string {
   return generator.newId('lst')
+}
+
+export function newConnectionId(): ConnectionId {
+  return toConnectionId(generator.newId('con'))
 }

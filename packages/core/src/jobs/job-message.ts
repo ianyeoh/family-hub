@@ -9,6 +9,7 @@ export const JobMessageSchema = z.discriminatedUnion('type', [
     type: z.literal('doc.compact'),
     householdId: HouseholdIdSchema,
     docId: DocIdSchema,
+    force: z.boolean().optional(),
   }),
 ])
 

@@ -88,8 +88,12 @@ describe('FH-52 jobs queue and worker', () => {
       'sqs:ChangeMessageVisibility',
       'sqs:DeleteMessage',
       'sqs:GetQueueAttributes',
+      'sqs:GetQueueAttributes',
+      'sqs:GetQueueUrl',
       'sqs:GetQueueUrl',
       'sqs:ReceiveMessage',
+      'sqs:SendMessage',
+      'sqs:SendMessage',
       'sqs:SendMessage',
     ])
   })

@@ -1,27 +1,13 @@
-import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb'
-import { UpdateCommand } from '@aws-sdk/lib-dynamodb'
 import { AppError, type Invite } from '@family-hub/core'
 import type { DbContext } from '../client/db-context'
 import { cleanupInviteIndexKey, FOUND_CLEANUP_SCOPE } from '../keys/cleanup-invite-index-key'
 import { foundInviteClaimantIndexKey } from '../keys/found-invite-key'
 import { inviteItemKey } from './invite-item'
+import { updateIfMatching } from './update-if-matching'
 
 export interface ClaimInput {
   username: string
   now: string
-}
-
-async function updateIfMatching(
-  ctx: DbContext,
-  input: ConstructorParameters<typeof UpdateCommand>[0],
-): Promise<boolean> {
-  return ctx.client
-    .send(new UpdateCommand(input))
-    .then(() => true)
-    .catch((error: unknown) => {
-      if (error instanceof ConditionalCheckFailedException) return false
-      throw error
-    })
 }
 
 export async function claimInvite(

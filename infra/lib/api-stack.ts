@@ -23,7 +23,11 @@ import { ApiAlarms } from './api-alarms'
 import { createAlarmTopic } from './alarm-topic'
 import { createApiFunction } from './api-function'
 import { createAuthorizerFunction } from './authorizer-function'
+import { createCleanupFunction } from './cleanup-function'
+import { createDailySnapshotsFunction } from './daily-snapshots-function'
 import { createLogGroup } from './lambda-support'
+import { createAuditFunction } from './audit-function'
+import { createProjectorFunction } from './projector-function'
 import { createJobsQueues, createWorkerFunction } from './worker-function'
 
 export const DEFAULT_LAMBDA_DIST_PATH = path.join(import.meta.dirname, '../../apps/api/dist')
@@ -78,10 +82,32 @@ export class ApiStack extends Stack {
       stage,
       table,
       jobsQueue,
+      documentsBucket,
       realtimeHttpHost,
       realtimeApiArn,
       codePath: path.join(lambdaDistPath, 'worker'),
     })
+    createDailySnapshotsFunction(this, {
+      stage,
+      table,
+      jobsQueue,
+      codePath: path.join(lambdaDistPath, 'daily-snapshots'),
+    })
+    const cleanupFunction = createCleanupFunction(this, {
+      stage,
+      table,
+      userPool,
+      codePath: path.join(lambdaDistPath, 'cleanup-invite-users'),
+    })
+    createProjectorFunction(this, {
+      stage,
+      table,
+      deadLetterQueue,
+      realtimeHttpHost,
+      realtimeApiArn,
+      codePath: path.join(lambdaDistPath, 'projector'),
+    })
+    createAuditFunction(this, { stage, table, codePath: path.join(lambdaDistPath, 'audit') })
     const authorizerFunction = createAuthorizerFunction(this, {
       stage,
       userPool,
@@ -93,10 +119,11 @@ export class ApiStack extends Stack {
     new ApiAlarms(this, 'Alarms', {
       stage,
       topic: createAlarmTopic(this, stage, config.alertEmail),
-      functions: [apiFunction, authorizerFunction],
+      functions: [apiFunction, authorizerFunction, cleanupFunction],
       httpApiId: this.httpApi.apiId,
       queues,
       logGroup: apiFunction.logGroup,
+      cleanupLogGroup: cleanupFunction.logGroup,
     })
 
     new CfnOutput(this, 'ApiEndpoint', { value: this.httpApi.apiEndpoint })

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 const nonEmpty = z.string().min(1)
+const parameterPrefix = z.string().regex(/^\/[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)*$/)
 
 const ApiEnvSchema = z.object({
   FH_STAGE: z.enum(['dev', 'prod']),
@@ -13,11 +14,19 @@ const ApiEnvSchema = z.object({
   FH_LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']),
   FH_JOBS_QUEUE_URL: nonEmpty,
   FH_REALTIME_HTTP_ENDPOINT: nonEmpty,
+  FH_CONNECTION_PARAM_PREFIX: parameterPrefix,
 })
 
 const WorkerEnvSchema = z.object({
   FH_TABLE_NAME: nonEmpty,
   FH_JOBS_QUEUE_URL: nonEmpty,
+  FH_REALTIME_HTTP_ENDPOINT: nonEmpty,
+  FH_DOCUMENTS_BUCKET: nonEmpty,
+  AWS_REGION: nonEmpty,
+})
+
+const ProjectorEnvSchema = z.object({
+  FH_TABLE_NAME: nonEmpty,
   FH_REALTIME_HTTP_ENDPOINT: nonEmpty,
   AWS_REGION: nonEmpty,
 })
@@ -38,12 +47,20 @@ export interface ApiConfig {
   logLevel: 'debug' | 'info' | 'warn' | 'error'
   jobsQueueUrl: string
   realtimeHttpEndpoint: string
+  connectionParamPrefix: string
 }
 
 export interface WorkerConfig {
   tableName: string
   region: string
   jobsQueueUrl: string
+  realtimeHttpEndpoint: string
+  documentsBucket: string
+}
+
+export interface ProjectorConfig {
+  tableName: string
+  region: string
   realtimeHttpEndpoint: string
 }
 
@@ -80,6 +97,7 @@ export function loadApiConfig(env: Env): ApiConfig {
     logLevel: parsed.FH_LOG_LEVEL,
     jobsQueueUrl: parsed.FH_JOBS_QUEUE_URL,
     realtimeHttpEndpoint: parsed.FH_REALTIME_HTTP_ENDPOINT,
+    connectionParamPrefix: parsed.FH_CONNECTION_PARAM_PREFIX,
   }
 }
 
@@ -89,6 +107,16 @@ export function loadWorkerConfig(env: Env): WorkerConfig {
     tableName: parsed.FH_TABLE_NAME,
     region: parsed.AWS_REGION,
     jobsQueueUrl: parsed.FH_JOBS_QUEUE_URL,
+    realtimeHttpEndpoint: parsed.FH_REALTIME_HTTP_ENDPOINT,
+    documentsBucket: parsed.FH_DOCUMENTS_BUCKET,
+  }
+}
+
+export function loadProjectorConfig(env: Env): ProjectorConfig {
+  const parsed = parseEnv(ProjectorEnvSchema, env)
+  return {
+    tableName: parsed.FH_TABLE_NAME,
+    region: parsed.AWS_REGION,
     realtimeHttpEndpoint: parsed.FH_REALTIME_HTTP_ENDPOINT,
   }
 }

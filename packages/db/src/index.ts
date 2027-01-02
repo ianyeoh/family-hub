@@ -21,6 +21,7 @@ export {
 export { findMembershipByUserId, type Membership } from './queries/find-membership-by-user-id'
 export { documentKey } from './keys/document-key'
 export { updateKey } from './keys/update-key'
+export { auditKey } from './keys/audit-key'
 export { listKey } from './keys/list-key'
 export { rateLimitKey } from './keys/rate-limit-key'
 export { originRangeKey } from './keys/origin-range-key'
@@ -43,10 +44,30 @@ export {
 } from './documents/list-document-updates'
 export { listExists } from './documents/list-exists'
 export {
+  copyDailySnapshot,
+  type CopyDailySnapshotDependencies,
+  type DailySnapshotObject,
+  type DailySnapshotTarget,
+} from './documents/copy-daily-snapshot'
+export { listDocumentTargets, type DocumentTarget } from './documents/list-document-targets'
+export {
   compactDocument,
   type CompactDependencies,
   type CompactResult,
 } from './documents/compact-document'
+export {
+  type DocumentProjector,
+  type DocumentProjectorInput,
+  type ProjectionItem,
+  type TransactItem,
+} from './documents/document-projector'
+export { projectorsFor } from './documents/document-projectors'
+export { listProjector, openItemCountChanged } from './documents/list-projector'
+export {
+  readDocumentAround,
+  readDocumentThrough,
+  type DocumentAround,
+} from './documents/read-document-around'
 export { readDocumentSnapshot } from './documents/read-document-snapshot'
 export type { SnapshotAddress, SnapshotStore } from './documents/snapshot-store'
 export { createInMemorySnapshotStore } from './testing/in-memory-snapshot-store'
@@ -60,6 +81,13 @@ export { findFoundInviteByUsername } from './invites/find-found-invite-by-userna
 export { listHouseholdIds } from './invites/list-household-ids'
 export { listCleanupFoundInvites, listCleanupMemberInvites } from './invites/list-cleanup-invites'
 export { getInvite } from './invites/read-invite'
+export {
+  clearClaimKeys,
+  releasePendingClaim,
+  type CleanupClaimStatus,
+} from './invites/cleanup-claim'
+export { rereadInvite } from './invites/reread-invite'
+export { userHasHousehold } from './invites/user-has-household'
 export { putFoundInvite } from './invites/put-invite'
 export { countJoinCall } from './invites/count-join-call'
 export {
@@ -81,3 +109,10 @@ export {
   clearLiveIfNames,
   type LiveInvite,
 } from './invites/live-invite'
+export { syncDueKey, syncStateKey, type SyncDueKey } from './keys/sync-keys'
+export {
+  putSyncState,
+  type PutSyncStateInput,
+  type SyncStateStatus,
+} from './sync-state/put-sync-state'
+export { markSyncStateRemoving } from './sync-state/mark-sync-state-removing'

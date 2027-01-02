@@ -440,6 +440,17 @@
       "Export": {
         "Name": "FamilyHub-Dev-Data:ExportsOutputRefDocumentsBucket9EC9DEB9131399C0"
       }
+    },
+    "ExportsOutputFnGetAttMainTable74195DABStreamArn036B5B89": {
+      "Value": {
+        "Fn::GetAtt": [
+          "MainTable74195DAB",
+          "StreamArn"
+        ]
+      },
+      "Export": {
+        "Name": "FamilyHub-Dev-Data:ExportsOutputFnGetAttMainTable74195DABStreamArn036B5B89"
+      }
     }
   },
   "Parameters": {

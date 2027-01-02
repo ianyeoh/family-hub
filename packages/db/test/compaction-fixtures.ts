@@ -1,13 +1,20 @@
-import { QueryCommand } from '@aws-sdk/lib-dynamodb'
+import { PutCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb'
 import {
   createIdGenerator,
   createSharedDocument,
+  SCHEMA_VERSION,
   toEventId,
   type CalendarEvent,
   type SharedDocument,
 } from '@family-hub/core'
 import { buildCalendarEvent } from '@family-hub/core/testing'
-import { appendDocumentUpdate, householdPartition, type DbContext } from '../src/index'
+import {
+  documentKey,
+  getDocumentMeta,
+  householdPartition,
+  updateKey,
+  type DbContext,
+} from '../src/index'
 import { BY, CLIENT, NOW } from './document-fixtures'
 
 const generator = createIdGenerator({ now: () => NOW }, Math.random)
@@ -27,21 +34,55 @@ export async function appendEvents(
   count: number,
   document: SharedDocument = openCalendar(),
 ): Promise<SharedDocument> {
-  for (let index = 0; index < count; index += 1) {
-    const event = buildCalendarEvent({
-      id: toEventId(generator.newId('evt')),
-      title: `e${String(index)}`,
-    })
-    const update = document.applyLocalChange({ kind: 'event.create', event })
-    await appendDocumentUpdate(ctx, householdId, {
-      docId: 'cal',
-      update,
-      by: BY,
-      clientId: CLIENT,
-      at: NOW,
-      newRanges: [],
-    })
-  }
+  const first = ((await getDocumentMeta(ctx, householdId, 'cal'))?.seq ?? 0) + 1
+  const updates = Array.from({ length: count }, (_, index) =>
+    document.applyLocalChange({
+      kind: 'event.create',
+      event: buildCalendarEvent({
+        id: toEventId(generator.newId('evt')),
+        title: `e${String(index)}`,
+      }),
+    }),
+  )
+  await Promise.all(
+    updates.map((update, index) =>
+      ctx.client.send(
+        new PutCommand({
+          TableName: ctx.tableName,
+          Item: {
+            ...updateKey(householdId, 'cal', first + index),
+            entity: 'docUpdate',
+            hhId: householdId,
+            docId: 'cal',
+            seq: first + index,
+            update,
+            by: BY,
+            clientId: CLIENT,
+            at: NOW,
+          },
+        }),
+      ),
+    ),
+  )
+  await ctx.client.send(
+    new UpdateCommand({
+      TableName: ctx.tableName,
+      Key: documentKey(householdId, 'cal'),
+      UpdateExpression:
+        'SET seq = :seq, updatedAt = :at, entity = :entity, hhId = :hhId, docId = :docId, ' +
+        'snapshotSeq = if_not_exists(snapshotSeq, :zero), ' +
+        'schemaVersion = if_not_exists(schemaVersion, :version)',
+      ExpressionAttributeValues: {
+        ':seq': first + count - 1,
+        ':at': NOW,
+        ':entity': 'docMeta',
+        ':hhId': householdId,
+        ':docId': 'cal',
+        ':zero': 0,
+        ':version': SCHEMA_VERSION,
+      },
+    }),
+  )
   return document
 }
 
