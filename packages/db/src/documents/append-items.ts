@@ -1,4 +1,4 @@
-import type { TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
+import type { PutCommandInput, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
 import { SCHEMA_VERSION, type OriginRange } from '@family-hub/core'
 import type { DbContext } from '../client/db-context'
 import { documentKey } from '../keys/document-key'
@@ -92,23 +92,30 @@ export function rangeItem(
   }
 }
 
+export function markerPut(
+  ctx: DbContext,
+  householdId: string,
+  docId: string,
+  entityId: string,
+): PutCommandInput {
+  return {
+    TableName: ctx.tableName,
+    Item: {
+      ...entityMarkerKey(householdId, docId, entityId),
+      entity: 'entityMarker',
+      hhId: householdId,
+      docId,
+      entityId,
+    },
+    ConditionExpression: 'attribute_not_exists(pk)',
+  }
+}
+
 export function markerItem(
   ctx: DbContext,
   householdId: string,
   docId: string,
   entityId: string,
 ): TransactItems[number] {
-  return {
-    Put: {
-      TableName: ctx.tableName,
-      Item: {
-        ...entityMarkerKey(householdId, docId, entityId),
-        entity: 'entityMarker',
-        hhId: householdId,
-        docId,
-        entityId,
-      },
-      ConditionExpression: 'attribute_not_exists(pk)',
-    },
-  }
+  return { Put: markerPut(ctx, householdId, docId, entityId) }
 }

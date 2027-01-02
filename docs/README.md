@@ -9,6 +9,7 @@ All documentation lives here. Add every new document to this list in the same ch
 | `adr/0028-calendar-follows-apple-calendar.md` | The calendar decisions: Apple Calendar behaviour, each deviation, what is skipped and the MCP rule |
 | `adr/0029-two-roles.md` | The two roles and the end of the event ownership rule of ADR 0017 |
 | `adr/0031-mcp-transport-and-edit-path.md` | The MCP transport, the server-side edit path and the search approach |
+| `adr/0032-link-federated-sign-in-by-verified-email.md` | Why a pre sign-up trigger links a Google sign-in to an existing login by verified email |
 | `contracts/CONTRACTS.md` | The shared names, shapes, routes, keys and resource names that every issue follows |
 | `spikes/` | Result notes of the spikes, one file per spike. See [spikes](spikes/) |
 | `spikes/FH-26-compare-yjs-loro-scripted-clients.md` | Result of the Yjs and Loro comparison on scripted clients |
@@ -42,6 +43,7 @@ All documentation lives here. Add every new document to this list in the same ch
 | `operations/migrate-roles.md` | How to rename the stored roles to `admin` and `member`, the order with the deploys and what stops the run |
 | `operations/founding-invite.md` | How an operator creates the invite for the first household |
 | `operations/restore-drill.md` | How to run the DynamoDB point-in-time restore drill, what a failure means and the results table |
+| `operations/backfill-entity-markers.md` | How to write the `ENT#` markers for documents that predate them, the order with the marker deploy and how to verify the count |
 | `operations/create-latency.md` | How document create latency is measured, the laptop figures, the open Lambda run and the switch to markers |
 | `operations/mcp.md` | How requests to the MCP and OAuth routes are authorised and what the authorizer costs |
 | `operations/palisade.md` | The Palisade slats that can touch this project and what the project does about each |

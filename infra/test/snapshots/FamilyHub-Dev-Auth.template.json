@@ -24,6 +24,14 @@
         },
         "EmailVerificationMessage": "The verification code to your new account is {####}",
         "EmailVerificationSubject": "Verify your new account",
+        "LambdaConfig": {
+          "PreSignUp": {
+            "Fn::GetAtt": [
+              "PreSignUpFunction8B568BDD",
+              "Arn"
+            ]
+          }
+        },
         "Policies": {
           "PasswordPolicy": {
             "MinimumLength": 12,
@@ -72,6 +80,43 @@
       },
       "UpdateReplacePolicy": "Retain",
       "DeletionPolicy": "Retain",
+      "Metadata": {
+        "cdk_nag": {
+          "rules_to_suppress": [
+            {
+              "id": "AwsSolutions-COG1",
+              "reason": "Length 12, no character class rules. See docs/adr/0020-cdk-nag-suppressions-auth.md."
+            },
+            {
+              "id": "AwsSolutions-COG2",
+              "reason": "No MFA: password is the only factor. See docs/adr/0020-cdk-nag-suppressions-auth.md."
+            },
+            {
+              "id": "AwsSolutions-COG8",
+              "reason": "Essentials plan: Plus bills per user. See docs/adr/0020-cdk-nag-suppressions-auth.md."
+            }
+          ]
+        }
+      }
+    },
+    "UserPoolPreSignUpCognito3AFF8F1F": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "PreSignUpFunction8B568BDD",
+            "Arn"
+          ]
+        },
+        "Principal": "cognito-idp.amazonaws.com",
+        "SourceArn": {
+          "Fn::GetAtt": [
+            "UserPool6BA7E5F2",
+            "Arn"
+          ]
+        }
+      },
       "Metadata": {
         "cdk_nag": {
           "rules_to_suppress": [
@@ -148,6 +193,254 @@
             }
           ]
         }
+      }
+    },
+    "PreSignUpLogGroup3AAF4139": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/family-hub-dev-pre-sign-up",
+        "RetentionInDays": 30,
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "PreSignUpRole33A7FED2": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ]
+      }
+    },
+    "PreSignUpRoleDefaultPolicyE8BDB8B3": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "PreSignUpLogGroup3AAF4139",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "PreSignUpRoleDefaultPolicyE8BDB8B3",
+        "Roles": [
+          {
+            "Ref": "PreSignUpRole33A7FED2"
+          }
+        ]
+      }
+    },
+    "PreSignUpFunction8B568BDD": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-072583796945-us-east-1",
+          "S3Key": "fd63f0ca7a9a8ed91c979f0c0c66a926880fd5090ec03592b06245c284ade474.zip"
+        },
+        "FunctionName": "family-hub-dev-pre-sign-up",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "PreSignUpLogGroup3AAF4139"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "PreSignUpRole33A7FED2",
+            "Arn"
+          ]
+        },
+        "Runtime": "nodejs26.x",
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ],
+        "Timeout": 5
+      },
+      "DependsOn": [
+        "PreSignUpRoleDefaultPolicyE8BDB8B3",
+        "PreSignUpRole33A7FED2"
+      ]
+    },
+    "PreSignUpPoolPolicy6370CCA8": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "cognito-idp:ListUsers",
+                "cognito-idp:AdminLinkProviderForUser"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "UserPool6BA7E5F2",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "PreSignUpPoolPolicy6370CCA8",
+        "Roles": [
+          {
+            "Ref": "PreSignUpRole33A7FED2"
+          }
+        ]
+      }
+    },
+    "PreSignUpFailedFilter048777B1": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "FilterPattern": "{ $.code = \"FEDERATED_LINK\" && $.result = \"failed\" }",
+        "LogGroupName": {
+          "Ref": "PreSignUpLogGroup3AAF4139"
+        },
+        "MetricTransformations": [
+          {
+            "MetricName": "PreSignUpFailed",
+            "MetricNamespace": "FamilyHub/dev",
+            "MetricValue": "1"
+          }
+        ]
+      }
+    },
+    "PreSignUpErrors2A446226": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":sns:us-east-1:072583796945:family-hub-dev-alarms"
+              ]
+            ]
+          }
+        ],
+        "AlarmName": "family-hub-dev-pre-sign-up-errors",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "EvaluationPeriods": 1,
+        "MetricName": "PreSignUpFailed",
+        "Namespace": "FamilyHub/dev",
+        "Period": 300,
+        "Statistic": "Sum",
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "cdk"
+          },
+          {
+            "Key": "owner",
+            "Value": "dr-eggbot"
+          },
+          {
+            "Key": "project",
+            "Value": "family-hub"
+          },
+          {
+            "Key": "repo",
+            "Value": "ianyeoh/family-hub"
+          },
+          {
+            "Key": "stage",
+            "Value": "dev"
+          }
+        ],
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching"
       }
     }
   },

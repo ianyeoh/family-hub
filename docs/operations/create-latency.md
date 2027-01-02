@@ -73,5 +73,5 @@ Run this after the next dev deploy is signed off. It changes no infrastructure.
 
 `appendCheckedUpdate` takes `existence: 'load' | 'marker'`, and `load` is the default. The API route and the projector repair pass `marker`. The load stays for the harness and the design tests.
 
-- Markers exist only for ids created through the marker path. Before a stage that holds documents created earlier takes this change, write an `ENT#<docId>#<id>` marker for every event and list item already in each household document, including deleted ones. Otherwise a create over an old id is no longer refused.
+- Markers exist only for ids created through the marker path. Before the switch, run `apps/api/scripts/backfill-entity-markers.ts` to write an `ENT#<docId>#<id>` marker for every event and list item already in each household document, including deleted ones, or a create over an old id is no longer refused. The order and the checks are in `docs/operations/backfill-entity-markers.md`.
 - The marker items carry no `ttl` and are never compacted away, so a deleted id stays refused.

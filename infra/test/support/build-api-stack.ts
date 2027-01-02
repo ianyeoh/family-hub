@@ -3,10 +3,10 @@ import { Template } from 'aws-cdk-lib/assertions'
 import { getStageConfig } from '../../config/stages'
 import { ApiStack } from '../../lib/api-stack'
 import { applyAppTags } from '../../lib/app-tags'
-import { AuthStack } from '../../lib/auth-stack'
 import { DataStack } from '../../lib/data-stack'
 import { RealtimeStack } from '../../lib/realtime-stack'
 import { buildStackName } from '../../lib/stack-name'
+import { addAuthStack } from './add-auth-stack'
 import { FIXTURE_LAMBDA_DIST } from './lambda-fixture'
 
 export function buildApiStack(): { app: App; stack: ApiStack; template: Template } {
@@ -14,7 +14,7 @@ export function buildApiStack(): { app: App; stack: ApiStack; template: Template
   const app = new App()
   applyAppTags(app, 'dev')
   const data = new DataStack(app, buildStackName('dev', 'Data'), { stage: 'dev', config })
-  const auth = new AuthStack(app, buildStackName('dev', 'Auth'), { stage: 'dev' })
+  const auth = addAuthStack(app)
   const realtime = new RealtimeStack(app, buildStackName('dev', 'Realtime'), {
     stage: 'dev',
     table: data.table,

@@ -20,7 +20,9 @@ export function NoHouseholdScreen({ username }: { username: string }): React.JSX
       <Button
         variant="outline"
         onClick={() => {
-          void signOut().then(() => navigate('/signed-out'))
+          void signOut()
+            .catch(() => undefined)
+            .then(() => navigate('/signed-out'))
         }}
       >
         <LogOut aria-hidden="true" />

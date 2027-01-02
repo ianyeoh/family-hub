@@ -8,7 +8,7 @@ The rules for infra changes are in `docs/steering/aws-cdk.md`, section Palisade.
 
 | # | Slat | Tag | Severity | What we do |
 |---|---|---|---|---|
-| 1 | Cognito User Pool Self-Registration Enabled | `palisade.udd.cognito.userpool.selfregistration_enabled` | 2/3 | Self sign-up stays off. Accounts come from `AdminCreateUser` in the join route |
+| 1 | Cognito User Pool Self-Registration Enabled | `palisade.udd.cognito.userpool.selfregistration_enabled` | 2/3 | Self sign-up stays off. Accounts come from `AdminCreateUser` in the join route. The pre sign-up trigger acts on federated first sign-ins only and is not a sign-up gate (ADR 0032) |
 | 2 | Cognito Unauthenticated Role with Admin/Privilege Access | `palisade.udd.cognito.unauth_access_with_privilege_access` | 2/3 | No identity pool |
 | 3 | Open Cognito User Pool for ElasticSearch Cluster | `palisade.udd.cognito.pool.open` | 2/3 | No OpenSearch. Not applicable |
 | 4 | API Gateway Has No Authorizer | `palisade.udd.apigatewayv2.route.no_auth` | 3 | One Lambda authorizer on `ANY /api/{proxy+}` with an exact public-path list |
