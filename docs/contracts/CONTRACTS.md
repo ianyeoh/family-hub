@@ -169,7 +169,7 @@ Roles: `admin` and `member`. There are no others. A member is either a login (`u
 
 - The household creator is the first `admin`. Any admin grants or revokes `admin` for another member. Only a member with a login can be an admin.
 - At least one admin always remains. Removing or demoting the last admin answers 409 `LAST_ADMIN`.
-- A role value the server does not know yields no permissions and answers 403 `FORBIDDEN` (fail closed). The log line holds the member id and no role value. Until `tools/migrate-roles.mjs` has run, the server also reads the two retired stored values of the earlier release as `admin` and `member`. `docs/operations/migrate-roles.md` holds the values and the steps.
+- A role value the server does not know yields no permissions and answers 403 `FORBIDDEN` (fail closed). The log line holds the member id and no role value. This includes the two retired stored values of the earlier release: the server no longer maps them, so `tools/migrate-roles.mjs` must have run on a stage before this release deploys there. `docs/operations/migrate-roles.md` holds the values and the steps.
 - `setMemberRole` and `removeMember` in `packages/db` answer `LAST_ADMIN` when the change would leave no active admin, and check it in the same transaction as the write, so two concurrent demotions leave one admin. `setMemberRole` to `admin` for a profile with no sign-in answers 400 `VALIDATION_FAILED` with `issue: 'login_required'`. An accepted invite creates a `member`.
 
 Principals: a **member** (Cognito JWT, `Authorization: Bearer <jwt>`) or a **device** (`Authorization: Device fhd_<token>`, the paired tablet). The household id always comes from the principal, never from the request. MVP: one household per user.

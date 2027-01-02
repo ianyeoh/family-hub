@@ -23,7 +23,7 @@ The household had three roles, and permissions were split into own and any varia
 - The last admin cannot be removed or demoted. The API answers `LAST_ADMIN`.
 - The append log keeps the owner ranges as provenance for merge. They no longer gate an edit. An edit needs `event:edit`, a delete needs `event:delete`, and a re-assignment is an edit.
 
-The role migration keeps a read alias for one release: each stored retired role value is read as its new role, as mapped in `docs/operations/migrate-roles.md`. Until #299 removes the alias, the server accepts the two retired values and reads them as `admin` and `member`.
+The server accepts only `admin` and `member` as stored roles. Any other stored value, including the two retired values of the earlier release, answers 403 `FORBIDDEN` with no permissions. The role migration in `docs/operations/migrate-roles.md` must have run on a stage before this release deploys there. The read alias that mapped the retired values was removed in #299.
 
 This supersedes the ownership rule of ADR 0017. The rest of ADR 0017 stands.
 

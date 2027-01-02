@@ -22,8 +22,8 @@ type Items = NonNullable<TransactWriteCommandInput['TransactItems']>
 
 const ATTEMPTS = 5
 const ACTIVE = 'attribute_exists(pk) AND removedAt = :none'
-const ACTIVE_ADMIN = '#r IN (:admin, :legacyAdmin) AND removedAt = :none'
-const VALUES = { ':none': null, ':admin': 'admin', ':legacyAdmin': 'adult' }
+const ACTIVE_ADMIN = '#r = :admin AND removedAt = :none'
+const VALUES = { ':none': null, ':admin': 'admin' }
 
 async function activeMembers(ctx: DbContext, householdId: string): Promise<Member[]> {
   const items = await queryAll(ctx, {

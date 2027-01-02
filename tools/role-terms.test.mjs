@@ -18,7 +18,7 @@ const SCOPE = [
 ]
 
 const STALE =
-  /\b(adults?|child|children|guests?|LAST_ADULT|ADULT_CONFIRMATION\w*)\b|X-Adult-Confirmation|confirm-adult|childs\b/i
+  /\b(adults?|child|children|guests?|LEGACY_ROLES|LAST_ADULT|ADULT_CONFIRMATION\w*)\b|X-Adult-Confirmation|confirm-adult|childs\b/i
 const MIGRATION_GUIDE = 'docs/operations/migrate-roles.md'
 const ALLOWED = /child maps?|Yjs child|child map/i
 
@@ -37,4 +37,16 @@ test('no document uses the retired role names', () => {
       })
   }
   assert.deepEqual(found, [])
+})
+
+const SOURCE_SCOPE = ['apps', 'packages', 'tools']
+
+test('no source keeps the retired role alias map', () => {
+  const out = execFileSync('git', ['grep', '-l', 'LEGACY_ROLES', '--', ...SOURCE_SCOPE], {
+    encoding: 'utf8',
+  }).split('\n')
+  assert.deepEqual(
+    out.filter((name) => name !== '' && name !== 'tools/role-terms.test.mjs'),
+    [],
+  )
 })
