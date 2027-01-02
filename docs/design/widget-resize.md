@@ -51,7 +51,7 @@ Drafts: `screens/U6/widget-<type>-resize.png` for schedule, reminders, list, mem
 22. A Schedule lane header shows avatar, name and `Free until <time>` or `Busy until <time>`. Tapping it filters Schedule to that person.
 23. The Schedule timeline covers 12 am to 11 pm, scrolls, and opens at the current time. The all-day row stays fixed at the top.
 24. A whole-family event is one block across all lanes at its time, and an event for some people spans only those lanes. There is no footer banner at any size.
-25. The Schedule list shows time, title, a person chip with name in the person colour, a `Whole family` chip for household events, a Now line, the next event tinted and overlaps marked, at M and L.
+25. The Schedule list shows time, title, a person chip with name in the person colour, a `Whole family` chip for household events, a Now line, the next event tinted, at M and L. Each row shows the full time range, and a clashing event adds one secondary-colour line, `Overlaps <title>` or `Overlaps 2 events`, with no icon and no amber.
 26. A list checkbox shows its full border and a visible focus ring, its box is at most 32 px, and its tap area is at least 44 px.
 27. Person chips drop to a wrapped title on a container narrower than 360 px and never truncate the time.
 28. A count beside a list states the full number, and the list shows every row it counts: rows that do not fit scroll inside the widget, a cut-off row and a fade at the bottom edge show more below, and nothing is dropped silently. The resize handle in edit mode sits below the preview and never covers a row.

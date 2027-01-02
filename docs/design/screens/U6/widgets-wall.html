@@ -106,7 +106,7 @@ section.bare{border-top:0;padding-top:0}
 .dots i{width:8px;height:8px;border-radius:var(--radius-pill);background:var(--c)}
 .stack{display:flex;flex-direction:column;gap:var(--space-1)}
 .ev{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1) var(--space-3);background:var(--surface);border:var(--border-w) solid var(--line);border-left:var(--border-w-accent) solid var(--c);border-radius:var(--radius-s);padding:var(--space-2) var(--space-4);min-height:var(--target);color:inherit;text-decoration:none}
-.ev .tm{flex:none;width:4.75em;font-weight:var(--fw-bold);color:var(--ci)}
+.ev .tm{flex:none;width:8.6em;font-weight:var(--fw-bold);color:var(--ci)}
 .ev .ti{flex:1 1 9em;min-width:0;font-weight:var(--fw-medium);font-size:var(--fs-title);line-height:var(--lh-head);overflow-wrap:anywhere}
 .ev .mt{flex:0 1 auto;display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1) var(--space-3);color:var(--ink-2);font-size:var(--fs-meta)}
 .ev .mt .w{display:inline-flex;align-items:center;gap:var(--space-2);font-weight:var(--fw-bold);color:var(--ci)}
@@ -151,11 +151,11 @@ main .col{gap:var(--gap-section)}
 .pair{flex-direction:row}
 .pair .btn{width:auto}
 .emptycard .actions .btn{width:auto}
-.ev .tm{width:4.75em}
+.ev .tm{width:8.6em}
 }
 @media (min-width:700px) and (max-width:1239px){:root{--gap-section:16px}.ev{min-height:56px}.plain{min-height:40px}.sum{min-height:56px}.dl .row{min-height:56px}}
 @media (min-width:1240px){.dots{width:auto;flex-wrap:nowrap}:root{--gap-section:24px}}
-@media (max-width:699px){.ev .tm{width:4.5rem}.ev .mt{flex-basis:100%;padding-left:calc(4.5rem + var(--space-3))}:root{--gap-section:16px}}
+@media (max-width:699px){.ev .tm{width:8rem}.ev .mt{flex-basis:100%;padding-left:calc(8rem + var(--space-3))}:root{--gap-section:16px}}
 
 .col.wide{max-width:none}
 :root{--ru:40px;--wgap:16px}
@@ -324,10 +324,9 @@ main{padding-bottom:calc(var(--tabbar-h) + var(--pad-page-y))}
 .rw{display:flex;flex-direction:column;justify-content:center;min-height:var(--rowh);padding:var(--space-1) var(--space-3);border-left:var(--border-w-accent) solid var(--c);border-radius:var(--radius-s);background:var(--bg);gap:2px;min-width:0}
 .rw + .rw{margin-top:var(--space-1)}
 .rw .l1{display:flex;align-items:baseline;gap:var(--space-3);min-width:0}
-.rw .l1 .tm{flex:none;font-weight:var(--fw-bold);color:var(--ci);min-width:4.4em}
+.rw .l1 .tm{flex:none;font-weight:var(--fw-bold);color:var(--ci);min-width:10em}
 .rw .l1 .t{flex:1;min-width:0;font-weight:var(--fw-medium);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rw .l2{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-1) var(--space-3);color:var(--ink-2);font-size:var(--fs-meta);padding-left:calc(4.4em + var(--space-3))}
-.rw.ov{background:var(--warn-soft)}
+.rw .l2{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-1) var(--space-3);color:var(--ink-2);font-size:var(--fs-meta);padding-left:calc(12.14em + var(--space-3))}
 .rw.ad{background:var(--bg)}
 .rw.nx{background:var(--cs)}
 .tw .nowline{flex:none;margin:2px 0}
@@ -433,7 +432,6 @@ main{padding-bottom:calc(var(--tabbar-h) + var(--pad-page-y))}
 .tl .bk b{color:var(--ci);white-space:nowrap}
 .tl .bk.h span{white-space:normal}
 .tl .bk span{font-weight:var(--fw-medium);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tl .bk.ov{box-shadow:inset 0 0 0 2px var(--warn)}
 .tl .now{position:absolute;left:0;right:0;height:0;border-top:2px solid var(--now-line);z-index:3}
 .tl .now::before{content:"";position:absolute;left:-4px;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--now-line)}
 .later{display:flex;align-items:center;gap:var(--space-3);min-height:var(--target);padding:0 var(--space-3);border-left:var(--border-w-accent) solid var(--line-strong);border-radius:var(--radius-s);background:var(--bg);flex:none}
@@ -547,7 +545,7 @@ main{padding-bottom:calc(var(--tabbar-h) + var(--pad-page-y))}
 .rw .l2{padding-left:0}
 .rw.nx .l1 .tm{color:var(--ci)}
 .ln2.nm.fm{color:var(--ink)}
-.rw .l2{padding-left:calc(4.4em + var(--space-3))}
+.rw .l2{padding-left:calc(12.14em + var(--space-3))}
 .tickbox,.chk2,.chk{--rk:min(var(--check),32px)}
 .tickbox{width:var(--rk);height:var(--rk);margin-left:0;position:relative}
 .tickbox::after{content:"";position:absolute;inset:calc((var(--rk) - var(--target)) / 2) -8px}
@@ -560,6 +558,7 @@ main{padding-bottom:calc(var(--tabbar-h) + var(--pad-page-y))}
 @container (max-width:360px){.rw .l1{align-items:flex-start}.rw .l1 .t{white-space:normal}}
 @media (min-width:700px) and (max-width:1239px){.tl .lh .fs{font-size:0.8125rem}}
 .tlwin .sb{right:-8px}
+@container (max-width:520px){.rw .l1,.cm-e .t1{flex-wrap:wrap;row-gap:0}.rw .l1 .tm,.cm-e .t1 b{flex-basis:100%;min-width:0}.rw .l2{padding-left:0}}
 </style>
 </head>
 <body class="wallp">
@@ -581,6 +580,6 @@ main{padding-bottom:calc(var(--tabbar-h) + var(--pad-page-y))}
 <symbol id="resize" viewBox="0 0 24 24"><path d="M14 20h6v-6M20 20l-7-7"/></symbol>
 </svg>
 
-<div class="shell"><nav class="nav" aria-label="Main"><div class="brand"><span class="logo"><svg class="i"><use href="#home"/></svg></span>Family Hub</div><a href="#" aria-current="page"><svg class="i"><use href="#sun"/></svg><span>Today</span></a><a href="#"><svg class="i"><use href="#cal"/></svg><span>Calendar</span></a><a href="#"><svg class="i"><use href="#list"/></svg><span>Lists</span></a><a href="#"><svg class="i"><use href="#fam"/></svg><span>Family</span></a><a href="#"><svg class="i"><use href="#cog"/></svg><span>Settings</span></a><div class="fam"><p class="eyebrow">Family</p><div class="who ana"><span class="av s" aria-hidden="true">A</span>Ana</div><div class="who ben"><span class="av s" aria-hidden="true">B</span>Ben</div><div class="who ivy"><span class="av s" aria-hidden="true">I</span>Ivy</div><div class="who kit"><span class="av s" aria-hidden="true">K</span>Kit</div></div></nav><main><div class="col wide"><div class="g"><article class="tw M t-clock " aria-label="Clock and date"><div class="tb"><div class="bd2 "><div style="display:flex;align-items:center;justify-content:space-between;gap:16px;height:100%"><p class="time" style="font-size:calc(var(--hero)*1.6)">9:41<span>am</span></p><div style="text-align:right"><p class="sub2" style="font-size:var(--fs-title)">Wednesday</p><p class="mut" style="margin:0;font-size:var(--fs-body)">30 December</p></div></div></div></div></article><article class="tw M t-rem " aria-label="Reminders"><div class="tb"><header class="hd2"><p class="eb">Reminders</p><span class="count">3 due</span></header><div class="bd2 lst"><div class="rr od"><span class="rtick"><span class="rc"></span></span><span class="tt"><span class="t1">Renew car registration</span><span class="t2">Yesterday, 9:00 am</span></span><span class="av s ben" aria-hidden="true">B</span></div><div class="rr"><span class="rtick"><span class="rc"></span></span><span class="tt"><span class="t1">Return library books</span><span class="t2">Today</span></span><span class="av s ivy" aria-hidden="true">I</span></div><div class="rr"><span class="rtick"><span class="rc"></span></span><span class="tt"><span class="t1">Book plumber</span><span class="t2">5:00 pm</span></span><span class="av s ana" aria-hidden="true">A</span></div></div></div></article><article style="grid-column:1 / -1" class="tw L t-sched " aria-label="Schedule"><div class="tb"><header class="hd2"><p class="eb">Schedule</p><span style="display:flex;gap:4px"><span class="pill sm" style="background:var(--accent);color:var(--on-accent);border-color:var(--accent)">List</span><span class="pill sm">Timeline</span></span></header><div class="bd2"><div style="flex:1;min-height:0;overflow:hidden"><div class="rw ben"><div class="l1"><span class="tm">All day</span><span class="t">Bins out</span><span class="ln2 nm ben"><span class="av xs ben" aria-hidden="true">B</span>Ben</span></div></div><p class="ero">1 earlier event</p><div class="nowline">Now 9:41 am</div><div class="rw kit nx"><div class="l1"><span class="tm">10:30 am</span><span class="t">Dentist check-up</span><span class="ln2 nm kit"><span class="av xs kit" aria-hidden="true">K</span>Kit</span></div><div class="l2"><span class="ln2"><svg class="i" aria-hidden="true"><use href="#pin"/></svg><span class="tx">Smile Dental, 12 Alder Street</span></span></div></div><div class="rw ana"><div class="l1"><span class="tm">12:00 pm</span><span class="t">Lunch with Nonna</span><span class="ln2 nm ana"><span class="av xs ana" aria-hidden="true">A</span>Ana</span></div></div><div class="rw ana ov"><div class="l1"><span class="tm">2:00 pm</span><span class="t">Year 4 camp meeting</span><span class="ln2 nm ana"><span class="av xs ana" aria-hidden="true">A</span>Ana</span></div><div class="l2"><span class="ln2"><svg class="i" aria-hidden="true"><use href="#pin"/></svg><span class="tx">School hall</span></span><span class="chip"><svg class="i" aria-hidden="true"><use href="#warn"/></svg>Overlap</span></div></div></div><a class="more m4" href="#" style="flex:none">4 more<svg class="i" aria-hidden="true"><use href="#chev"/></svg></a></div></div></article></div></div></main></div>
+<div class="shell"><nav class="nav" aria-label="Main"><div class="brand"><span class="logo"><svg class="i"><use href="#home"/></svg></span>Family Hub</div><a href="#" aria-current="page"><svg class="i"><use href="#sun"/></svg><span>Today</span></a><a href="#"><svg class="i"><use href="#cal"/></svg><span>Calendar</span></a><a href="#"><svg class="i"><use href="#list"/></svg><span>Lists</span></a><a href="#"><svg class="i"><use href="#fam"/></svg><span>Family</span></a><a href="#"><svg class="i"><use href="#cog"/></svg><span>Settings</span></a><div class="fam"><p class="eyebrow">Family</p><div class="who ana"><span class="av s" aria-hidden="true">A</span>Ana</div><div class="who ben"><span class="av s" aria-hidden="true">B</span>Ben</div><div class="who ivy"><span class="av s" aria-hidden="true">I</span>Ivy</div><div class="who kit"><span class="av s" aria-hidden="true">K</span>Kit</div></div></nav><main><div class="col wide"><div class="g"><article class="tw M t-clock " aria-label="Clock and date"><div class="tb"><div class="bd2 "><div style="display:flex;align-items:center;justify-content:space-between;gap:16px;height:100%"><p class="time" style="font-size:calc(var(--hero)*1.6)">9:41<span>am</span></p><div style="text-align:right"><p class="sub2" style="font-size:var(--fs-title)">Wednesday</p><p class="mut" style="margin:0;font-size:var(--fs-body)">30 December</p></div></div></div></div></article><article class="tw M t-rem " aria-label="Reminders"><div class="tb"><header class="hd2"><p class="eb">Reminders</p><span class="count">3 due</span></header><div class="bd2 lst"><div class="rr od"><span class="rtick"><span class="rc"></span></span><span class="tt"><span class="t1">Renew car registration</span><span class="t2">Yesterday, 9:00 am</span></span><span class="av s ben" aria-hidden="true">B</span></div><div class="rr"><span class="rtick"><span class="rc"></span></span><span class="tt"><span class="t1">Return library books</span><span class="t2">Today</span></span><span class="av s ivy" aria-hidden="true">I</span></div><div class="rr"><span class="rtick"><span class="rc"></span></span><span class="tt"><span class="t1">Book plumber</span><span class="t2">5:00 pm</span></span><span class="av s ana" aria-hidden="true">A</span></div></div></div></article><article style="grid-column:1 / -1" class="tw L t-sched " aria-label="Schedule"><div class="tb"><header class="hd2"><p class="eb">Schedule</p><span style="display:flex;gap:4px"><span class="pill sm" style="background:var(--accent);color:var(--on-accent);border-color:var(--accent)">List</span><span class="pill sm">Timeline</span></span></header><div class="bd2"><div style="flex:1;min-height:0;overflow:hidden"><div class="rw ben"><div class="l1"><span class="tm">All day</span><span class="t">Bins out</span><span class="ln2 nm ben"><span class="av xs ben" aria-hidden="true">B</span>Ben</span></div></div><p class="ero">1 earlier event</p><div class="nowline">Now 9:41 am</div><div class="rw kit nx"><div class="l1"><span class="tm">10:30 - 11:30 am</span><span class="t">Dentist check-up</span><span class="ln2 nm kit"><span class="av xs kit" aria-hidden="true">K</span>Kit</span></div><div class="l2"><span class="ln2"><svg class="i" aria-hidden="true"><use href="#pin"/></svg><span class="tx">Smile Dental, 12 Alder Street</span></span></div></div><div class="rw ana"><div class="l1"><span class="tm">12:00 - 1:00 pm</span><span class="t">Lunch with Nonna</span><span class="ln2 nm ana"><span class="av xs ana" aria-hidden="true">A</span>Ana</span></div></div><div class="rw ana"><div class="l1"><span class="tm">2:00 - 2:45 pm</span><span class="t">Year 4 camp meeting</span><span class="ln2 nm ana"><span class="av xs ana" aria-hidden="true">A</span>Ana</span></div><div class="l2"><span class="ln2"><svg class="i" aria-hidden="true"><use href="#pin"/></svg><span class="tx">School hall</span></span><span>Overlaps Work call</span></div></div></div><a class="more m4" href="#" style="flex:none">4 more<svg class="i" aria-hidden="true"><use href="#chev"/></svg></a></div></div></article></div></div></main></div>
 </body>
 </html>
