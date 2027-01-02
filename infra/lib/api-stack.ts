@@ -18,6 +18,7 @@ import type { ITable } from 'aws-cdk-lib/aws-dynamodb'
 import type { IBucket } from 'aws-cdk-lib/aws-s3'
 import type { IQueue } from 'aws-cdk-lib/aws-sqs'
 import type { Construct } from 'constructs'
+import { MCP_ROUTE_KEYS } from '../config/mcp-routes'
 import type { StageConfig, StageName } from '../config/stages'
 import { ApiAlarms } from './api-alarms'
 import { createAlarmTopic } from './alarm-topic'
@@ -139,16 +140,16 @@ export class ApiStack extends Stack {
       apiName: `family-hub-${stage}-api`,
       createDefaultStage: false,
     })
-    httpApi.addRoutes({
-      path: '/api/{proxy+}',
-      methods: [HttpMethod.ANY],
-      integration: new HttpLambdaIntegration('ApiIntegration', apiFunction),
-      authorizer: new HttpLambdaAuthorizer('Authorizer', authorizerFunction, {
-        responseTypes: [HttpLambdaResponseType.SIMPLE],
-        identitySource: [],
-        resultsCacheTtl: Duration.seconds(0),
-      }),
+    const integration = new HttpLambdaIntegration('ApiIntegration', apiFunction)
+    const authorizer = new HttpLambdaAuthorizer('Authorizer', authorizerFunction, {
+      responseTypes: [HttpLambdaResponseType.SIMPLE],
+      identitySource: [],
+      resultsCacheTtl: Duration.seconds(0),
     })
+    const paths = ['/api/{proxy+}', ...MCP_ROUTE_KEYS.map((key) => key.replace('ANY ', ''))]
+    for (const path of paths) {
+      httpApi.addRoutes({ path, methods: [HttpMethod.ANY], integration, authorizer })
+    }
     const accessLogs = createLogGroup(this, 'AccessLogGroup', `/family-hub/${stage}/api-access`)
     new HttpStage(this, 'DefaultStage', {
       httpApi,

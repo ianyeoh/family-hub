@@ -41,4 +41,5 @@ All documentation lives here. Add every new document to this list in the same ch
 | `operations/founding-invite.md` | How an operator creates the invite for the first household |
 | `operations/restore-drill.md` | How to run the DynamoDB point-in-time restore drill, what a failure means and the results table |
 | `operations/create-latency.md` | How document create latency is measured, the laptop figures, the open Lambda run and the switch to markers |
+| `operations/mcp.md` | How requests to the MCP and OAuth routes are authorised and what the authorizer costs |
 | `operations/palisade.md` | The Palisade slats that can touch this project and what the project does about each |
